@@ -139,6 +139,49 @@ public class SocialHabitatGameTests {
     }
 
     @GameTest
+    public void anteaterLeavesAnUnreachableScar(GameTestHelper helper) {
+        var level=helper.getLevel();
+        long clock=level.getDefaultClockTime();
+        var wall=helper.absolutePos(new BlockPos(5,2,3));
+        var adult=SavannaLife.GIANT_ANTEATER.create(level,EntitySpawnReason.COMMAND);
+        var goal=adult.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                .filter(OpenMoundGoal.class::isInstance).map(OpenMoundGoal.class::cast).findFirst().orElseThrow();
+        try {
+            helper.setTime(1000);
+            for(int x=-4;x<=1;x++)level.setBlock(wall.offset(x,-1,0),Blocks.DIRT.defaultBlockState(),3);
+            level.setBlock(wall,WorldgenContent.TERMITE_MOUND.defaultBlockState(),3);
+            level.setBlock(wall.east(),WorldgenContent.TERMITE_COMB.defaultBlockState(),3);
+            adult.snapTo(Vec3.atBottomCenterOf(wall.west()));
+            helper.assertTrue(level.addFreshEntity(adult)&&goal.canUse(),"adult can reach the wall");
+            goal.start();
+            for(int i=0;i<OpenMoundGoal.Style.SIP.tear()+8;i++)goal.tick();
+            helper.assertTrue(goal.feeding()&&adult.sips()==0,"opened the flank but has not finished feeding");
+
+            // Hold the adult away from the opened scar, then allow a brief return.
+            var away=Vec3.atBottomCenterOf(wall.west(4));
+            adult.snapTo(away);
+            for(int i=0;i<7;i++)goal.tick();
+            helper.assertTrue(goal.canContinueToUse()&&adult.phase()==0,"work pauses out of reach");
+            adult.snapTo(Vec3.atBottomCenterOf(wall.west()));
+            goal.tick();
+            helper.assertTrue(goal.feeding()&&adult.phase()==8F/OpenMoundGoal.Style.SIP.feed(),
+                    "the same sip resumes without advancing it at a distance");
+
+            adult.snapTo(away);
+            for(int i=0;i<=200&&goal.canContinueToUse();i++)goal.tick();
+            helper.assertTrue(!goal.canContinueToUse()&&!goal.feeding()&&adult.getNavigation().isDone(),
+                    "a blocked return must release the goal and navigation");
+            helper.assertTrue(adult.sips()==0&&level.getBlockState(wall).is(WorldgenContent.TERMITE_SCAR)
+                    &&level.getBlockState(wall.east()).is(WorldgenContent.TERMITE_COMB),"no stale reward or second tear");
+        } finally {
+            goal.stop();
+            adult.discard();
+            helper.setTime(clock);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void switchedLampIsReadFromTheCurrentRoostSection(GameTestHelper helper) {
         var level=helper.getLevel();
         var roost=helper.absolutePos(new BlockPos(3,3,3));

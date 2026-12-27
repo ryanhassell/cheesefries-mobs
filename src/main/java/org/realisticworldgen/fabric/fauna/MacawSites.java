@@ -70,10 +70,12 @@ public final class MacawSites {
         var block=mineral(level,air.relative(face));
         return block==null?null:new Landing(air,face,block!=Blocks.CLAY);
     }
-    private static Landing exposed(Level level,BlockPos pos,Block block) {
+    // The flock descends from above. A branch over the first open face must not hide
+    // the other side of this same cut. Only the approach needs an open sky column.
+    private static Landing exposed(Level level,BlockPos pos,Block block,boolean approach) {
         for(var side:Direction.Plane.HORIZONTAL) {
             var air=pos.relative(side);
-            if(space(level,air))return new Landing(air,side.getOpposite(),block!=Blocks.CLAY);
+            if(space(level,air)&&(!approach||level.canSeeSky(air.above())))return new Landing(air,side.getOpposite(),block!=Blocks.CLAY);
         }
         return null;
     }
@@ -83,11 +85,17 @@ public final class MacawSites {
     }
     /** The renderer seats birds in search order. Stop once every visible member has a place. */
     static List<Landing> faces(Level level,BlockPos centre,int limit) {
+        return faces(level,centre,limit,null);
+    }
+    // Use the synced wall for the lead bird, even if another side opens during the visit.
+    static List<Landing> faces(Level level,BlockPos centre,int limit,Direction wall) {
         if(limit<=0)return List.of();
         var block=mineral(level,centre);
-        return block==null?List.of():List.copyOf(faces(level,centre,block,limit));
+        if(block==null)return List.of();
+        var anchor=wall==null?exposed(level,centre,block,false):restore(level,centre.relative(wall.getOpposite()),wall);
+        return List.copyOf(faces(level,centre,block,limit,anchor));
     }
-    private static List<Landing> faces(Level level,BlockPos centre,Block block,int limit) {
+    private static List<Landing> faces(Level level,BlockPos centre,Block block,int limit,Landing anchor) {
         var out=new ArrayList<Landing>();
         var occupied=new HashSet<BlockPos>();
         for(int r=0;r<=6;r++)for(int i=-r;i<=r;i++)for(int j=-r;j<=r;j++) {
@@ -96,7 +104,7 @@ public final class MacawSites {
                 if(i*i+j*j+h*h>36)continue;
                 var pos=centre.offset(i,h,j);
                 if(!level.hasChunkAt(pos)||!level.getBlockState(pos).is(block))continue;
-                var face=exposed(level,pos,block);
+                var face=pos.equals(centre)?anchor:exposed(level,pos,block,false);
                 if(face!=null&&occupied.add(face.air())) {
                     out.add(face);
                     if(out.size()>=limit)return out;
@@ -109,13 +117,13 @@ public final class MacawSites {
         if(site==null||!site.equals(restore(level,site.air(),site.face()))||!level.canSeeSky(site.air().above()))return false;
         var centre=site.air().relative(site.face());
         var block=level.getBlockState(centre).getBlock();
-        return faces(level,centre,block,MIN_CLAY).size()>=MIN_CLAY;
+        return faces(level,centre,block,MIN_CLAY,site).size()>=MIN_CLAY;
     }
     static Landing candidate(Level level,BlockPos pos,boolean clayOnly) {
         var block=mineral(level,pos);
         if(block==null||clayOnly&&block!=Blocks.CLAY)return null;
-        var site=exposed(level,pos,block);
-        return holds(level,site)?site:null;
+        var site=exposed(level,pos,block,true);
+        return site!=null&&faces(level,pos,block,MIN_CLAY,site).size()>=MIN_CLAY?site:null;
     }
     /** Loaded columns only. Check the existing river margin before descending through up to eight surface blocks. */
     public static Landing bank(ServerLevel level,BlockPos from) {

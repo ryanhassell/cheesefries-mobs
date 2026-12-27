@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.100
+# Cheesefries’ Mobs 0.62.104
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,7 +6,7 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
-A male bowerbird can bring colorful stones to his court. Follow the color to nearby loose fragments, rub one with a brick and study the rubbing at a Prospecting Table. Beavers ease from walking into swimming. Stoats avoid spawning on badly cracked ice above a drop. Pyre Wisps and Soul Lanterns can rise out of a deep pool.
+With World Generator installed, the hand lens gives small visual cues at ant mounds and woodrat middens. Packing a yak keeps untested samples anonymous. The new stones and ore faces count as natural rock for wildlife. Anteaters can find another side of a blocked mound, and parrotfish navigate reef edges more reliably.
 
 ## Overview
 
@@ -82,9 +82,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.100 and World Generator 0.15.100. Biomes 0.6.100 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.104 and World Generator 0.15.104. Biomes 0.6.104 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.100.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.104.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -156,7 +156,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.100 · World Generator 0.15.100 · Biomes 0.6.100 · Mobs 0.62.100 · Weather & Effects 0.1.100
+Core 0.14.104 · World Generator 0.15.104 · Biomes 0.6.104 · Mobs 0.62.104 · Weather & Effects 0.1.104
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

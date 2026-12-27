@@ -19,7 +19,9 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -109,7 +111,11 @@ public final class VicunaContent {
     }
     /** Vanilla mountain biomes replace the puna column, but require the same open ground. */
     static boolean openGround(LevelAccessor level,BlockPos pos) {
-        if(!level.getBlockState(pos).isAir()||!level.getBlockState(pos.above()).isAir()||!level.canSeeSky(pos)) return false;
+        var feet=level.getBlockState(pos);
+        // Snowy slopes normally put one collision-free snow layer in the spawn cell.
+        if(!feet.isAir()&&!(feet.is(Blocks.SNOW)&&feet.getValue(SnowLayerBlock.LAYERS)==1
+                &&MobSpawns.planet(level)==null&&level.getBiome(pos).is(Biomes.SNOWY_SLOPES))) return false;
+        if(!level.getBlockState(pos.above()).isAir()||!level.canSeeSky(pos)) return false;
         var under=level.getBlockState(pos.below());
         return floor(under)&&under.getFluidState().isEmpty();
     }

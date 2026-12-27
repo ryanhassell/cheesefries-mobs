@@ -83,6 +83,8 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
     private float doingPhase;
     private boolean diving,breathing,charging,chargeTell;
     private int underSince,diveBudget;
+    /** Client pose history only. TELL includes the extra one, so this is the end of the last warning tick. */
+    public int lastYawn,lastYawnTick;
     private BlockPos pool;
     private UUID parent;
     private final TrailWear.Book book=new TrailWear.Book();
@@ -209,7 +211,14 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) return;
+        if(level().isClientSide()) {
+            int sync=tellSync();
+            if(sync>0) {
+                lastYawn=entityData.get(WORK)==Work.YAWN.ordinal()?sync:0;
+                lastYawnTick=tickCount;
+            }
+            return;
+        }
         // A dive starts the tick the eyes go under and rolls its budget then (3 to 5 minutes).
         if(isUnderWater()) {
             if(!diving) {diving=true;underSince=tickCount;diveBudget=HippoDay.budget(random);}

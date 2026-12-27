@@ -117,15 +117,21 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         float pitch=standPitch;
         pitch=Mth.lerp(sing,pitch,-.52F);
         pitch=Mth.lerp(beg,pitch,-.50F);
-        pitch+=.62F*peck;
-        pitch=Mth.lerp(fly,pitch+.02F*breath,.04F);
+        // Pivot at the feet. The chick's deeper chin needs a flatter body and
+        // a steeper bill, otherwise the face reaches the ground before the seed.
+        pitch+=(young?.16F:.34F)*peck;
+        pitch=Mth.lerp(fly,pitch+.02F*breath*(1-peck),.04F);
         body.xRot=pitch;
-        body.y=Mth.lerp(fly,standY+.9F*peck-1.8F*hop,-14F+2.4F*Mth.sin(cyc*Mth.TWO_PI));
+        body.y=Mth.lerp(fly,standY-1.8F*hop,-14F+2.4F*Mth.sin(cyc*Mth.TWO_PI));
+        if(peck>0) {
+            body.y+=1.6F*(1-Mth.cos(pitch))*peck;
+            body.z-=1.6F*Mth.sin(pitch)*peck;
+        }
         // Keep the chick's feet planted as its 1.6-unit hip offset rotates up for the reply.
         if(young&&sing>0) body.y+=1.6F*(1-Mth.cos(pitch))*sing;
         float fold=1.1F*duck;
         body.y+=fold;
-        body.zRot=perch*.03F*Mth.sin(t*.031F+own)*(1-duck);
+        body.zRot=perch*.03F*Mth.sin(t*.031F+own)*(1-duck)*(1-peck);
         // ---- tail: a little under the body's line on a perch with a flick now and then; level in the air
         float flick=Math.max(0,Mth.sin(t*.083F+own*3F)-.88F)*5F*perch;
         float tailWorld=Mth.lerp(fly,.30F*flick*(1-duck)+.10F*sing-.10F*peck,.04F);
@@ -133,7 +139,7 @@ public final class CanaryModel extends EntityModel<CanaryRenderState> {
         float bob=Mth.sin(cyc*Mth.TWO_PI*3F);
         neck.y+=.45F*duck;
         neck.z+=.65F*duck;
-        float rel=-body.xRot*(1-sing)*(1-beg)+sing*(.12F-.04F*bob)+.75F*peck+beg*(.08F-.10F*bob)+.21F*duck;
+        float rel=-body.xRot*(1-sing)*(1-beg)+sing*(.12F-.04F*bob)+(young?1.01F:1.15F)*peck+beg*(.08F-.10F*bob)+.21F*duck;
         neck.xRot=Math.clamp(.4F*rel,-.26F,.35F);
         head.xRot=Math.clamp(rel-neck.xRot,-.38F,.52F);
         float yaw=-.35F*perch*BirdAnimations.headTurn(t*.013F+own,1)*(1-sing)*(1-beg)*(1-peck)*(1-duck);

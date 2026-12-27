@@ -2,6 +2,9 @@ package org.realisticworldgen.fabric;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import org.realisticworldgen.fabric.mob.NaturalSite;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -139,6 +142,30 @@ public class WildlifeProtectionGameTests {
             guest.interactOn(animal,InteractionHand.OFF_HAND,Vec3.ZERO);
             h.assertTrue(animal.getLeashHolder()==guest&&guest.getOffhandItem().getCount()==1,"normal lead costs one");
             animal.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void mineralWallsAreNaturalButStoneworkProtectsBuilds(GameTestHelper h) {
+        for(var rock:java.util.List.of(Blocks.GRANITE,Blocks.SANDSTONE,Blocks.IRON_ORE))
+            h.assertTrue(NaturalSite.natural(rock.defaultBlockState()),"Natural rock rejected "+rock);
+        for(var built:java.util.List.of(Blocks.POLISHED_GRANITE,Blocks.CUT_SANDSTONE,Blocks.STONE_BRICKS,
+                Blocks.COBBLESTONE,Blocks.IRON_BLOCK))
+            h.assertTrue(!NaturalSite.natural(built.defaultBlockState()),"Build left unprotected "+built);
+
+        boolean paired=net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("cheesefries_worldgen");
+        for(String path:java.util.List.of("gabbro","anorthosite","phosphorite","skarn",
+                "gabbro_nickel_ore","anorthosite_titanium_ore","phosphorite_apatite_ore","skarn_tungsten_ore",
+                "mica_schist","dolostone","dunite","rhyolite","granitic_pegmatite",
+                "mica_schist_cobaltite_ore","mica_schist_graphite_ore","mica_schist_kyanite_ore",
+                "dolostone_barite_ore","dolostone_celestine_ore","dolostone_rhodochrosite_ore","dolostone_pyrolusite_ore",
+                "dunite_magnesite_ore","sandstone_zircon_ore","sandstone_monazite_ore",
+                "granite_molybdenite_ore","granite_bismuthinite_ore","rhyolite_topaz_ore",
+                "granitic_pegmatite_spodumene_ore","granitic_pegmatite_columbite_ore","granitic_pegmatite_tourmaline_ore")) {
+            var rock=BuiltInRegistries.BLOCK.getOptional(Identifier.fromNamespaceAndPath("realistic_worldgen",path));
+            h.assertTrue(rock.isPresent()==paired,"Unexpected mineral registration "+path);
+            rock.ifPresent(block->h.assertTrue(NaturalSite.natural(block.defaultBlockState()),"Natural site blocked by "+path));
         }
         h.succeed();
     }

@@ -19,6 +19,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import org.realisticworldgen.fabric.WorldgenContent;
@@ -272,14 +273,17 @@ public class SharedStockGameTests {
         var level=helper.getLevel();
         var site=helper.absolutePos(new BlockPos(2,64,2));
         var meadow=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.MEADOW);
+        var slopes=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.SNOWY_SLOPES);
+        var snowy=new boolean[1];
         var sky=new boolean[]{true};
         var view=(ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(ServerLevelAccessor.class.getClassLoader(),
                 new Class<?>[]{ServerLevelAccessor.class},(proxy,method,args)->switch(method.getName()) {
-                    case "getBiome" -> meadow;
+                    case "getBiome" -> snowy[0]?slopes:meadow;
                     case "canSeeSky" -> sky[0];
                     case "getRawBrightness" -> 15;
                     default -> method.invoke(level,args);
                 });
+        var feet=level.getBlockState(site);
         var floor=level.getBlockState(site.below());
         var head=level.getBlockState(site.above());
         try {
@@ -297,8 +301,26 @@ public class SharedStockGameTests {
                 level.setBlock(site.above(),head,2);
                 level.setBlock(site.below(),Blocks.OAK_PLANKS.defaultBlockState(),2);
                 check(!allowed.getAsBoolean(),"wooden platform "+reason);
+
+                level.setBlock(site.below(),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+                level.setBlock(site,Blocks.SNOW.defaultBlockState(),2);
+                check(!allowed.getAsBoolean(),"snow exception outside slopes "+reason);
+                snowy[0]=true;
+                check(SpawnPlacements.isSpawnPositionOk(VicunaContent.VICUNA,view,site),"registered snow position");
+                check(allowed.getAsBoolean()==(reason==EntitySpawnReason.CHUNK_GENERATION||!level.isDarkOutside()),
+                        "snow dusting on open slope "+reason);
+                sky[0]=false;
+                check(!allowed.getAsBoolean(),"covered slope "+reason);
+                sky[0]=true;
+                level.setBlock(site,Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,2),2);
+                check(!allowed.getAsBoolean(),"snow collision "+reason);
+                level.setBlock(site,Blocks.POWDER_SNOW.defaultBlockState(),2);
+                check(!allowed.getAsBoolean(),"powder "+reason);
+                level.setBlock(site,feet,2);
+                snowy[0]=false;
             }
         } finally {
+            level.setBlock(site,feet,2);
             level.setBlock(site.above(),head,2);
             level.setBlock(site.below(),floor,2);
         }

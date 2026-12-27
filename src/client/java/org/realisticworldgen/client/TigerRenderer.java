@@ -14,7 +14,9 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
 import java.util.HashMap;
+import java.util.WeakHashMap;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Tiger;
 
@@ -33,10 +35,18 @@ public final class TigerRenderer extends AgeableMobRenderer<Tiger,TigerRenderer.
     public TigerRenderer(EntityRendererProvider.Context context) {
         super(context,new Model(context.bakeLayer(MAIN),false),new Model(context.bakeLayer(CUB),true),.49F);
     }
+    private static final int CROSSING=4;
+    private record Edge(String action,float phase,boolean ground,int tick) {}
+    private final WeakHashMap<Tiger,Waterline> crossings=new WeakHashMap<>();
+
     public static final class State extends LivingEntityRenderState {
         public String action="idle";
         public float phase;
         public boolean taiga,grounded;
+        private final Edge[] edges=new Edge[CROSSING];
+        private int count;
+        private int now;
+        private float partial;
     }
     @Override public State createRenderState() {return new State();}
     @Override public Identifier getTextureLocation(State s) {
@@ -46,27 +56,125 @@ public final class TigerRenderer extends AgeableMobRenderer<Tiger,TigerRenderer.
         super.extractRenderState(e,s,partial);
         s.taiga=e.taiga();
         s.grounded=e.onGround();
-        var action=e.motion();
-        if(e.isInWater())action=Tiger.Motion.SWIM;
-        else if(action==Tiger.Motion.IDLE&&s.walkAnimationSpeed>.035F)action=Tiger.Motion.WALK;
-        s.action=action.key;
-        float phase=(s.ageInTicks-e.started())/action.period;
-        s.phase=action.once?Math.clamp(phase,0,1):phase-(float)Math.floor(phase);
+        crossings.computeIfAbsent(e,k->new Waterline()).sample(s,e.motion(),e.isInWater(),e.started(),e.tickCount,partial);
+    }
+
+    // Only the cat's own water flag crosses the bank. A hunt can stop and reset
+    // ACT while the cat is still paddling, so keep that stroke's original clock.
+    static final class Waterline {
+        private final Edge[] edges=new Edge[CROSSING];
+        private int count,lastTick,since;
+        private boolean young,ground;
+        private Tiger.Motion last;
+
+        void sample(State s,Tiger.Motion action,boolean wet,int start,int tick,float partial) {
+            if(wet)action=Tiger.Motion.SWIM;
+            else if(action==Tiger.Motion.IDLE&&s.walkAnimationSpeed>.035F)action=Tiger.Motion.WALK;
+            if(last==null||tick<lastTick||tick-lastTick>CROSSING||young!=s.isBaby) {
+                count=0;
+            } else {
+                int keep=0;
+                for(int i=0;i<count;i++)if(tick-edges[i].tick<CROSSING)edges[keep++]=edges[i];
+                count=keep;
+                if(wet!=(last==Tiger.Motion.SWIM)) {
+                    // Fluid contact is sampled once per entity tick. Save the outgoing
+                    // pose at that instant, including an unfinished pounce or swipe.
+                    if(count>0&&edges[count-1].tick==tick)count--;
+                    else edges[count++]=new Edge(last.key,phase(last,tick-since),ground,tick);
+                } else if(wet)start=since;
+            }
+            last=action;lastTick=tick;since=start;young=s.isBaby;ground=s.grounded;
+            s.action=action.key;
+            s.phase=phase(action,s.ageInTicks-start);
+            s.count=count;s.now=tick;s.partial=partial;
+            if(count!=0)System.arraycopy(edges,0,s.edges,0,count);
+        }
+
+        private static float phase(Tiger.Motion action,float elapsed) {
+            float phase=elapsed/action.period;
+            return action.once?Math.clamp(phase,0,1):phase-(float)Math.floor(phase);
+        }
     }
     interface Pose {void set(String state,float phase,float look);}
     static final class Model extends EntityModel<State> {
         private final CanopyRenderer contact=new CanopyRenderer();
         final ModelPart trunk;
         final Pose pose;
+        private final PartPose[] ready;
+        private final float[] target=new float[9*allParts().size()];
         Model(ModelPart root,boolean cub) {
             super(root);
             trunk=root.getChild(cub?"body":"chest");
             pose=poser(root,cub);
+            if(cub)ready=null;
+            else {
+                // Both attacks start at the end of the grounded twenty-tick warning.
+                pose.set("crouch_tell",0,0);
+                contact.settle(trunk);
+                ready=allParts().stream().map(ModelPart::storePose).toArray(PartPose[]::new);
+                resetPose();
+            }
+        }
+        private void release(float ticks) {
+            // Keep live gaze and tail lash. Reach the authored pose by the earliest hit.
+            if(ready==null||ticks>=2F)return;
+            float t=ease(ticks*.5F);
+            for(int i=0;i<ready.length;i++) {
+                var part=allParts().get(i);
+                var from=ready[i];
+                part.y=Mth.lerp(t,from.y(),part.y);
+                part.z=Mth.lerp(t,from.z(),part.z);
+                part.xRot=Mth.lerp(t,from.xRot(),part.xRot);
+            }
         }
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
-            pose.set(s.action,s.phase,rad(Math.clamp(s.yRot,-54,54)));
-            if(s.grounded&&!s.action.equals("pounce"))contact.settle(trunk);
+            float look=rad(Math.clamp(s.yRot,-54,54));
+            draw(s.action,s.phase,look,s.grounded);
+            if(s.count==0)return;
+            boolean planted=s.grounded&&!s.action.equals("pounce");
+            // The difference between successive eased weights belongs to the pose
+            // between those edges, even if a shallow crossing reverses in one tick.
+            for(int i=s.count-1;i>=0;i--) {
+                var edge=s.edges[i];
+                float w=weight(s,edge);
+                if(w>=1)continue;
+                if(i>0)w/=weight(s,s.edges[i-1]);
+                int j=0;
+                for(int k=0;k<allParts().size();k++) {
+                    var p=allParts().get(k);
+                    target[j++]=p.x;target[j++]=p.y;target[j++]=p.z;
+                    target[j++]=p.xRot;target[j++]=p.yRot;target[j++]=p.zRot;
+                    target[j++]=p.xScale;target[j++]=p.yScale;target[j++]=p.zScale;
+                }
+                draw(edge.action,edge.phase,look,edge.ground);
+                j=0;
+                for(int k=0;k<allParts().size();k++) {
+                    var p=allParts().get(k);
+                    p.setPos(Mth.lerp(w,p.x,target[j++]),Mth.lerp(w,p.y,target[j++]),Mth.lerp(w,p.z,target[j++]));
+                    p.setRotation(Mth.lerp(w,p.xRot,target[j++]),Mth.lerp(w,p.yRot,target[j++]),Mth.lerp(w,p.zRot,target[j++]));
+                    p.xScale=Mth.lerp(w,p.xScale,target[j++]);
+                    p.yScale=Mth.lerp(w,p.yScale,target[j++]);
+                    p.zScale=Mth.lerp(w,p.zScale,target[j++]);
+                }
+                planted&=edge.ground&&!edge.action.equals("pounce");
+            }
+            if(s.grounded&&!s.action.equals("pounce")) {
+                // Keep shallow wading planted. On first bottom contact only lift a
+                // buried paw, without dragging a finishing pounce down to the floor.
+                float y=trunk.y;
+                contact.settle(trunk);
+                if(!planted)trunk.y=Math.min(y,trunk.y);
+            }
+        }
+        private static float weight(State s,Edge edge) {
+            return ease(Math.clamp((s.now-edge.tick+s.partial)/CROSSING,0F,1F));
+        }
+        private void draw(String action,float phase,float look,boolean grounded) {
+            pose.set(action,phase,look);
+            if(action.equals("pounce"))release(phase*Tiger.Motion.POUNCE.period);
+            else if(action.equals("swipe"))release(phase*Tiger.Motion.SWIPE.period);
+            if(grounded&&!action.equals("pounce"))contact.settle(trunk);
         }
     }
     /** name, parent ("" root), box x,y,z (from the pivot), w,h,d, pivot x,y,z (relative to the parent), rotation degrees. */

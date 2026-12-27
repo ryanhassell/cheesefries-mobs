@@ -94,10 +94,19 @@ public final class RockDoveFlock extends BirdFlock {
         return !floor.is(Blocks.MAGMA_BLOCK)&&floor.getFluidState().isEmpty()&&floor.isFaceSturdy(level,below,Direction.UP);
     }
 
+    // Glass lets skylight through and still blocks a vertical departure or descent.
+    private static boolean openColumn(LevelReader level,BlockPos at) {
+        return level.hasChunkAt(at)&&Heights.free(level,Heightmap.Types.MOTION_BLOCKING,at.getX(),at.getZ())<=at.getY();
+    }
+
+    private static boolean reachableHome(LevelReader level,BlockPos at) {
+        return supported(level,at)&&openColumn(level,at);
+    }
+
     // The flight descends vertically. Require a clear approach, rock at the back and an open drop.
     private static boolean shelf(LevelReader level,BlockPos at) {
         if(!level.hasChunkAt(at)||!level.getBlockState(at).isAir()||!level.getBlockState(at.above()).isAir()
-                ||!level.canSeeSky(at)) return false;
+                ||!level.canSeeSky(at)||!openColumn(level,at)) return false;
         var terrain=new NestSites.LevelTerrain(level);
         if(!terrain.stone(at.below())||!terrain.solid(at.below())) return false;
         boolean wall=false,drop=false;
@@ -112,7 +121,7 @@ public final class RockDoveFlock extends BirdFlock {
 
     static BlockPos returnLedge(LevelReader level,BlockPos home) {
         if(!level.hasChunkAt(home)) return null;
-        if(supported(level,home)) return home;
+        if(reachableHome(level,home)) return home;
         for(var d:Direction.Plane.HORIZONTAL) {
             var side=home.relative(d);
             if(shelf(level,side)) return side;
@@ -123,7 +132,10 @@ public final class RockDoveFlock extends BirdFlock {
     // Only an intact commute can carry the diversion. Fall back to ordinary alarm flight on obstruction.
     void checkTrip() {
         if(mode()==Mode.STREAM&&(stream()==null||++tripTicks>880||horizontalCollision
-                ||!level().hasChunkAt(BlockPos.containing(stream().route().get(waypoint()))))) {
+                ||!level().hasChunkAt(BlockPos.containing(stream().route().get(waypoint())))
+                // A clear arrival can brush the cliff. Check the destination before breaking formation.
+                ||verticalCollision&&waypoint()==stream().route().size()-1&&stream().roostAt()!=null
+                        &&!openColumn(level(),stream().roostAt()))) {
             startWheel(getX()+1,getZ());
             nextTrip=tickCount+180;
         }
@@ -163,9 +175,11 @@ public final class RockDoveFlock extends BirdFlock {
         nextTrip=tickCount+100;
         boolean day=daytime(server.getDefaultClockTime());
         if(mode()==Mode.ROOST&&day) {
-            if(field==null||!landable(field)) field=findField(server);
+            if(!openColumn(server,blockPosition())) return;
+            if(field==null||!landable(field)||!openColumn(server,field)) field=findField(server);
             if(field!=null) fly(server,field,false);
         } else if(mode()==Mode.FEED&&!day) {
+            if(!openColumn(server,blockPosition())) return;
             var home=returnLedge(server,ledge);
             if(home!=null) fly(server,home,true);
         }
@@ -252,7 +266,7 @@ public final class RockDoveFlock extends BirdFlock {
     @Override public void roost(BlockPos at,Direction face) {
         if(returning()) {
             // The cliff can change in flight. Only a successful landing moves the saved home.
-            if(!(at.equals(ledge)?supported(level(),at):shelf(level(),at))) {
+            if(!(at.equals(ledge)?reachableHome(level(),at):shelf(level(),at))) {
                 startWheel(getX()+1,getZ());
                 return;
             }

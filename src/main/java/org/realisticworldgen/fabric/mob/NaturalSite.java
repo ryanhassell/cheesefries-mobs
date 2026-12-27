@@ -84,6 +84,15 @@ public final class NaturalSite {
     /** The mod's own generated rocks and plants (by path, in the mod's namespace). Polished and cut kinds are different ids. */
     private static final Set<String> MOD=Set.of(
             "gypsum","dolerite","halite","karst","peridotite","serpentinite","limestone","marble","slate","shale","gneiss","breccia",
+            "gabbro","anorthosite","phosphorite","skarn",
+            "gabbro_nickel_ore","anorthosite_titanium_ore","phosphorite_apatite_ore","skarn_tungsten_ore",
+            // The protection gate needs exact terrain IDs. Building blocks can share stone or ore tags.
+            "mica_schist","dolostone","dunite","rhyolite","granitic_pegmatite",
+            "mica_schist_cobaltite_ore","mica_schist_graphite_ore","mica_schist_kyanite_ore",
+            "dolostone_barite_ore","dolostone_celestine_ore","dolostone_rhodochrosite_ore","dolostone_pyrolusite_ore",
+            "dunite_magnesite_ore","sandstone_zircon_ore","sandstone_monazite_ore",
+            "granite_molybdenite_ore","granite_bismuthinite_ore","rhyolite_topaz_ore",
+            "granitic_pegmatite_spodumene_ore","granitic_pegmatite_columbite_ore","granitic_pegmatite_tourmaline_ore",
             "travertine","restio","erica","protea","duckweed","sphagnum_moss","cotton_grass","bulrush");
     /** The mod's gilded (brushable) sediments, {@code realistic_worldgen:gilded}. */
     private static final TagKey<Block> GILDED_TAG=TagKey.create(Registries.BLOCK,

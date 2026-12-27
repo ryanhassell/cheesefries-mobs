@@ -601,6 +601,8 @@
   "subtitles.realistic_worldgen.mob.squat_lobster.death": "A squat lobster dies",
   "subtitles.realistic_worldgen.mob.squat_lobster.flick": "A squat lobster flicks away",
   "entity.realistic_worldgen.cave_woodrat": "Cave Woodrat",
+  "message.realistic_worldgen.cave_woodrat.trade": "Carried %s · Trade at night · Prospecting Table + Book",
+  "message.realistic_worldgen.cave_woodrat.carried": "Carried %s",
   "item.realistic_worldgen.cave_woodrat_spawn_egg": "Cave Woodrat Spawn Egg",
   "subtitles.realistic_worldgen.mob.cave_woodrat.hurt": "A cave woodrat squeals",
   "subtitles.realistic_worldgen.mob.cave_woodrat.death": "A cave woodrat dies",
@@ -952,5 +954,6 @@
   "subtitles.realistic_worldgen.mob.catfish.flop": "Catfish flops",
   "subtitles.realistic_worldgen.mob.catfish.death": "Catfish dies",
   "subtitles.realistic_worldgen.mob.flounder.flop": "Flounder flops",
-  "subtitles.realistic_worldgen.mob.sidewinder.death": "Sidewinder dies"
+  "subtitles.realistic_worldgen.mob.sidewinder.death": "Sidewinder dies",
+  "message.realistic_worldgen.yak.packed_count": "Packed ×%s"
 }

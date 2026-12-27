@@ -301,8 +301,8 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
         int loaded=held.getCount()-rest.getCount();
         if(loaded>0) {
             player.setItemInHand(hand,rest);
-            player.sendOverlayMessage(Component.translatableWithFallback("message.realistic_worldgen.yak.loaded",
-                    "Packed %s × %s.",loaded,held.getHoverName()));
+            player.sendOverlayMessage(Component.translatableWithFallback("message.realistic_worldgen.yak.packed_count",
+                    "Packed ×%s",loaded));
         } else player.sendOverlayMessage(Component.translatableWithFallback("message.realistic_worldgen.yak.full",
                 "No room in your yak’s pack."));
         return InteractionResult.SUCCESS;

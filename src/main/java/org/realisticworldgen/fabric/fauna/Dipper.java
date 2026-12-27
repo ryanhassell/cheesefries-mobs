@@ -30,6 +30,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.BirdFlight;
 import org.realisticworldgen.fabric.bird.BirdLife;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.BirdRoutine;
@@ -99,6 +100,31 @@ public final class Dipper extends PerchBird implements SmallFauna {
     private static final byte BED_PROBE=102;
     static final int PROBE_TICKS=12;
     private int probeAt=-1;
+
+    /** Client only. A short final approach need not fill the landing signal, and
+     *  leaving water need not arm a ground launch. Carry the actual wing opening
+     *  across either change for up to one beat, including an interrupted launch. */
+    public static final class Crossing {
+        // Same launch interval as KingfisherRenderer.flyBlend. Keep its clock
+        // unchanged on ordinary takeoffs, including the frames across either end.
+        private static final float CLOSED=.25F,OPEN=.65F,STEP=.10F;
+        private float before,now=-1;
+
+        public void tick(boolean aloft,float under,float launch) {
+            float target=(!aloft||under>0)?CLOSED:launch>0?launch:OPEN;
+            if(now<0)now=target;
+            before=now;
+            if(Math.abs(target-now)<=STEP||(now<=CLOSED&&target<=CLOSED)||(now>=OPEN&&target>=OPEN))now=target;
+            else {
+                before=Math.clamp(now,CLOSED,OPEN);
+                now=Math.clamp(target,before-STEP,before+STEP);
+            }
+        }
+
+        public float launch(float partial) {return Mth.lerp(partial,before,now);}
+    }
+    private Crossing crossing;
+    public Crossing crossing() {return crossing;}
 
     public Dipper(EntityType<? extends Dipper> type,Level level) {
         super(type,level,1.0,.12,.07);
@@ -413,6 +439,10 @@ public final class Dipper extends PerchBird implements SmallFauna {
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
+            if(!isBaby()) {
+                if(crossing==null)crossing=new Crossing();
+                crossing.tick(flightPhase()!=BirdFlight.Phase.GROUNDED,under(),motion.launch);
+            }
             if(probeAt>=0&&(tickCount-probeAt>=PROBE_TICKS||under()<1||flying()||isBaby()))probeAt=-1;
             return;
         }

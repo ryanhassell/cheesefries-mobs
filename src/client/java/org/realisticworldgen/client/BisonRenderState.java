@@ -24,10 +24,13 @@ public final class BisonRenderState extends LivingEntityRenderState {
     public float ring;
     public float lick;
     public float graze=1;
+    /** Standing to asleep. Before the first tick or for a static pose, follow work directly. */
+    public float recline=-1;
 
     /** Reads the entity: the synced state and the eased amounts, at {@code partialTick}. */
     public void from(Bison bison,float partialTick) {
         work=bison.work();
+        recline=bison.recline(partialTick);
         graze=bison.graze(partialTick);
         if(work==Bison.Work.IDLE&&graze>0)work=Bison.Work.GRAZE;
         individual=bison.individual();

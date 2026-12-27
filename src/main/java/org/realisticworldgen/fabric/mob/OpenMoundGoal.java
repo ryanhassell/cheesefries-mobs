@@ -153,6 +153,9 @@ public final class OpenMoundGoal extends Goal {
                     net.minecraft.world.level.ClipContext.Fluid.NONE,mob));
             if(hit.getType()!=net.minecraft.world.phys.HitResult.Type.BLOCK
                     ||!cell.equals(hit.getBlockPos())||eye.distanceToSqr(hit.getLocation())>REACH*REACH)continue;
+            // A collider ray ignores vines and fluids. Don't let one blocked
+            // face displace a slightly farther flank that can actually be used.
+            if(!clearSipLine(eye,cell,level::getBlockState))continue;
             best=cell.immutable();
             nearest=eye.distanceToSqr(center);
         }
@@ -198,7 +201,7 @@ public final class OpenMoundGoal extends Goal {
     private boolean choose(boolean fresh) {
         var level=(ServerLevel)mob.level();
         release();
-        plan=null;at=null;
+        plan=null;at=null;approachTicks=0;reachedWall=null;
         var planet=MobSpawns.planet(level);
         if(planet==null) {at=find(mob.blockPosition(),RANGE,null);return at!=null;}
         var source=MoundFinder.of(TermiteMounds.of(planet));
@@ -213,7 +216,7 @@ public final class OpenMoundGoal extends Goal {
                     ?DryApproach.choose(level,source,mob.getX(),mob.getZ(),avoid,skip,this::hasWall):null);
         }
         if(result.pick()==null) return false;
-        plan=result.pick();walking=0;leg=0;approachTicks=0;reachedWall=null;
+        plan=result.pick();walking=0;leg=0;
         var m=plan.mound();
         claimed=new BlockPos((int)Math.floor(m.x()),m.base(),(int)Math.floor(m.z()));
         return true;
@@ -315,9 +318,19 @@ public final class OpenMoundGoal extends Goal {
         mob.getLookControl().setLookAt(at.getX()+.5,at.getY()+.5,at.getZ()+.5);
         if(!mob.blockPosition().closerThan(at,REACH)&&!(at.equals(reachedWall)
                 &&new net.minecraft.world.phys.AABB(at).distanceToSqr(mob.getEyePosition())<=REACH*REACH)) {
-            if(approach!=null&&plan!=null&&!through) {
-                if(++approachTicks>200) {dropPlan();return;}
-                if(approachTicks%5==1) {
+            if(approach!=null) {
+                // Count the final approach even on a flat level or if pushed away mid-sip.
+                // A temporary obstruction does not make the mound permanently unusable.
+                if(++approachTicks>200 || (claimed!=null&&approachTicks%40==0
+                        &&!Spots.Claims.of(level).refresh(claimed,LooseSpots.MOUND,mob.getUUID(),level.getGameTime()))) {
+                    search.started(mob.tickCount);
+                    stop();
+                    return;
+                }
+                busy.setDoing(MobBehaviour.Doing.IDLE);
+                busy.setDoingPhase(0);
+                // Finish an interrupted sip only at its original scar.
+                if(plan!=null&&!through&&approachTicks%5==1) {
                     var closer=withinReach();
                     if(closer!=null) {at=reachedWall=closer;return;}
                 }

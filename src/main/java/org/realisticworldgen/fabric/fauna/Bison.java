@@ -110,6 +110,12 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     private WrappedGoal forage;
     private int biteTick=-1;
     private float lick,lickO,graze,grazeO;
+    // Client only. A newly tracked sleeper should already be lying down.
+    private int recline=-1,reclineO;
+    private static final int SETTLE_TICKS=20;
+    public float recline(float partialTick) {
+        return recline<0?-1F:Mth.lerp(partialTick,reclineO,recline)/SETTLE_TICKS;
+    }
     public float graze(float partialTick) {return Mth.lerp(partialTick,grazeO,graze);}
     public float lick(float partialTick) {return Mth.lerp(partialTick,lickO,lick);}
 
@@ -293,6 +299,10 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
     private void ease() {
         ringO=ring;wallowO=wallow;
         var pose=work();
+        // Settle over one second and rise twice as fast. Interruptions reverse from the current fold.
+        if(recline<0)recline=pose==Work.SLEEP?SETTLE_TICKS:0;
+        reclineO=recline;
+        recline=pose==Work.SLEEP?Math.min(SETTLE_TICKS,recline+1):Math.max(0,recline-2);
         grazeO=graze;
         graze=pose==Work.GRAZE?Math.min(1F,graze+.1F):pose==Work.IDLE?Math.max(0F,graze-.1F):0;
         lickO=lick;

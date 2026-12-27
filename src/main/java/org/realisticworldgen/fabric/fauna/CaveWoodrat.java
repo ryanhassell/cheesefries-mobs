@@ -7,10 +7,13 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -184,6 +187,21 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         long elapsed=level().getGameTime()-start;
         return elapsed>=WoodratDenTap.DURATION?-1:Math.max(0,elapsed+partial);
     }
+    // A traded trinket could come from anywhere. Never identify it or imply a local deposit.
+    @Override protected InteractionResult mobInteract(Player player,InteractionHand hand) {
+        if(hand!=InteractionHand.MAIN_HAND||!carrying()||!isAlive()||isInvisible()||player.isSpectator()
+                ||!FaunaLens.held(player.getMainHandItem())
+                ||!carried().is(CaveWoodratContent.TRINKETS))return super.mobInteract(player,hand);
+        if(player.level()!=level()||!player.isAlive()||player.distanceToSqr(this)>25
+                ||!player.isWithinEntityInteractionRange(this,0)||player.isUsingItem()
+                ||player.getCooldowns().isOnCooldown(player.getMainHandItem())
+                ||!level().hasChunksAt(BlockPos.min(player.blockPosition(),blockPosition()),
+                        BlockPos.max(player.blockPosition(),blockPosition())))return InteractionResult.PASS;
+        if(level().isClientSide())return InteractionResult.SUCCESS;
+        return player instanceof ServerPlayer server&&FaunaLens.trinket(server,this)
+                ?InteractionResult.SUCCESS:InteractionResult.PASS;
+    }
+
     public boolean carrying() {return entityData.get(CARRYING);}
     /** Its colour form (synced; saved by name). */
     public CaveWoodratVariant variant() {return CaveWoodratVariant.byId(entityData.get(VARIANT));}

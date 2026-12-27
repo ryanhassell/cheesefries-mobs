@@ -98,6 +98,10 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
     private float feedPhase;
     private int alarm;
     private float lick,lickO;
+    private float graze=-1,grazeO;
+    // Retain the incoming gait while its stride winds down through the idle threshold.
+    private float grazeApproach;
+    private Shore shore;
     private int layers;
 
     public Moose(EntityType<? extends Moose> type,Level level) {
@@ -171,6 +175,66 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
     void salt(int height) {entityData.set(SALT,(byte)height);}
     public float lick(float partial) {return lickO+(lick-lickO)*partial;}
     public int saltLayers() {return layers;}
+    /** Client pose only. Begin on the observed side of the motion when first tracking a grazer. */
+    public float graze(float partial) {
+        return graze<0?-1:grazeO+(graze-grazeO)*partial;
+    }
+    public float grazeApproach() {return grazeApproach;}
+    private void easeGraze() {
+        int code=entityData.get(WORK);
+        boolean down=code==Work.GRAZE.ordinal();
+        if(!down&&code!=Work.IDLE.ordinal()&&code!=Work.WADE.ordinal()&&code!=Work.STAND.ordinal()) {
+            grazeO=graze=0;
+            return;
+        }
+        grazeO=graze<0?(down?1:0):graze;
+        if(down&&grazeO==0)grazeApproach=walkAnimation.speed(0);
+        graze=Math.clamp(grazeO+(down?.0625F:-.125F),0,1);
+    }
+    /** Client tick samples for a single depth refresh. Keep the incoming dry gait
+     *  on a short crossing, and the last feeding phase if a dip is interrupted. */
+    public static final class Shore {
+        public static final int TICKS=WadeControl.REFRESH+1;
+        public static final float WALK_FROM=.04F,TROT_FROM=.45F,GALLOP_FROM=.8F;
+        public static int stride(float speed) {
+            return speed>=GALLOP_FROM?2:speed>=TROT_FROM?1:speed>=WALK_FROM?0:-1;
+        }
+        private final int[] work=new int[TICKS+1];
+        private final float[] speed=new float[TICKS+1];
+        private int left=-1,last=Work.IDLE.ordinal();
+        private float phase,phaseO;
+
+        public void tick(int code,float feed,float before,float after) {
+            boolean water=code==Work.SWIM.ordinal()||code==Work.WADE_FEED.ordinal()||code==Work.WADE.ordinal();
+            if(water&&left<=0) {
+                java.util.Arrays.fill(work,left<0?code:last);
+                java.util.Arrays.fill(speed,before);
+                phase=feed;
+            }
+            boolean land=code==Work.IDLE.ordinal()||code==Work.GRAZE.ordinal();
+            // Let the last change of gait finish before handing control back to dry motion.
+            boolean changing=left>0&&land&&(code!=work[0]||stride(after)!=stride(before));
+            left=water||changing?TICKS+1:land?Math.max(0,left-1):0;
+            last=land?code:Work.IDLE.ordinal();
+            if(left==0)return;
+            System.arraycopy(work,0,work,1,TICKS);
+            System.arraycopy(speed,0,speed,1,TICKS);
+            work[0]=code;
+            speed[0]=after;
+            phaseO=phase;
+            if(code==Work.WADE_FEED.ordinal()) {
+                phase=feed;
+                if(work[1]!=code)phaseO=phase;
+            }
+        }
+        public boolean active() {return left>0;}
+        public int lastLand() {return last;}
+        public int work(int ago) {return work[ago];}
+        public float speed(int ago) {return speed[ago];}
+        public float phase(float t) {return phaseO+(phase-phaseO)*t;}
+    }
+    public Shore shore() {return shore;}
+
     void easeSalt() {
         lickO=lick;
         int height=entityData.get(SALT);
@@ -222,7 +286,12 @@ public final class Moose extends Animal implements Mind.Holder,Herd,MobBehaviour
 
     @Override public void aiStep() {
         super.aiStep();
-        if(level().isClientSide()) {easeSalt();return;}
+        if(level().isClientSide()) {
+            easeSalt();easeGraze();
+            if(shore==null)shore=new Shore();
+            shore.tick(entityData.get(WORK),feedPhase(),walkAnimation.speed(0),walkAnimation.speed(1));
+            return;
+        }
         if(alarm>0) alarm--;
         var buoyancy=wade.tick(this,false);
         Work work=Work.IDLE;

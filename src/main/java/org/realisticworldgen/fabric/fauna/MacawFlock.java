@@ -75,7 +75,7 @@ public final class MacawFlock extends BirdFlock {
             seatCentre=centre;
             wallSeats=wall;
             seatLimit=limit;
-            seats=wall?MacawSites.faces(level(),centre,limit):MacawCanopy.seats(level(),centre,limit);
+            seats=wall?MacawSites.faces(level(),centre,limit,roostFace()):MacawCanopy.seats(level(),centre,limit);
             refresh=tickCount+20;
         }
         return seats;

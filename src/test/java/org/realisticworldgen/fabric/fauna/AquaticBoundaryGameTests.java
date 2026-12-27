@@ -36,6 +36,45 @@ import java.util.function.Predicate;
 
 public class AquaticBoundaryGameTests {
     @GameTest
+    public void parrotfishRoundsTheLipOfItsCoralHead(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var head=helper.absolutePos(new BlockPos(3,3,3));
+        var cells=new ArrayList<BlockPos>();
+        var before=new ArrayList<BlockState>();
+        try {
+            for(var p:BlockPos.betweenClosed(head.offset(-3,-2,-3),head.offset(3,2,3))) {
+                cells.add(p.immutable());
+                before.add(level.getBlockState(p));
+                boolean ledge=p.getX()==head.getX()+1&&p.getZ()==head.getZ()&&p.getY()<=head.getY();
+                var block=p.equals(head)?Blocks.BRAIN_CORAL_BLOCK:ledge?Blocks.STONE:Blocks.WATER;
+                level.setBlock(p,block.defaultBlockState(),18);
+            }
+            var fish=ParrotfishContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+            var start=Vec3.atBottomCenterOf(head);
+            fish.snapTo(start.add(0,-.7,0),90,0);
+            fish.setDeltaMovement(Vec3.ZERO);
+            // Exercise PelagicFish travel, including real collision. Stop on arrival,
+            // before any meal can finish, regardless of the world's current clock.
+            boolean outside=false,arrived=false;
+            var reef=new net.minecraft.world.phys.AABB(head);
+            for(int i=0;i<140&&!arrived;i++) {
+                fish.tickCount++;
+                fish.travelInWater(Vec3.ZERO,0,false,fish.getY());
+                var box=fish.getBoundingBox();
+                helper.assertTrue(!reef.intersects(box),"never pass through the coral");
+                if(box.minY<head.getY()+1&&(box.maxX<=reef.minX||box.minX>=reef.maxX
+                        ||box.maxZ<=reef.minZ||box.minZ>=reef.maxZ))outside=true;
+                arrived=fish.getY()>=head.getY()+1&&fish.position().subtract(start).horizontalDistanceSqr()<.15;
+            }
+            helper.assertTrue(outside&&arrived,"leave the underside and return over the same reef");
+            helper.assertTrue(level.getBlockState(head).is(Blocks.BRAIN_CORAL_BLOCK),"coral intact");
+        } finally {
+            for(int i=0;i<cells.size();i++)level.setBlock(cells.get(i),before.get(i),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void archerfishPracticeChecksTheLeafAgainAtImpact(GameTestHelper helper) {
         var level=helper.getLevel();
         var local=new BlockPos(3,3,3);

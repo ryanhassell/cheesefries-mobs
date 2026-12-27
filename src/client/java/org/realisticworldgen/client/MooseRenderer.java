@@ -36,6 +36,9 @@ public final class MooseRenderer extends AgeableMobRenderer<Moose,MooseRenderSta
     @Override public void extractRenderState(Moose moose,MooseRenderState state,float partialTicks) {
         super.extractRenderState(moose,state,partialTicks);
         state.from(moose);
+        state.graze=moose.graze(partialTicks);
+        state.grazeApproach=moose.grazeApproach();
+        state.shore(moose.shore(),partialTicks);
         state.lick=moose.lick(partialTicks);
         state.saltLayers=moose.saltLayers();
     }

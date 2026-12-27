@@ -29,6 +29,7 @@ import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.PenguinContent;
 import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.planet.season.SeasonCoat;
 
@@ -194,6 +195,41 @@ public class SnowCountryGameTests {
                 goal.stop();
             }
             helper.assertTrue(bird.roost()==0,"roost pose not cleared");
+        }
+        helper.succeed();
+    }
+
+    @GameTest(skyAccess=true)
+    public void coldResidentsNeedSafeFootingOverCracks(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(2,5,2));
+        var original=new LinkedHashMap<BlockPos,BlockState>();
+        for(int i=1;i<=4;i++)original.put(pos.below(i),level.getBlockState(pos.below(i)));
+        var emperor=PenguinContent.EMPEROR_PENGUIN.create(level,EntitySpawnReason.COMMAND);
+        var stock=SmallFaunaStock.byId("frostling");
+        try {
+            emperor.setPos(Vec3.atBottomCenterOf(pos));
+            for(int age=0;age<=CrackingIceBlock.MAX_AGE;age++) {
+                var lid=Blocks.BRITTLE_ICE.defaultBlockState().setValue(CrackingIceBlock.AGE,age);
+                level.setBlock(pos.below(),lid,2);
+                level.setBlock(pos.below(2),Blocks.AIR.defaultBlockState(),2);
+                level.setBlock(pos.below(3),Blocks.AIR.defaultBlockState(),2);
+                for(var support:new Block[]{Blocks.AIR,Blocks.BLUE_ICE}) {
+                    level.setBlock(pos.below(4),support.defaultBlockState(),2);
+                    boolean safe=support==Blocks.BLUE_ICE;
+                    check(helper,pos,Biomes.FROZEN_OCEAN,FrostlingContent.TYPE,safe);
+                    helper.assertTrue(stock.acceptsAt(level,pos,false)==safe,"frostling stock "+lid+" over "+support);
+                    for(var reason:new EntitySpawnReason[]{EntitySpawnReason.NATURAL,EntitySpawnReason.CHUNK_GENERATION})
+                        helper.assertTrue(emperor.checkSpawnRules(level,reason)==safe,reason+" emperor "+lid+" over "+support);
+                    helper.assertTrue(emperor.checkSpawnRules(level,EntitySpawnReason.SPAWN_ITEM_USE),"egg rejected");
+                    helper.assertTrue(level.getBlockState(pos.below())==lid,"changed the roof");
+                }
+                level.setBlock(pos.below(2),Blocks.WATER.defaultBlockState(),2);
+                check(helper,pos,Biomes.FROZEN_OCEAN,FrostlingContent.TYPE,true);
+                helper.assertTrue(emperor.checkSpawnRules(level,EntitySpawnReason.NATURAL),"ice over water");
+            }
+        } finally {
+            original.forEach((at,state)->level.setBlock(at,state,2));
         }
         helper.succeed();
     }

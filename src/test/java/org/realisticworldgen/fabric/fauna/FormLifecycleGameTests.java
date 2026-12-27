@@ -1672,4 +1672,36 @@ public class FormLifecycleGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest
+    public void macawsLandOnTheClearSideOfAnOverhungClayCut(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,128,3));
+        var limb=at.north().above(4);
+        var cut=java.util.List.of(at,at.west(),at.west(2),at.south(),at.south(2));
+        var before=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        for(var p:cut)before.put(p,level.getBlockState(p));
+        before.put(limb,level.getBlockState(limb));
+        before.put(at.east().above(),level.getBlockState(at.east().above()));
+        for(var p:cut)level.setBlock(p,Blocks.CLAY.defaultBlockState(),18);
+        level.setBlock(limb,Blocks.JUNGLE_LOG.defaultBlockState(),18);
+        // Let skylight settle before comparing the two approaches.
+        helper.runAfterDelay(10,()->{
+            try {
+                helper.assertFalse(level.canSeeSky(at.north().above()),"the branch covers the north approach");
+                var east=new MacawSites.Landing(at.east(),Direction.WEST);
+                helper.assertTrue(east.equals(MacawSites.candidate(level,at,true)),"use the open east face of this same clay");
+                var seats=MacawSites.faces(level,at,8,east.face());
+                helper.assertTrue(seats.contains(east)&&seats.size()==5,"five seats include the actual touchdown");
+                level.setBlock(at.south(2),Blocks.STONE.defaultBlockState(),18);
+                helper.assertFalse(MacawSites.holds(level,east),"a second face cannot stand in for missing clay");
+                level.setBlock(at.south(2),Blocks.CLAY.defaultBlockState(),18);
+                level.setBlock(at.east().above(),Blocks.STONE.defaultBlockState(),18);
+                helper.assertTrue(MacawSites.candidate(level,at,true)==null,"a one-block gap is too short");
+            } finally {
+                before.forEach((p,state)->level.setBlock(p,state,18));
+            }
+            helper.succeed();
+        });
+    }
 }

@@ -37,7 +37,7 @@ public final class DipperRenderer extends AgeableMobRenderer<Dipper,DipperRender
         super(context,new DipperModel(context.bakeLayer(LAYER),false),new DipperModel(context.bakeLayer(CHICK_LAYER),true),SHADOW);
     }
 
-    /** The whole mapping from the animal's contract to the model's state, pure. */
+    /** The instantaneous pose. The client carries the flight blend across a change of phase below. */
     public static void fill(DipperRenderState s,boolean aloft,float under,float bob,PerchBird.Act act,int actTicks,float partial,
                             boolean singing,float launch,float land,boolean baby,boolean begging,float walkSpeed,float ageInTicks,float individual) {
         s.fly=aloft&&under<=0F?KingfisherRenderer.flyBlend(aloft,launch,land):0F;
@@ -61,7 +61,14 @@ public final class DipperRenderer extends AgeableMobRenderer<Dipper,DipperRender
         fill(state,aloft,entity.under(),entity.bob(partialTicks),entity.perchAct(),entity.actTicks(),partialTicks,entity.display()>0F,
                 entity.motion.launch(partialTicks),entity.motion.land(partialTicks),entity.isBaby(),entity.beg(),state.walkAnimationSpeed,
                 state.ageInTicks,MobAnimations.individual(entity.getUUID()));
+        settle(state,entity.crossing(),partialTicks);
         state.probe=entity.probe(partialTicks);
+    }
+
+    // The bed probe requires fully planted feet, even if an update skipped the descent.
+    static void settle(DipperRenderState state,Dipper.Crossing crossing,float partial) {
+        if(!state.isBaby&&crossing!=null&&state.under<1)
+            state.fly=KingfisherRenderer.flyBlend(true,crossing.launch(partial),0);
     }
 
     /** The registrations of the install: both layers and the renderer. */

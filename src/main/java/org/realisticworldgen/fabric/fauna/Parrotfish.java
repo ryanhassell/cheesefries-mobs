@@ -76,6 +76,12 @@ public final class Parrotfish extends PelagicFish {
         return false;
     }
 
+    private static boolean underLip(net.minecraft.world.phys.AABB body,BlockPos head) {
+        return Math.abs(body.maxY-head.getY())<1e-6
+                &&body.maxX>head.getX()&&body.minX<head.getX()+1
+                &&body.maxZ>head.getZ()&&body.minZ<head.getZ()+1;
+    }
+
     private void choose(ServerLevel level) {
         search=tickCount+35+random.nextInt(18);
         var school=level.getEntitiesOfClass(Parrotfish.class,getBoundingBox().inflate(9),p->p.isAlive()&&p!=this);
@@ -231,7 +237,13 @@ public final class Parrotfish extends PelagicFish {
                 return;
             }
             entityData.set(ACTION,0);
-            swim(bearing(to),Math.min(.085,to.horizontalDistance()*.19),Math.clamp(to.y*.16,-.062,.062),.41);
+            // Directly under the chosen ledge the horizontal bearing vanishes.
+            // Keep swimming out along the last heading until the back clears the lip.
+            // Check only chunk availability for the turn, without searching for new heads.
+            if(verticalCollision&&!onGround()&&underLip(getBoundingBox(),station)
+                    &&level.hasChunksAt(station.getX()-3,station.getZ()-3,station.getX()+3,station.getZ()+3))
+                swim(getYRot(),.085,.062,.59);
+            else swim(bearing(to),Math.min(.085,to.horizontalDistance()*.19),Math.clamp(to.y*.16,-.062,.062),.41);
             return;
         }
         entityData.set(ACTION,0);

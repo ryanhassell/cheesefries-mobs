@@ -29,6 +29,9 @@ public final class HippoRenderState extends LivingEntityRenderState {
     public float waterline;
     /** 0 to 1 through the 40-tick warning yawn or the 20-tick wind-up after a hit. */
     public float tell;
+    /** Visual return from an interrupted warning. The actual tell stays cancelled. */
+    public float warningWeight,warningEnd;
+    static final float YAWN_EDGE=.18F;
     /** 0 walk, 1 trot: read from the speed. */
     public int gait;
 
@@ -54,6 +57,20 @@ public final class HippoRenderState extends LivingEntityRenderState {
         tell=smoothTell(work,hippo.tellSync(),partialTicks);
         pose=poseOf(work,walkSpeed);
         gait=pose==Pose.TROT||pose==Pose.CHARGE?1:0;
+        releaseWarning(hippo.lastYawn,hippo.tickCount-hippo.lastYawnTick,partialTicks);
+    }
+
+    void releaseWarning(int end,int age,float partial) {
+        warningWeight=warningEnd=0;
+        int length=HippoWarnGoal.YAWN_TICKS;
+        if(end<=0||end>=length||isBaby||pose==Pose.YAWN||pose==Pose.CHARGE||pose==Pose.SLEEP)return;
+        // Use at most the authored closing interval. A barely opened or nearly closed jaw needs less.
+        float duration=Math.min(length*YAWN_EDGE,Math.min(end,length-end));
+        float elapsed=age<=0?0:age-1+partial;
+        if(elapsed>=duration)return;
+        float t=Math.clamp(elapsed/duration,0F,1F);
+        warningEnd=end/(float)length;
+        warningWeight=1-t*t*(3-2*t);
     }
 
     /** The tell's progress, 0 to 1, with the partial tick added to the ticks it has run; 0 while no tell runs. */

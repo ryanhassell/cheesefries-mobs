@@ -27,6 +27,14 @@ class RockDoveRoostTests {
     private boolean eastLoaded=true,sky=true;
     private final LevelReader level=(LevelReader)Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
             new Class<?>[]{LevelReader.class},(proxy,method,args)->{
+                if(method.getName().equals("getHeight")) {
+                    assertEquals(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,args[0]);
+                    int x=(int)args[1],z=(int)args[2];
+                    assertTrue(eastLoaded||x<16,"unloaded height lookup");
+                    assertTrue(Math.abs(home.getX()-x)+Math.abs(home.getZ()-z)<=1);
+                    return blocks.keySet().stream().filter(b->b.getX()==x&&b.getZ()==z)
+                            .mapToInt(BlockPos::getY).max().orElse(0)+1;
+                }
                 var p=(BlockPos)args[0];
                 boolean loaded=eastLoaded||p.getX()<16;
                 if(method.getName().equals("hasChunkAt")) return loaded;
@@ -73,6 +81,20 @@ class RockDoveRoostTests {
         for(var d:Direction.Plane.HORIZONTAL) blocks.put(at.relative(d).below(),Blocks.DIRT.defaultBlockState());
         blocks.put(home,Blocks.WATER.defaultBlockState());
         assertNull(RockDoveFlock.returnLedge(level,home));
+    }
+
+    @Test void aRoofOverTheHomeUsesAnOpenNeighbourOrWaits() {
+        blocks.put(home.below(),Blocks.SANDSTONE.defaultBlockState());
+        shelf(home.east());
+        blocks.put(home.above(4),Blocks.GLASS.defaultBlockState());
+        assertEquals(home.east(),RockDoveFlock.returnLedge(level,home));
+        eastLoaded=false;
+        assertNull(RockDoveFlock.returnLedge(level,home));
+        eastLoaded=true;
+        blocks.put(home.east().above(6),Blocks.GLASS.defaultBlockState());
+        assertNull(RockDoveFlock.returnLedge(level,home));
+        blocks.remove(home.above(4));
+        assertEquals(home,RockDoveFlock.returnLedge(level,home));
     }
 
     @Test void unloadedHomeOrAlternateWaitsForItsChunk() {

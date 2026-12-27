@@ -40,11 +40,13 @@ public class WoodratMiddenGameTests {
         var server=level.getServer();
         var profile=new GameProfile(UUID.randomUUID(),"DenVisitor");
         var login=CommonListenerCookie.createInitial(profile,false);
+        var views=new ArrayList<Component>();
         var lines=new ArrayList<Component>();
         var player=new ServerPlayer(server,level,profile,login.clientInformation()) {
             @Override public void sendOverlayMessage(Component message) {
                 if(message.getContents() instanceof TranslatableContents t
                         &&t.getKey().equals("message.realistic_worldgen.cave_woodrat.find"))lines.add(message);
+                views.add(message);
                 super.sendOverlayMessage(message);
             }
         };
@@ -69,10 +71,49 @@ public class WoodratMiddenGameTests {
                 trial(h,player,lines,floor,Blocks.DEEPSLATE_IRON_ORE,Items.IRON_NUGGET);
                 trial(h,player,lines,floor,Blocks.GOLD_ORE,Items.GOLD_NUGGET);
                 trial(h,player,lines,floor,Blocks.AMETHYST_CLUSTER,Items.AMETHYST_SHARD);
+                lens(h,player,views,floor);
                 h.assertTrue(xp==player.totalExperience,"unearned experience");
             } finally {server.getPlayerList().remove(player);}
         } finally {channel.finishAndReleaseAll();}
         h.succeed();
+    }
+
+    static void lens(GameTestHelper h,ServerPlayer player,List<Component> views,BlockPos floor) {
+        var level=player.level();
+        views.clear();
+        var rat=CaveWoodratContent.CAVE_WOODRAT.create(level,EntitySpawnReason.COMMAND);
+        rat.snapTo(Vec3.atBottomCenterOf(floor.above()));
+        player.getInventory().clearContent();
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.SPYGLASS));
+        rat.carry(new ItemStack(Items.GOLD_NUGGET));
+        h.assertTrue(rat.mobInteract(player,InteractionHand.MAIN_HAND)==InteractionResult.PASS&&views.isEmpty(),"plain spyglass");
+        if(!FabricLoader.getInstance().isModLoaded("cheesefries_worldgen"))return;
+        var lens=net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(Identifier.parse("realistic_worldgen:hand_lens"));
+        h.assertTrue(lens!=null&&lens!=Items.AIR,"registered hand lens");
+        var glass=new ItemStack(lens);
+        player.setItemInHand(InteractionHand.MAIN_HAND,glass);
+        var feet=Vec3.atBottomCenterOf(floor.above());
+        player.setShiftKeyDown(false);
+        rat.snapTo(feet.add(0,0,2));
+        h.assertTrue(level.addFreshEntity(rat),"pickable rat");
+        try {
+            var pitch=(float)Math.toDegrees(Math.atan2(player.getEyeY()-rat.getBoundingBox().getCenter().y,2));
+            player.snapTo(feet,180,pitch);
+            player.setYHeadRot(180);
+            h.assertTrue(rat.mobInteract(player,InteractionHand.MAIN_HAND)==InteractionResult.PASS&&views.isEmpty(),"off aim");
+            player.snapTo(feet,0,pitch);
+            player.setYHeadRot(0);
+            for(var item:List.of(Items.GOLD_NUGGET,Items.IRON_NUGGET,Items.AMETHYST_SHARD)) {
+                rat.carry(new ItemStack(item));
+                var held=rat.carried();
+                h.assertTrue(rat.mobInteract(player,InteractionHand.OFF_HAND)==InteractionResult.PASS&&views.isEmpty(),"offhand");
+                h.assertTrue(rat.mobInteract(player,InteractionHand.MAIN_HAND)==InteractionResult.SUCCESS&&views.isEmpty(),
+                        "a visible trinket gives no text");
+                h.assertTrue(ItemStack.matches(player.getMainHandItem(),glass)&&rat.carried()==held&&held.getCount()==1
+                        &&player.getInventory().countItem(item)==0,"no exchange");
+            }
+        } finally {rat.discard();}
+        noDiscovery(h,player);
     }
 
     static void imitation(GameTestHelper h,ServerPlayer player,BlockPos floor) {

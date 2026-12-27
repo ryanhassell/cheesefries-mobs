@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.ArrayList;
@@ -153,7 +154,7 @@ public final class PerchFinder {
         }
         static boolean rock(BlockState s) {
             return s.is(BlockTags.BASE_STONE_OVERWORLD)||s.is(BlockTags.TERRACOTTA)||s.is(Blocks.SANDSTONE)
-                    ||s.is(Blocks.RED_SANDSTONE)||s.is(Blocks.TUFF)||s.is(Blocks.CALCITE);
+                    ||s.is(Blocks.RED_SANDSTONE)||s.is(Blocks.TUFF)||s.is(Blocks.CALCITE)||s.is(MobSpawns.FIELD_MINERAL_FACES);
         }
         @Override public Kind kind(BlockPos support) {
             var s=level.getBlockState(support);

@@ -179,9 +179,6 @@ public final class CaveColony extends BirdFlock {
         var sample=visibleSample();
         if(sample==null)return;
         if(alarm>0)alarm--;
-        if(!bats()&&!isSilent()&&alarm==0&&Math.floorMod(tickCount+seed,
-                sample.phase()==CaveFlight.Phase.ROOST?114:42)==0)
-            playSound(BigFaunaCall.OILBIRD_CLICK.event(),.24F,.95F+.1F*random.nextFloat());
         if(sample.phase()==CaveFlight.Phase.ROOST&&tickCount>=nextFlush) {
             nextFlush=tickCount+(bats()?40:5);
             if(disturbed()) {
@@ -193,6 +190,10 @@ public final class CaveColony extends BirdFlock {
                 alarm=alarmTicks(bats(),alarm,random);
             }
         }
+        // A light detected on a scheduled click gets just the alarm.
+        if(!bats()&&!isSilent()&&alarm==0&&Math.floorMod(tickCount+seed,
+                sample.phase()==CaveFlight.Phase.ROOST?114:42)==0)
+            playSound(BigFaunaCall.OILBIRD_CLICK.event(),.24F,.95F+.1F*random.nextFloat());
         if(!bats()&&sample.phase()==CaveFlight.Phase.ROOST&&!awakeHere()&&alarm==0&&tickCount>=nextDuty
                 &&level() instanceof net.minecraft.server.level.ServerLevel server) {
             nextDuty=tickCount+400;

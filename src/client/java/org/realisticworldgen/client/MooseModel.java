@@ -136,9 +136,61 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         };
     }
 
+    // Between banks the walk, paddle and dip solve different joint paths. Sample
+    // them at the same clock and mix local pivots, so child parts follow the parent.
+    private final float[] shorePose=new float[allParts().size()*5],sole=new float[4];
+
     @Override public void setupAnim(MooseRenderState state) {
+        if(state.bankCount()==0) {
+            animate(state,state.pose);
+            return;
+        }
+        animate(state,state.bankPose(0));
+        float total=state.bankShare(0);
+        for(int i=1;i<state.bankCount();i++) {
+            float amount=state.bankShare(i);
+            total+=amount;
+            mix(state,state.bankPose(i),amount/total);
+        }
+    }
+
+    private void mix(MooseRenderState state,MooseRenderState.Pose next,float t) {
+        var parts=allParts();
+        int at=0;
+        for(int i=0;i<parts.size();i++) {
+            var p=parts.get(i);
+            shorePose[at++]=p.y;shorePose[at++]=p.z;
+            shorePose[at++]=p.xRot;shorePose[at++]=p.yRot;shorePose[at++]=p.zRot;
+        }
+        torso.rotationZYX(body.zRot,body.yRot,body.xRot);
+        for(int i=0;i<4;i++)sole[i]=hoofBottom(i);
+        animate(state,next);
+        torso.rotationZYX(body.zRot,body.yRot,body.xRot);
+        for(int i=0;i<4;i++)sole[i]=Mth.lerp(t,sole[i],hoofBottom(i));
+        at=0;
+        for(int i=0;i<parts.size();i++) {
+            var p=parts.get(i);
+            p.y=Mth.lerp(t,shorePose[at++],p.y);
+            p.z=Mth.lerp(t,shorePose[at++],p.z);
+            p.xRot=Mth.lerp(t,shorePose[at++],p.xRot);
+            p.yRot=Mth.lerp(t,shorePose[at++],p.yRot);
+            p.zRot=Mth.lerp(t,shorePose[at++],p.zRot);
+        }
+        // A rotating toe describes an arc. Don't let that arc dig below the bed
+        // beyond the penetration already present in the authored stride.
+        torso.rotationZYX(body.zRot,body.yRot,body.xRot);
+        for(int i=0;i<4;i++) {
+            float limit=Math.max(Gait.GROUND,sole[i]);
+            legs[i].y+=Math.min(0,limit-hoofBottom(i))/torso.m11();
+        }
+    }
+
+    private void animate(MooseRenderState state,MooseRenderState.Pose pose) {
         super.setupAnim(state);
-        var pose=state.pose;
+        float graze=state.graze<0||calf?(pose==MooseRenderState.Pose.GRAZE?1:0):MobAnimations.ease(state.graze);
+        if(graze==1)pose=MooseRenderState.Pose.GRAZE;
+        else if(pose==MooseRenderState.Pose.GRAZE)
+            pose=MooseRenderState.poseOf(org.realisticworldgen.fabric.fauna.Moose.Work.IDLE,state.grazeApproach);
         var cycle=cycleOf(pose);
         boolean walking=pose==MooseRenderState.Pose.WALK||pose==MooseRenderState.Pose.TROT||pose==MooseRenderState.Pose.GALLOP
                 ||pose==MooseRenderState.Pose.WADE||pose==MooseRenderState.Pose.CHARGE;
@@ -147,14 +199,14 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         float t=state.ageInTicks,own=state.individual*Mth.TWO_PI;
         float pos=walking?BabyWalk.pos(state.walkAnimationPos,state.isBaby):0;
         float speed=walking?Math.min(1,state.walkAnimationSpeed):0;
-        float drive=Gait.settle(speed),still=1-drive;
+        float drive=Gait.settle(speed)*(1-graze),still=1-drive;
         float cyc=pos/cycle.stride()*Mth.TWO_PI;
         float breath=MobAnimations.breathe(t,.11F,own);
-        boolean grazing=pose==MooseRenderState.Pose.GRAZE;
-        float lick=!calf&&!state.isBaby&&pose==MooseRenderState.Pose.IDLE?MobAnimations.ease(state.lick):0;
-        float spread=grazing?1:0;
-        float feed=pose==MooseRenderState.Pose.WADE_FEED?Math.clamp(Mth.sin(state.feed*Mth.PI)*1.6F,0,1):0;
-        if(grazing) feed=GRAZE_FEED+.04F*Mth.sin(t*.05F+own);
+        boolean grazing=graze>0;
+        float lick=!calf&&!state.isBaby&&state.pose==MooseRenderState.Pose.IDLE?MobAnimations.ease(state.lick):0;
+        float spread=graze;
+        float dip=pose==MooseRenderState.Pose.WADE_FEED?Math.clamp(Mth.sin(state.feed*Mth.PI)*1.6F,0,1):0;
+        float feed=grazing?graze*(GRAZE_FEED+.04F*Mth.sin(t*.05F+own)):dip;
         float bob=Mth.abs(Mth.sin(cyc))*drive;
 
         // ---- poses the pick never drew: extra terms, all zero in idle, walk and wade_feed
@@ -166,23 +218,25 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
         float xBody=(run?.05F*Mth.sin(cyc)*drive:0)+(swim?-.05F:0)+.05F*tell;
 
         body.y=d.bodyY()-.30F*bob+.10F*breath*still-(run?.5F*Mth.cos(cyc*2)*drive:0);
-        body.xRot=body0+.012F*Mth.sin(cyc*2)*drive+.008F*breath*still-.04F*feed+xBody;
+        body.xRot=body0+.012F*Mth.sin(cyc*2)*drive+.008F*breath*still-.04F*dip+xBody;
         body.zRot=.02F*Mth.sin(cyc)*drive+.01F*Mth.sin(t*.031F+own*1.7F)*still;
         body.yRot=.025F*Mth.sin(cyc)*drive;
-        neck.xRot=neck0+d.feedNeck()*feed+.035F*Mth.sin(cyc*2-.8F)*drive+.015F*breath*still+xNeck;
-        head.xRot=head0+d.feedHead()*feed+.04F*Mth.sin(cyc*2-1.4F)*drive+.02F*Mth.sin(t*.03F+own)*still+xHead;
+        neck.xRot=neck0+d.feedNeck()*dip+.035F*Mth.sin(cyc*2-.8F)*drive+.015F*breath*still+xNeck;
+        head.xRot=head0+d.feedHead()*dip+.04F*Mth.sin(cyc*2-1.4F)*drive+.02F*Mth.sin(t*.03F+own)*still+xHead;
         head.yRot=.22F*Mth.sin(t*.021F+own)*still*(1-feed)+.05F*Mth.sin(cyc)*drive;
         head.zRot=.04F*Mth.sin(t*.017F+own*2.3F)*still;
-        muzzle.xRot=muz0+.05F*Mth.sin(t*.4F+own)*feed+.02F*breath+(browse>0?.05F*Mth.sin(t*.33F+own):0)+(grazing?.03F*Mth.sin(t*.7F):0);
+        muzzle.xRot=muz0+.05F*Mth.sin(t*.4F+own)*feed+.02F*breath+(browse>0?.05F*Mth.sin(t*.33F+own):0)+(grazing?graze*.03F*Mth.sin(t*.7F):0);
         if(grazing) {
             // Pitch about the rear hips. The grazing muzzle reaches ahead of the forelegs,
             // with the bite nearly flat against the turf rather than curled under the chin.
-            body.xRot=calf?.15F:.224F;
-            body.zRot=0;
-            body.y=d.bodyY()+d.hipZ()[2]*Mth.sin(body.xRot)+d.hipY()[2]*(1-Mth.cos(body.xRot));
-            neck.xRot=(calf?1.10F:1.18F)-body.xRot+.012F*breath;
-            head.xRot=(calf?-.21F:-.16F)+.01F*Mth.sin(t*.05F+own);
-            head.zRot*=.5F;
+            float bow=calf?.15F:.224F;
+            float targetY=d.bodyY()+d.hipZ()[2]*Mth.sin(bow)+d.hipY()[2]*(1-Mth.cos(bow));
+            body.xRot=body.xRot*(1-graze)+bow*graze;
+            body.zRot*=1-graze;
+            body.y=body.y*(1-graze)+targetY*graze;
+            neck.xRot=neck.xRot*(1-graze)+((calf?1.10F:1.18F)-bow+.012F*breath)*graze;
+            head.xRot=head.xRot*(1-graze)+((calf?-.21F:-.16F)+.01F*Mth.sin(t*.05F+own))*graze;
+            head.zRot*=1-.5F*graze;
         }
         if(lick>0) {
             // Keep the neck's world pitch steady. Rock forward about the rear hips just far enough
@@ -245,7 +299,8 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
 
         if(swim) swimming(t,own);
         else if(sleep) lying(t,own,breath);
-        else if(!walking&&pose!=MooseRenderState.Pose.WADE_FEED) plantHooves(spread);
+        else if(!walking&&pose!=MooseRenderState.Pose.WADE_FEED) plantHooves(spread,1);
+        else if(grazing) plantHooves(spread,1-drive);
         if(!calf) {
             muzzle.xScale=.97F; muzzle.yScale=.94F; muzzle.xRot-=.035F;
             if(palmL!=null) {
@@ -258,26 +313,31 @@ public final class MooseModel extends EntityModel<MooseRenderState> {
 
     /** The idle sway comes after the gait solve. Project the final hoof corners, including
      * the offset second link on a grown moose, and slide each leg along the body's Y axis. */
-    private void plantHooves(float spread) {
+    private void plantHooves(float spread,float amount) {
         torso.rotationZYX(body.zRot,body.yRot,body.xRot);
         for(int i=0;i<4;i++) {
-            ModelPart leg=legs[i],shank=shanks[i];
+            ModelPart leg=legs[i];
             if(spread>0&&i<2) {
                 leg.z=Mth.lerp(spread,leg.z,d.hipZ()[i]);
                 leg.zRot=Mth.lerp(spread,leg.zRot,i==0?-.52F:.52F);
                 leg.xRot=Mth.lerp(spread,leg.xRot,-body.xRot);
             }
-            float bottom=body.y+torso.m01()*leg.x+torso.m11()*leg.y+torso.m21()*leg.z;
-            limb.set(torso).rotateZYX(leg.zRot,leg.yRot,leg.xRot);
-            if(shank!=null) {
-                bottom+=limb.m11()*shank.y+limb.m21()*shank.z;
-                limb.rotateZYX(shank.zRot,shank.yRot,shank.xRot);
-            }
-            float halfWidth=(calf?1F:1.5F)+(i<2?0:.5F);
-            bottom+=limb.m11()*(shank==null?d.len()[i]:d.lower())
-                    +Math.abs(limb.m01())*halfWidth+Math.abs(limb.m21())*(calf?1.5F:2F);
-            leg.y+=(Gait.GROUND-bottom)/torso.m11();
+            leg.y+=amount*(Gait.GROUND-hoofBottom(i))/torso.m11();
         }
+    }
+
+    private float hoofBottom(int i) {
+        ModelPart leg=legs[i],shank=shanks[i];
+        float bottom=body.y+torso.m01()*leg.x+torso.m11()*leg.y+torso.m21()*leg.z;
+        limb.set(torso).rotateZYX(leg.zRot,leg.yRot,leg.xRot);
+        if(shank!=null) {
+            bottom+=limb.m11()*shank.y+limb.m21()*shank.z;
+            limb.rotateZYX(shank.zRot,shank.yRot,shank.xRot);
+        }
+        float halfWidth=(calf?1F:1.5F)+(i<2?0:.5F);
+        bottom+=limb.m11()*(shank==null?d.len()[i]:d.lower())
+                +Math.abs(limb.m01())*halfWidth+Math.abs(limb.m21())*(calf?1.5F:2F);
+        return bottom;
     }
 
     /** SWIM (new): the legs hang and paddle in diagonal pairs under a body carried a little high, the head up. */

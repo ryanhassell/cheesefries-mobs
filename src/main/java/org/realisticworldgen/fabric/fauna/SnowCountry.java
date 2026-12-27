@@ -14,6 +14,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.Heights;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.mob.WildlifeGround;
 import org.realisticworldgen.planet.Glaciers;
 import org.realisticworldgen.planet.IceShelves;
 import org.realisticworldgen.planet.PlanetModel;
@@ -105,6 +106,6 @@ final class SnowCountry {
 
     static boolean frostlingSite(LevelReader level,BlockPos pos) {
         var floor=level.getBlockState(pos.below());
-        return iceOrSnow(floor)&&surface(level,pos,"frostling",floor);
+        return iceOrSnow(floor)&&!WildlifeGround.brittleDrop(level,pos,floor)&&surface(level,pos,"frostling",floor);
     }
 }

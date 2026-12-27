@@ -10,6 +10,7 @@ import net.minecraft.client.model.geom.builders.MeshTransformer;
 import net.minecraft.client.model.geom.builders.PartDefinition;
 
 import org.joml.Matrix4f;
+import org.realisticworldgen.fabric.fauna.Bison;
 import org.realisticworldgen.fabric.mob.WallowGoal;
 
 import java.util.ArrayList;
@@ -189,13 +190,6 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                 tail.xRot=tail0+swish*.15F;
             }
             case WALLOW -> wallow(s.wallow,1);
-            case SLEEP -> {
-                lie(1F,0F,0F,1);
-                head.y-=.8F;      // measured: the beard bottom lay .77 under the floor asleep; .8 lifts the head clear (BisonInstallTests.sleepRests...)
-                head.xRot+=.3F;   // the head rests level on the forelegs (the lie pose raises it .3 rad, which put the beard under the floor when still)
-                fore.xRot+=breath*.012F;
-                tail.xRot=tail0+swish*.04F;
-            }
             case RING -> {
                 // Head down and braced facing out: a slow paw with one foreleg, the tail up.
                 float r=smooth(s.ring);
@@ -216,11 +210,11 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                 fore.xRot=fore0-.05F+throb*.02F;
                 tail.xRot=tail0-.4F+swish*.1F;
             }
-            case IDLE,LICK -> {
+            case IDLE,LICK,SLEEP -> {
                 fore.xRot=fore0+breath*.012F;
                 head.xRot=head0+look*.03F;
                 tail.xRot=tail0+swish*.1F;
-                if(!calf&&s.lick>0) {
+                if(!calf&&s.lick>0&&s.work!=Bison.Work.SLEEP) {
                     // A low, sustained brush across the rock with small lifts between strokes.
                     float d=smooth(s.lick);
                     float stroke=(float)Math.sin(t*.33F+ind*6F);
@@ -232,6 +226,13 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
                     tail.xRot+=d*swish*.08F;
                 }
             }
+        }
+        float rest=s.recline<0?(s.work==Bison.Work.SLEEP?1F:0F):smooth(s.recline);
+        if(rest>0) {
+            // Fold over the current pose, so even a wake into a run has no standing frame.
+            lie(1F,0F,0F,rest,true);
+            fore.xRot+=breath*.012F*rest;
+            tail.xRot+=swish*.04F*rest;
         }
         if(s.release>0)wallow(s.wallow,s.release);
     }
@@ -245,7 +246,7 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
         else if(phase<.7F) {lie=1F;roll=1F;kick=(float)Math.sin((phase-.4F)/.3F*Math.PI*5F);}
         else if(phase<.85F) {lie=1F;roll=1F-smooth((phase-.7F)/.15F);}
         else {lie=1F-smooth((phase-.85F)/.15F);roll=0F;}
-        lie(lie,roll,kick,weight);
+        lie(lie,roll,kick,weight,false);
     }
 
     /** The game's wallow timeline ({@code WallowGoal}: lie to .19, roll to .5, kick to .75, rise to 1) laid onto the pick's (lie .17, roll .4, kick .7, roll
@@ -265,7 +266,7 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
 
     /** The pick's lie / roll / kick body (BisonCandidates 195-215): the pivot height keeps the lowest corner of the turning body on the ground at
      *  every angle of the roll; the legs fold so the feet stay on the ground as the body sinks, open and kick on the back. */
-    private void lie(float lie,float roll,float kick,float weight) {
+    private void lie(float lie,float roll,float kick,float weight,boolean asleep) {
         float phi=roll*(float)Math.PI;
         float tilt=smooth((roll-.5F)*2F);
         // The calf's root already scales everything beneath it, including the rig's travel.
@@ -292,6 +293,11 @@ public final class BisonModel extends EntityModel<BisonRenderState> {
         hr.xRot=mix(hr.xRot,hr0+foldH+kick*.4F*roll,weight);
         head.xRot=mix(head.xRot,head0-lie*.3F+roll*.25F,weight);
         head.y=mix(head.y,headY-lie*(1F-roll)*headLift+roll*headIn,weight);
+        if(asleep) {
+            // Level the head and lift the beard (.77 below the floor) before projecting the feet.
+            head.y-=.8F*weight;
+            head.xRot+=.3F*weight;
+        }
         tail.xRot=mix(tail.xRot,tail0+roll*.5F,weight);
         if(roll>0||weight<1)rig.y=supportedY()+travel*(1-weight);
     }

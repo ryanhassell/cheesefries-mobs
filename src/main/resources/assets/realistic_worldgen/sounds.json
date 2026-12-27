@@ -3056,6 +3056,7 @@
     "sounds": [
       {
         "name": "realistic_worldgen:ambient/mob_oilbird_click",
+        "attenuation_distance": 32,
         "stream": false
       }
     ]

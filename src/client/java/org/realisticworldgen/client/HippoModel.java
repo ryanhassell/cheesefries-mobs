@@ -121,6 +121,12 @@ public final class HippoModel extends EntityModel<HippoRenderState> {
             case WALK->pos*WALK_RATE;case TROT->pos*TROT_RATE;case CHARGE->pos*CHARGE_RATE;case BED_WALK->pos*BED_RATE;default->0F;};
     }
 
+    private static float gape(float progress) {
+        float edge=HippoRenderState.YAWN_EDGE;
+        float open=Math.clamp(Math.min(progress/edge,(1-progress)/edge),0,1);
+        return open*open*(3-2*open);
+    }
+
     @Override public void setupAnim(HippoRenderState state) {
         super.setupAnim(state);
         reset();
@@ -144,9 +150,7 @@ public final class HippoModel extends EntityModel<HippoRenderState> {
         float amp=d.legAmp(),lift=(calf?.5F:1F)*liftMul;
         float breath=MobAnimations.breathe(t,.11F,own);
         float bob=walking?Mth.abs(Mth.sin(cyc))*.25F*(calf?.5F:1F)*bobMul:0;
-        float env=0;
-        if(yawning) env=Math.clamp(Math.min(state.tell/.18F,(1-state.tell)/.18F),0,1);
-        env=env*env*(3-2*env);
+        float env=yawning?gape(state.tell):0;
 
         barrel.y=r(barrel)[1]-bob+.05F*breath;
         if(slab!=null) slab.y=r(slab)[1]-bob+.05F*breath;
@@ -224,6 +228,16 @@ public final class HippoModel extends EntityModel<HippoRenderState> {
                 legs[0].yRot=.10F;legs[1].yRot=.22F;legs[2].yRot=-.16F;legs[3].yRot=-.04F;
                 legs[0].z-=.5F*k;legs[3].z+=.5F*k;}
             default->{}
+        }
+        if(state.warningWeight>0) {
+            // Return the head and its hinged jaw together, including the change in waterline.
+            float w=state.warningWeight,open=gape(state.warningEnd);
+            head.y=Mth.lerp(w,head.y,r(head)[1]+.05F*breath);
+            head.xRot=Mth.lerp(w,head.xRot,r(head)[3]-.61F*open);
+            head.yRot*=1-w;
+            jaw.xRot=Mth.lerp(w,jaw.xRot,r(jaw)[3]+1.66F*open);
+            earL.zRot=Mth.lerp(w,earL.zRot,r(earL)[5]+.35F*flick);
+            earR.zRot=Mth.lerp(w,earR.zRot,r(earR)[5]-.35F*flick);
         }
         if(!calf) {
             barrel.xScale=1.07F;
