@@ -85,7 +85,7 @@ public final class HatchetfishRenderer extends MobRenderer<Hatchetfish,Hatchetfi
         @Override public void submit(PoseStack pose,SubmitNodeCollector collector,int light,State s,float yaw,float pitch) {
             if(s.isInvisible||s.glow<=0)return;
             int lit=LightCoordsUtil.lightCoordsWithEmission(light,Math.round(15*s.glow));
-            collector.order(1).submitModel(lamps,s,pose,RenderTypes.entityCutout(STANDARD),lit,
+            collector.order(1).submitModel(lamps,s,pose,RenderTypes.entityCutout(MorphTextures.skin(s,STANDARD)),lit,
                     OverlayTexture.NO_OVERLAY,s.outlineColor);
         }
     }

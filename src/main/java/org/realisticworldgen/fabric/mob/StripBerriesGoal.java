@@ -44,6 +44,7 @@ public final class StripBerriesGoal extends Goal {
     private final java.util.function.BooleanSupplier wants;
     /** How many berries it got, so the animal can put on condition for it. */
     private final java.util.function.IntConsumer ate;
+    private java.util.function.Predicate<BlockPos> nearKeeper;
     private BlockPos bush;
     private int look,timer,stripped,walking;
     /** How long it will walk at one bush it cannot reach before it gives the patch up. */
@@ -58,18 +59,26 @@ public final class StripBerriesGoal extends Goal {
         setFlags(EnumSet.of(Goal.Flag.MOVE,Goal.Flag.LOOK));
     }
 
+    /** Companions check a smaller patch more often and take only one mouthful per outing. */
+    public StripBerriesGoal nearKeeper(java.util.function.Predicate<BlockPos> inRange) {
+        nearKeeper=inRange;
+        return this;
+    }
+
     @Override public boolean canUse() {
         if(LandStock.stocked(mob)) return false; // AB-2b: a stocked animal writes no block
         if(!(mob.level() instanceof ServerLevel level)) return false;
         if(--look>0) return false;
-        look=LOOK_EVERY;
+        if(nearKeeper==null) look=LOOK_EVERY;
         if(!wants.getAsBoolean()||!NaturalSite.griefing(level)) return false;
+        if(nearKeeper!=null) look=30;
         bush=find(level);
         return bush!=null;
     }
     @Override public boolean canContinueToUse() {
         return bush!=null&&stripped<IN_A_ROW&&walking<WALK_LIMIT&&wants.getAsBoolean()&&!LandStock.stocked(mob)
-                &&mob.level() instanceof ServerLevel level&&NaturalSite.griefing(level)&&level.hasChunkAt(bush);
+                &&mob.level() instanceof ServerLevel level&&NaturalSite.griefing(level)&&level.hasChunkAt(bush)
+                &&(nearKeeper==null||nearKeeper.test(bush)&&ripe(level.getBlockState(bush)));
     }
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void start() {timer=0;stripped=0;walking=0;busy.setDoing(MobBehaviour.Doing.BROWSE);}
@@ -80,6 +89,7 @@ public final class StripBerriesGoal extends Goal {
 
     @Override public void tick() {
         if(bush==null) return;
+        if(nearKeeper!=null&&!canContinueToUse()) {stop();return;}
         var level=(ServerLevel)mob.level();
         mob.getLookControl().setLookAt(bush.getX()+.5,bush.getY()+.5,bush.getZ()+.5);
         if(!mob.blockPosition().closerThan(bush,REACH)) {
@@ -103,7 +113,7 @@ public final class StripBerriesGoal extends Goal {
             level.playSound(null,bush,SoundEvents.SWEET_BERRY_BUSH_PICK_BERRIES,SoundSource.NEUTRAL,.8F,.9F);
             ate.accept(age);
         }
-        bush=find(level);
+        bush=nearKeeper==null?find(level):null;
         if(bush==null) stripped=IN_A_ROW;
     }
 
@@ -114,7 +124,8 @@ public final class StripBerriesGoal extends Goal {
     }
 
     private boolean mayPick(ServerLevel level,BlockPos pos) {
-        return level.getWorldBorder().isWithinBounds(pos)&&!RaidNestGoal.protectedSpawn(level,pos)
+        return (nearKeeper==null||nearKeeper.test(pos))
+                &&level.getWorldBorder().isWithinBounds(pos)&&!RaidNestGoal.protectedSpawn(level,pos)
                 &&mob.mayInteract(level,pos)&&level.mayInteract(mob,pos);
     }
 
@@ -129,7 +140,8 @@ public final class StripBerriesGoal extends Goal {
         var from=mob.blockPosition();
         if(level.hasChunkAt(from)&&ripe(level.getBlockState(from))&&mayPick(level,from)&&clearBite(level,from)) return from;
         var cursor=new BlockPos.MutableBlockPos();
-        for(int r=1;r<=RANGE;r++) {
+        int radius=nearKeeper==null?RANGE:8;
+        for(int r=1;r<=radius;r++) {
             for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
                 if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
                 if(!level.hasChunk((from.getX()+dx)>>4,(from.getZ()+dz)>>4)) continue;

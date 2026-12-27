@@ -142,6 +142,48 @@ public class StockGameTests {
     }
 
     @GameTest
+    public void generatedDuckBanksStayInTheSpawnChunk(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var river=net.minecraft.core.Holder.Reference.createStandAlone(
+                new net.minecraft.core.HolderOwner<net.minecraft.world.level.biome.Biome>(){},Biomes.RIVER);
+        var access=net.minecraft.world.level.ServerLevelAccessor.class;
+        for(var at:List.of(new BlockPos(-32,64,-6648),new BlockPos(48,64,-6264),
+                new BlockPos(-1,64,-1),new BlockPos(0,64,0))) {
+            var chunk=net.minecraft.world.level.ChunkPos.containing(at);
+            for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                var water=at.below().relative(side);
+                if(chunk.contains(water))continue;
+                var cells=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.Block>();
+                cells.put(at.below(),Blocks.GRASS_BLOCK);
+                cells.put(water,Blocks.WATER);
+                for(var reason:List.of(EntitySpawnReason.CHUNK_GENERATION,EntitySpawnReason.NATURAL)) {
+                    boolean live=reason==EntitySpawnReason.NATURAL;
+                    var view=(net.minecraft.world.level.ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(
+                            access.getClassLoader(),new Class<?>[]{access},(proxy,method,args)->switch(method.getName()) {
+                                case "getBiome" -> river;
+                                case "getRawBrightness" -> 15;
+                                case "hasChunkAt" -> true; // The adjacent dependency is present in WorldGenRegion.
+                                case "getBlockState" -> {
+                                    var p=(BlockPos)args[0];
+                                    check(live||chunk.contains(p),"generation read outside "+chunk+" at "+p);
+                                    yield cells.getOrDefault(p,Blocks.AIR).defaultBlockState();
+                                }
+                                default -> method.invoke(level,args);
+                            });
+                    java.util.function.BooleanSupplier allowed=()->VanillaWildlife.rules(DuckContent.DUCK,view,
+                            reason,at,level.getRandom(),()->false);
+                    check(allowed.getAsBoolean()==live,"only a live spawn may rely on neighbouring water");
+                    var local=at.below().relative(side.getOpposite());
+                    cells.put(local,Blocks.WATER);
+                    check(allowed.getAsBoolean(),"keep checking for a safe local bank");
+                    cells.remove(local);
+                }
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void ordinaryBiomeListsKeepVanillaWeightsAndDropIneligiblePlanetRows(GameTestHelper helper) {
         var registry=helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
         var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
@@ -256,8 +298,9 @@ public class StockGameTests {
             var key=BuiltInRegistries.ENTITY_TYPE.getKey(type);
             if(!key.getNamespace().equals("realistic_worldgen"))continue;
             if(org.realisticworldgen.fabric.fauna.OuterFaunaContent.ids().contains(key.getPath()))continue;
-            // Two animal effects and three projectiles share the wildlife namespace.
+            // Effects, projectiles and crafted vehicles also use the wildlife namespace.
             if(switch(key.getPath()) {
+                case "dog_sled","reindeer_sleigh" -> true;
                 case "lizard_tail","burrow_mouth","bottled_bioluminescence","volcanic_bomb","silver_arrow" -> true;
                 default -> false;
             })continue;

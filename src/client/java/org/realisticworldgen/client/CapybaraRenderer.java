@@ -36,7 +36,7 @@ public final class CapybaraRenderer extends MobRenderer<Capybara,CapybaraRendere
     @Override public Identifier getTextureLocation(State state) {return COATS.get(state.coat,state.isBaby);}
     @Override public void extractRenderState(Capybara e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.coat=ExtraCoats.variant(ID.getPath(),e.getUUID());
+        s.coat=ExtraCoats.variant(ID.getPath(),e);
         s.grounded=e.onGround();
         s.graze=Mth.lerp(partial,e.grazeO,e.graze);
         s.wet=Mth.lerp(partial,e.wetO,e.wet);

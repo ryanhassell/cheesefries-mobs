@@ -49,7 +49,7 @@ public class FormLifecycleGameTests {
     static Entity reload(GameTestHelper helper,Entity original) {
         var level=helper.getLevel();
         var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
-        helper.assertTrue(original.save(out),"entity serialized");
+        helper.assertTrue(original.save(out),"entity serialized "+original.getType());
         var restored=original.getType().create(level,EntitySpawnReason.LOAD);
         restored.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
         helper.assertTrue(restored.getUUID().equals(original.getUUID()),"same identity after load");
@@ -254,16 +254,19 @@ public class FormLifecycleGameTests {
         var rare=registry.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/rare_sightings")).value().criteria();
         var common=registry.get(net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife/field_guide")).value().criteria();
         for(var path:rare.keySet()) {
-            if(path.equals("sea_otter")||path.equals("atlantic_puffin")) continue;
             var type=net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getOptional(
-                    net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen",path)).orElseThrow();
+                    WildlifeMorphs.speciesId(path)).orElseThrow();
             for(int roll:new int[]{0,1}) {
                 var animal=type.create(level,EntitySpawnReason.COMMAND);
                 animal.snapTo(center(helper));
+                if(animal instanceof net.minecraft.world.entity.animal.equine.SkeletonHorse horse) horse.setTamed(true);
                 animal.setUUID(new UUID(0x80000000L,Long.MIN_VALUE+roll));
                 String before=WildlifeJournal.form(path,animal);
-                var restored=reload(helper,animal);
-                helper.assertTrue(VanillaWildlife.managed(type)&&WildlifeJournal.observable(restored)
+                // Stock-only sprites and temporary flocks are registered with noSave().
+                // Test both looks on a live entity, and require a real save/reload for
+                // every type Minecraft serializes, including all vanilla entries.
+                var restored=type.canSerialize()?reload(helper,animal):animal;
+                helper.assertTrue(path.equals(WildlifeMorphs.species(restored))&&WildlifeJournal.observable(restored)
                         &&before.equals(WildlifeJournal.form(path,restored))
                         &&(roll==0?before.equals("shiny"):common.containsKey(path+"."+before)),
                         "observable registered coat "+path+" "+before);
@@ -927,6 +930,7 @@ public class FormLifecycleGameTests {
         var before=WildlifeChecklist.missing(player,entry.id());
         var type=eft?SmallFaunaContent.NEWT:CrayfishContent.CRAYFISH;
         var animal=type.create(level,EntitySpawnReason.COMMAND);
+        animal.setUUID(new UUID(3141,3141));
         if(animal instanceof Newt n) {
             n.setStage(Newt.Stage.EFT);
             n.setGrown(Newt.GROW_TICKS-1);

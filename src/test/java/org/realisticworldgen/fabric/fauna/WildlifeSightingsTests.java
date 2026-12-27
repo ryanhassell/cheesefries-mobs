@@ -57,11 +57,22 @@ class WildlifeSightingsTests {
             }
         }
         assertTrue(seen.containsAll(List.of("beaver.base","beaver.shiny","brown_bear.shiny")));
+        var expected=new HashSet<String>();
+        WildlifeMorphs.forms().forEach((animal,forms)->forms.forEach(form->expected.add(animal+"."+form)));
+        assertEquals(expected,seen,"no orphan or missing criteria");
+        assertEquals(1080,seen.size());
+        assertTrue(seen.containsAll(List.of("minecraft_wolf.pale","minecraft_cat.jellie","minecraft_sheep.shiny",
+                "minecraft_strider.shiny","rift_bound.shiny","freshwater_mussel.swan")));
+        assertTrue(seen.stream().noneMatch(key->key.startsWith("minecraft_zombie")));
+        assertFalse(seen.contains("quicksilver_lurker.shiny"));
+        var surveyed=rows.stream().map(row->new WildlifePages.Row(row.key(),true,
+                "minecraft:overworld",-21234,8192)).toList();
         var buf=new FriendlyByteBuf(Unpooled.buffer());
         try {
-            for(var packet:List.of(new WildlifePages(true,rows),new WildlifePages(false,List.of(
+            for(var packet:List.of(new WildlifePages(true,rows),new WildlifePages(true,surveyed),new WildlifePages(false,List.of(
                     new WildlifePages.Row("beaver.shiny",true,"minecraft:overworld",-9000,2700))))) {
                 WildlifePages.CODEC.encode(buf,packet);
+                assertTrue(buf.readableBytes()<1024*1024);
                 assertEquals(packet,WildlifePages.CODEC.decode(buf));
                 assertEquals(0,buf.readableBytes());
             }

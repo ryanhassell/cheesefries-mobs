@@ -109,7 +109,7 @@ public final class FreshwaterMusselRenderer extends EntityRenderer<FreshwaterMus
         if(state.isInvisible) return;
         pose.pushPose();
         place(pose,state.yaw);
-        collector.submitModel(model,state,pose,texture(state.kind),state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
+        collector.submitModel(model,state,pose,MorphTextures.skin(state,texture(state.kind)),state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
         pose.popPose();
     }
 }

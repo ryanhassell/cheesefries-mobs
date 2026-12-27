@@ -35,7 +35,7 @@ public final class JaguarRenderer extends MobRenderer<Jaguar,JaguarRenderer.Stat
     @Override public Identifier getTextureLocation(State state) {return state.black?BLACK:STANDARD;}
     @Override public void extractRenderState(Jaguar e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.black=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
+        s.black=org.realisticworldgen.fabric.fauna.RareCoat.present(e);
         s.crouch=Mth.lerp(partial,e.crouchO,e.crouch);
         s.stretch=Mth.lerp(partial,e.stretchO,e.stretch);
         s.paddle=Mth.lerp(partial,e.paddleO,e.paddle);

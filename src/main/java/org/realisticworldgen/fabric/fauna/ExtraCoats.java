@@ -23,11 +23,23 @@ public final class ExtraCoats {
         return CATALOG;
     }
 
+    public static String variant(String entityPath, net.minecraft.world.entity.Entity animal) {
+        return CATALOG.containsKey(entityPath) ? FORMS.get(ShinyCharm.coat(animal)) : "base";
+    }
+
     public static String variant(String entityPath, UUID uuid) {
         if (!CATALOG.containsKey(entityPath)) return "base";
-        if (RareCoat.present(uuid)) return "shiny";
+        return FORMS.get(ordinaryOrRare(uuid));
+    }
+
+    static byte ordinaryOrRare(UUID uuid) {
+        if (RareCoat.present(uuid)) return ShinyCharm.SHINY;
+        return ordinary(uuid);
+    }
+
+    static byte ordinary(UUID uuid) {
         // Use the whole identity for the common 70/15/15 split, independent of the rare roll's low bits.
         int roll = Integer.remainderUnsigned(uuid.hashCode(), 100);
-        return roll < 70 ? "base" : roll < 85 ? "warm" : "pale";
+        return (byte)(roll < 70 ? 0 : roll < 85 ? 1 : 2);
     }
 }

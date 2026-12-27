@@ -5,10 +5,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
 import org.realisticworldgen.client.WildlifeDiscoveries.Entry;
+import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
 
 /** The two pages share a selection. A new sighting can move a species in the index. */
 final class FaunaIndex {
-    static final int COLUMNS = 5, PAGE = COLUMNS * COLUMNS;
+    static final int COLUMNS = 5, PAGE = COLUMNS * COLUMNS, FORMS_PER_PAGE = 4;
     record Animal(String species, List<Entry> forms, int seen) {
         boolean discovered() { return seen > 0; }
 
@@ -50,7 +51,8 @@ final class FaunaIndex {
             formsFound += seen;
             ordered.add(new Animal(group.getKey(), List.copyOf(forms), seen));
         }
-        ordered.sort(Comparator.comparing(Animal::discovered).reversed());
+        ordered.sort(Comparator.comparing(Animal::discovered).reversed()
+                .thenComparing(animal -> WildlifeMorphs.speciesId(animal.species()).getPath()));
         animals = List.copyOf(ordered);
         selected = variant = 0;
         if (empty()) return;
@@ -100,6 +102,14 @@ final class FaunaIndex {
     void turn(int step) {
         int next = page() + step;
         if (next >= 0 && next < pages()) select(next * PAGE);
+    }
+
+    int firstRow() { return variant / FORMS_PER_PAGE * FORMS_PER_PAGE; }
+    int formPages() { return (animal().forms().size() + FORMS_PER_PAGE - 1) / FORMS_PER_PAGE; }
+
+    void turnForms(int step) {
+        int next = firstRow() + step * FORMS_PER_PAGE;
+        if (next >= 0 && next < animal().forms().size()) chooseVariant(next);
     }
 
     void chooseVariant(int index) {

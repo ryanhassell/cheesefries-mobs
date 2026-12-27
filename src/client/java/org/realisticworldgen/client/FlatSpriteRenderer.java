@@ -267,7 +267,7 @@ public final class FlatSpriteRenderer extends EntityRenderer<FlatSprite,FlatSpri
             return;
         }
         pose.rotate(new Quaternionf().rotationY((float)Math.toRadians(-state.yaw)));
-        collector.submitCustomGeometry(pose,RenderTypes.entityCutout(texture),(at,buffer)->{
+        collector.submitCustomGeometry(pose,RenderTypes.entityCutout(MorphTextures.skin(state,texture)),(at,buffer)->{
             if(picked==HARVESTER) {
                 // One shared strip. Walk the seed carriers back along the second lane.
                 lane(buffer,at,-.5F,0,state.travel,light);

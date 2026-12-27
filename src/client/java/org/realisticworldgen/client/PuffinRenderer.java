@@ -78,7 +78,7 @@ public final class PuffinRenderer extends MobRenderer<Puffin,PuffinRenderer.Stat
         s.spread=Mth.lerp(partial,e.spreadO,e.spread);
         s.plunge=Mth.lerp(partial,e.plungeO,e.plunge);
         s.bow=Mth.lerp(partial,e.bowO,e.bow);
-        s.brown=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
+        s.brown=org.realisticworldgen.fabric.fauna.RareCoat.present(e);
         s.prepareMeal(e.fish());
         if(s.meal!=null)items.updateForLiving(s.meal,new ItemStack(Items.COD),ItemDisplayContext.NONE,e);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);

@@ -84,7 +84,7 @@ public final class SeaSlugRenderer extends EntityRenderer<SeaSlug,SeaSlugRenderS
         pose.rotateDegrees(Axis.YP,180F-state.yaw);
         pose.scale(-1F,-1F,1F);
         pose.translate(0F,-1.501F,0F);
-        collector.submitModel(model,state,pose,model.renderType(texture(state.variant)),state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
+        collector.submitModel(model,state,pose,model.renderType(MorphTextures.skin(state,texture(state.variant))),state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
         pose.popPose();
     }
 }

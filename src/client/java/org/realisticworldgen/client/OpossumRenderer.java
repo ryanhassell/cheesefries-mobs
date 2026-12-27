@@ -44,7 +44,7 @@ public final class OpossumRenderer extends MobRenderer<Opossum,OpossumRenderer.S
     @Override public Identifier getTextureLocation(State state) {return state.cinnamon?CINNAMON:STANDARD;}
     @Override public void extractRenderState(Opossum e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.cinnamon=RareCoat.present(e.getUUID());
+        s.cinnamon=RareCoat.present(e);
         s.riding=e.isPassenger();
         s.roll=Mth.lerp(partial,e.rollO,e.roll);
         s.litter=e.litterTicks(partial);

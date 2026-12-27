@@ -41,7 +41,7 @@ public final class SpringbokRenderer extends MobRenderer<Springbok,SpringbokRend
     @Override public Identifier getTextureLocation(State state) {return state.black?BLACK:STANDARD;}
     @Override public void extractRenderState(Springbok e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.black=RareCoat.present(e.getUUID());
+        s.black=RareCoat.present(e);
         s.flare=Mth.lerp(partial,e.flareO,e.flare);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }

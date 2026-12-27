@@ -88,7 +88,7 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
         s.charge = mob.charge(partial);
         s.heat = mob.heat(partial);
         s.time = s.ageInTicks + (mob.getId() & 63);
-        s.tint = !RareCoat.present(mob.getUUID()) ? 0xFFFFFFFF
+        s.tint = !RareCoat.present(mob) ? 0xFFFFFFFF
                 : mob.species.nether ? 0xFFC181FF : 0xFFF791AA;
     }
 
@@ -121,7 +121,7 @@ public final class OuterFaunaRenderer extends MobRenderer<OuterFauna,OuterFaunaR
         @Override public void submit(PoseStack pose, SubmitNodeCollector nodes, int light, State s, float yaw, float pitch) {
             if (s.heat <= 0 || s.isInvisible) return;
             int lit = LightCoordsUtil.lightCoordsWithEmission(light, Math.round(14 * s.heat));
-            if (lit != light) nodes.order(1).submitModelPart(embers, pose, RenderTypes.entityCutoutCull(texture),
+            if (lit != light) nodes.order(1).submitModelPart(embers, pose, RenderTypes.entityCutoutCull(MorphTextures.skin(s, texture)),
                     lit, getOverlayCoords(s, 0), null, s.tint, s.outlineColor);
         }
     }

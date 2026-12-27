@@ -11,6 +11,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.client.WildlifeDiscoveries.Entry;
 import org.realisticworldgen.fabric.fauna.WildlifePages;
+import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -52,6 +53,59 @@ class FaunaIndexTests {
         assertEquals(index.size(),index.found());
         assertEquals(records.size(),index.formsFound());
         assertEquals(index.pages()-1,index.page());
+    }
+
+    @Test void everyAnimalHasASilhouetteAndAnExistingPortraitSource() {
+        var paths = new HashSet<String>();
+        for (var animal : WildlifeMorphs.forms().entrySet()) {
+            String species = animal.getKey();
+            assertTrue(FaunaSilhouettes.known(species), species);
+            // Atlas markers use path-only names. Prevent a future ambiguous pair of pins.
+            assertTrue(paths.add(WildlifeMorphs.speciesId(species).getPath()), species);
+            var icon = FaunaPortraits.source(species);
+            assertNotNull(getClass().getResource("/assets/" + icon.getNamespace() + "/" + icon.getPath()), species);
+            for (var form : animal.getValue()) {
+                var palette = WildlifeMorphs.palette(species, form);
+                var stamp = FaunaPortraits.ink(species, form);
+                if (palette != null) assertEquals(palette, stamp, species + "." + form);
+                if (form.equals("shiny")) assertNotNull(stamp, species);
+            }
+        }
+        assertEquals("minecraft", FaunaPortraits.source("minecraft_turtle").getNamespace());
+        assertEquals("realistic_worldgen", FaunaPortraits.source("painted_turtle").getNamespace());
+    }
+
+    @Test void golemsAndSkeletonHorseUseTheirOwnVanillaStamps() {
+        for (String path : List.of("iron_golem", "snow_golem", "copper_golem", "skeleton_horse")) {
+            String species = "minecraft_" + path;
+            assertEquals(List.of("base", "warm", "pale", "shiny"), WildlifeMorphs.forms().get(species));
+            assertEquals("minecraft:textures/item/" + path + "_spawn_egg.png", FaunaPortraits.source(species).toString());
+            assertTrue(FaunaSilhouettes.known(species));
+            assertNull(FaunaPortraits.ink(species, "base"));
+            for (String form : List.of("warm", "pale", "shiny")) assertNotNull(FaunaPortraits.ink(species, form));
+        }
+    }
+
+    @Test void longFormListsCanBePagedWithoutTabOrScrolling() {
+        var entries = WildlifeMorphs.forms().get("minecraft_sheep").stream()
+                .map(form -> new Entry("minecraft_sheep", form, form.equals("shiny"), "", 0, 0)).toList();
+        var index = new FaunaIndex();
+        index.refresh(entries, WORLD);
+        assertEquals("shiny", index.entry().form());
+        assertEquals(5, index.formPages());
+        assertEquals(16, index.firstRow());
+        index.turnForms(1);
+        assertEquals(16, index.variant());
+        for (int first = 12; first >= 0; first -= 4) {
+            index.turnForms(-1);
+            assertEquals(first, index.variant());
+            assertFalse(index.entry().seen());
+            assertFalse(FaunaIndex.onMap(index.entry(), WORLD));
+        }
+        index.turnForms(-1);
+        assertEquals(0, index.variant());
+        for (int i = 1; i <= 4; i++) index.turnForms(1);
+        assertEquals("shiny", index.entry().form());
     }
 
     @Test void missingOffWorldAndLegacyLocationsNeverBecomeMapTargets() {

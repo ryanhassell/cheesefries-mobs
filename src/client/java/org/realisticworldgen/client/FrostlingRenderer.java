@@ -33,7 +33,7 @@ public final class FrostlingRenderer extends MobRenderer<Frostling,FrostlingRend
     @Override public Identifier getTextureLocation(State s) {return s.rose?ROSE:STANDARD;}
     @Override public void extractRenderState(Frostling e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.rose=RareCoat.present(e.getUUID());
+        s.rose=RareCoat.present(e);
         s.activity=e.activity();
         s.burrow=e.burrow(partial);
     }

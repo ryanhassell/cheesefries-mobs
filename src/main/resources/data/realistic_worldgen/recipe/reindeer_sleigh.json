@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "PGP",
+    "LWW",
+    "P P"
+  ],
+  "key": {
+    "G": "minecraft:gold_ingot",
+    "L": "minecraft:leather",
+    "W": "minecraft:red_wool",
+    "P": "minecraft:dark_oak_planks"
+  },
+  "result": {
+    "id": "realistic_worldgen:reindeer_sleigh",
+    "count": 1
+  }
+}

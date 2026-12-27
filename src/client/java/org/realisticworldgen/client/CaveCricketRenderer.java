@@ -44,7 +44,7 @@ public final class CaveCricketRenderer extends MobRenderer<CaveCricket,CaveCrick
     @Override protected int getModelTint(State s) { return s.mahogany ? 0xFF9E797F : 0xFFFFFFFF; }
     @Override public void extractRenderState(CaveCricket e, State s, float partial) {
         super.extractRenderState(e, s, partial);
-        s.mahogany = RareCoat.present(e.getUUID());
+        s.mahogany = RareCoat.present(e);
         s.leap = e.onGround() || e.isInWater() ? 0 : Math.clamp(.68F + (float)e.getDeltaMovement().y, .22F, 1F);
     }
 

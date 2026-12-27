@@ -9,13 +9,17 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.BirdFlock;
 import org.realisticworldgen.fabric.fauna.BuntingFlock;
+import org.realisticworldgen.fabric.fauna.BuntingPlan;
 import org.realisticworldgen.fabric.fauna.ButterflyCloud;
+import org.realisticworldgen.fabric.fauna.SwiftletFlock;
 
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -49,6 +53,59 @@ public final class BirdFlockRenderer<T extends BirdFlock> extends MobRenderer<T,
         this.dove=model instanceof RockDoveModel;
     }
     @Override public Identifier getTextureLocation(FlockRenderState state) {return macaw?((state.seed&1)==0?SCARLET:BLUE):butterfly?BUTTERFLIES:dove?DOVE:skin(bunting,state.plumage);}
+
+    @Override protected AABB getBoundingBoxForCulling(T entity,float partial) {
+        var box=super.getBoundingBoxForCulling(entity,partial);
+        if(!(entity instanceof BuntingFlock||entity instanceof SwiftletFlock))return box;
+        var roll=entity instanceof BuntingFlock flock?flock.clientRoll():null;
+        float age=roll==null?0:entity.tickCount+partial-roll.tick();
+        var mode=entity.mode();
+        float speed=mode==BirdFlock.Mode.WHEEL||mode==BirdFlock.Mode.STREAM
+                ?(float)Math.hypot(entity.getX()-entity.xo,entity.getZ()-entity.zo):0;
+        return visualBounds(box,entity.getScale(),mode,entity.patchSide(),entity.roostFace(),entity.getYRot(),speed,
+                age>0&&age<BuntingFlockModel.ROLL_TICKS);
+    }
+
+    /** Bound FlockDraw's member origins without posing every bird during culling. */
+    static AABB visualBounds(AABB box,float scale,BirdFlock.Mode mode,int patchSide,Direction face,float yaw,float speed,boolean rolling) {
+        // Baked wings and tails reach <9 texels horizontally, <11 vertically including the raised chest.
+        double height=11.0/16;
+        double radius,low,high,trailX=0,trailZ=0;
+        if(mode==BirdFlock.Mode.FEED) {
+            radius=(Math.max(BirdFlock.PATCH_MIN,patchSide)-.5)*.5;
+            low=-.5;
+            high=(rolling?.84:FlockDraw.HOP_HEIGHT)+height;
+            if(rolling) {
+                // A waiting front bird keeps its cross-track offset and can fall behind by the
+                // whole glide. A rear bird crosses by tick 15 (<=1.70 drift), then lands <=2.55 ahead.
+                double glide=BuntingFlockModel.ROLL_TICKS*BuntingPlan.ROLL_SPEED+.35;
+                radius=Math.hypot(Math.sqrt(2)*radius,glide);
+            }
+        } else if(mode==BirdFlock.Mode.ROOST) {
+            radius=1.12;
+            boolean wall=face.getAxis()!=Direction.Axis.Y;
+            low=wall?-.38-height:-.5;
+            high=wall?1.38+height:1.5;
+        } else {
+            boolean stream=mode==BirdFlock.Mode.STREAM;
+            radius=stream?.54:2.3;
+            low=-.35-height;high=1.35+height;
+            // Lag extends only behind the current heading, including interpolated speed changes.
+            double lag=(stream?12:6)*speed*scale;
+            trailX=Mth.sin(yaw*Mth.DEG_TO_RAD)*lag;
+            trailZ=-Mth.cos(yaw*Mth.DEG_TO_RAD)*lag;
+        }
+        // Vanilla adds .5 to each face after this hook. Never shrink its box.
+        double x=(box.minX+box.maxX)*.5,z=(box.minZ+box.maxZ)*.5;
+        double reach=(radius+9.0/16)*scale-.5;
+        return new AABB(Math.min(box.minX,x-reach+Math.min(0,trailX)),
+                Math.min(box.minY,box.minY+low*scale+.5),
+                Math.min(box.minZ,z-reach+Math.min(0,trailZ)),
+                Math.max(box.maxX,x+reach+Math.max(0,trailX)),
+                Math.max(box.maxY,box.minY+high*scale-.5),
+                Math.max(box.maxZ,z+reach+Math.max(0,trailZ)));
+    }
+
     /** The members are placed in the world frame ({@link FlockDraw}), so the model is not turned by the entity's body yaw as well. */
     @Override protected void setupRotations(FlockRenderState state,com.mojang.blaze3d.vertex.PoseStack pose,float bodyRot,float scale) {
         super.setupRotations(state,pose,FlockDraw.bodyRot(bodyRot),scale);

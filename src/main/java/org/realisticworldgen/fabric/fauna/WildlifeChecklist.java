@@ -66,7 +66,7 @@ final class WildlifeChecklist {
         for(String key:todo.subList((page-1)*PAGE,Math.min(todo.size(),page*PAGE))) {
             int dot=key.indexOf('.');
             String path=dot<0?key:key.substring(0,dot);
-            var line=Component.translatableWithFallback("entity.realistic_worldgen."+path,path.replace('_',' '));
+            var line=FaunaMinecraftia.animalName(path);
             String name=label(key);
             if(!name.isEmpty()) line.append(Component.literal("  "+name).withStyle(ChatFormatting.AQUA));
             player.sendSystemMessage(line);
@@ -76,7 +76,31 @@ final class WildlifeChecklist {
     }
 
     static String label(String key) {
+        int split=key.indexOf('.');
+        if(split<0) return "";
+        String named=WildlifeMorphs.label(key.substring(0,split),key.substring(split+1));
+        if(named!=null) return named;
         return switch(key) {
+            case "manta_ray.chevron_b" -> "chevron B";
+            case "squirrel.shiny" -> "white cream";
+            case "sea_otter.shiny" -> "silver charcoal";
+            case "capybara.shiny" -> "flax blond";
+            case "black_bear.shiny" -> "spirit";
+            case "brown_bear.shiny" -> "silvertip";
+            case "beaver.shiny","tapir.shiny" -> "piebald";
+            case "american_pika.shiny","jaguar.shiny","maned_wolf.shiny","springbok.shiny" -> "black";
+            case "plains_zebra.shiny" -> "spotted";
+            case "yak.shiny","gemsbok.shiny" -> "golden";
+            case "wolverine.shiny" -> "blond";
+            case "opossum.shiny" -> "cinnamon";
+            case "stoat.shiny" -> "chestnut";
+            case "atlantic_puffin.shiny" -> "brown";
+            case "cave_cricket.shiny" -> "mahogany";
+            case "frostling.shiny" -> "blue";
+            case "pyre_wisp.shiny","furnace_maw.shiny","geode_mimic.shiny","soul_lantern.shiny",
+                    "basalt_sentinel.shiny" -> "violet";
+            case "veilwing.shiny","astral_bell.shiny","chorus_oracle.shiny","rift_bound.shiny",
+                    "star_weaver.shiny" -> "rose";
             case "black_bear.coat_0" -> "charcoal";
             case "black_bear.coat_1" -> "cinnamon";
             case "black_bear.coat_2" -> "slate";
@@ -98,7 +122,7 @@ final class WildlifeChecklist {
             case "sea_slug.skin_1" -> "lemon";
             case "sea_slug.skin_2" -> "opalescent";
             case "sea_slug.skin_3" -> "rose";
-            default -> key.endsWith(".base")||!key.contains(".")?"":key.substring(key.indexOf('.')+1).replace('_',' ');
+            default -> key.endsWith(".base")?"":key.substring(split+1).replace('_',' ');
         };
     }
 }

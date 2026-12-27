@@ -53,7 +53,7 @@ public final class BeaverRenderer extends MobRenderer<Beaver,BeaverRenderState,B
         state.meal=entity.mealTime(partialTicks);
         if(state.sharingTime()>=0)state.bodyRot=Mth.rotLerp(BeaverMeal.reach(state.meal),state.bodyRot,entity.mealYaw());
         state.individual=(entity.getUUID().getMostSignificantBits()>>>40)/(float)(1<<24);
-        state.piebald=RareCoat.present(entity.getUUID());
+        state.piebald=RareCoat.present(entity);
         ItemStackRenderState wood=null;
         if(state.haul>.35F||state.twig()) {
             wood=new ItemStackRenderState();

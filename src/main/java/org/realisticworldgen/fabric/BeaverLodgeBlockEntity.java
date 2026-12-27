@@ -100,10 +100,10 @@ public final class BeaverLodgeBlockEntity extends Lodging {
         if(level!=null) level.playSound(null,pos.getX()+.5,pos.getY()-2.5,pos.getZ()+.5,SoundEvents.PLAYER_SPLASH,
                 SoundSource.NEUTRAL,.35F,1.3F);
         var tag=save(beaver,RealisticWorldgen.LOGGER).copyTagWithoutId();
-        tag.putBoolean(LODGED_PIEBALD,RareCoat.present(beaver.getUUID()));
+        tag.putBoolean(LODGED_PIEBALD,RareCoat.present(beaver));
         return new Stay(TypedEntityData.of(StreamLife.BEAVER,tag),0,least,brought);
     }
-    static final String LODGED_PIEBALD="LodgedPiebald";
+    public static final String LODGED_PIEBALD="LodgedPiebald";
     @Override protected double wary() {return WARY;}
     @Override protected boolean alarmed(Mob mob) {return mob instanceof Beaver beaver&&beaver.alarmed()>0;}
 

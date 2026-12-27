@@ -1,0 +1,324 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Bucketable;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WeatheringCopper;
+import net.minecraft.world.level.block.entity.CopperGolemStatueBlockEntity;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.List;
+import java.util.UUID;
+
+public class ShinyCharmGameTests {
+    private static final Identifier ID = Identifier.parse("realistic_worldgen:shiny_charm");
+
+    @GameTest
+    public void starRecipeAndInventoryUnlock(GameTestHelper h) {
+        var level = h.getLevel();
+        var server = level.getServer();
+        var player = h.makeMockServerPlayerInLevel();
+        var star = new ItemStack(Items.NETHER_STAR);
+        var gold = new ItemStack(Items.GOLD_INGOT);
+        var string = new ItemStack(Items.STRING);
+        var key = ResourceKey.create(Registries.RECIPE, ID);
+        var recipe = server.getRecipeManager().byKey(key).orElseThrow();
+        var grid = CraftingInput.of(3, 3, List.of(string, gold, string, gold, star, gold, ItemStack.EMPTY, gold, ItemStack.EMPTY));
+        var match = server.getRecipeManager().getRecipeFor(RecipeType.CRAFTING, grid, level).orElseThrow();
+        var result = match.value().assemble(grid);
+        h.assertTrue(match.id().equals(recipe.id()) && result.is(BuiltInRegistries.ITEM.getOptional(ID).orElseThrow())
+                && result.getCount() == 1 && result.getMaxStackSize() == 1, "craft one unstackable charm");
+        var cheap = CraftingInput.of(3, 3, List.of(string, gold, string, gold, gold, gold, ItemStack.EMPTY, gold, ItemStack.EMPTY));
+        h.assertFalse(match.value().matches(cheap, level), "the star is essential");
+        player.setGameMode(GameType.SURVIVAL);
+        h.assertFalse(player.getRecipeBook().contains(key), "not learned before star");
+        player.getInventory().setItem(2, star.copy());
+        player.inventoryMenu.broadcastChanges();
+        h.assertTrue(player.getRecipeBook().contains(key), "recipe learned on obtaining a Nether Star");
+        h.succeed();
+    }
+
+    private static <E extends Entity> E add(GameTestHelper h, EntityType<E> type, Vec3 pos, int seed, int roll) {
+        var animal = type.create(h.getLevel(), EntitySpawnReason.COMMAND);
+        animal.setUUID(new UUID(seed, Long.MIN_VALUE + 1000 + roll));
+        animal.snapTo(pos, 0, 0);
+        h.assertTrue(h.getLevel().addFreshEntity(animal), "insert animal " + seed);
+        return animal;
+    }
+
+    @GameTest
+    public void oneSpawnDecisionPersistsThroughInventoryChangesBucketsAndReload(GameTestHelper h) {
+        var level = h.getLevel();
+        // Stay outside the ranges of unrelated mock players in the same batch.
+        var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 238, 2)));
+        var player = h.makeMockServerPlayerInLevel();
+        player.snapTo(pos, 0, 0);
+        h.assertTrue(level.players().stream().filter(p -> p.distanceToSqr(pos) <= 128 * 128).count() == 1,
+                "isolated test player " + player.position() + " at " + pos);
+        var item = BuiltInRegistries.ITEM.getOptional(ID).orElseThrow();
+        var miss = add(h, EntityTypes.COD, pos, 7820, 1);
+        h.assertFalse(RareCoat.present(miss), "without the charm only roll zero wins");
+        player.getInventory().setItem(26, new ItemStack(item));
+        h.assertTrue(ShinyCharm.carries(player), "main inventory counts");
+        ShinyCharm.onSpawn(level, miss);
+        h.assertFalse(RareCoat.present(miss), "no second chance after a miss");
+        var saved = FormLifecycleGameTests.reload(h, miss);
+        ShinyCharm.onSpawn(level, saved);
+        h.assertFalse(RareCoat.present(saved), "stored miss survives reload");
+        var caught = miss.getBucketItemStack();
+        miss.saveToBucketTag(caught);
+        String color = WildlifeJournal.form("minecraft_cod", miss);
+        miss.discard();
+        var released = EntityTypes.COD.create(level, EntitySpawnReason.BUCKET);
+        released.setUUID(new UUID(7821, 0));
+        released.loadFromBucketTag(caught.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+        released.snapTo(pos, 0, 0);
+        h.assertTrue(level.addFreshEntity(released) && color.equals(WildlifeJournal.form("minecraft_cod", released)),
+                "fresh identity cannot upgrade a bucketed fish");
+        released.discard();
+        for (int i = 0; i < 5; i++) {
+            var fish = add(h, EntityTypes.COD, pos, 7830+i, i);
+            h.assertTrue(RareCoat.present(fish) == (i < 4), "roll " + i);
+            h.assertTrue(RareCoat.present(FormLifecycleGameTests.reload(h, fish)) == (i < 4), "save " + i);
+            if (i == 3) {
+                var bucket = fish.getBucketItemStack();
+                fish.saveToBucketTag(bucket);
+                var copy = EntityTypes.COD.create(level, EntitySpawnReason.BUCKET);
+                copy.setUUID(new UUID(7860, 5));
+                copy.loadFromBucketTag(bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+                h.assertTrue(RareCoat.present(copy), "a promoted fish stays shiny on release");
+            }
+            fish.discard();
+        }
+        player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(item));
+        player.getInventory().setItem(2, new ItemStack(item));
+        var ordinary = add(h, EntityTypes.CAT, pos, 7861, 4);
+        h.assertFalse(RareCoat.present(ordinary), "three charms are still one bonus");
+        ordinary.discard();
+        player.getInventory().setItem(26, ItemStack.EMPTY);
+        player.getInventory().setItem(2, ItemStack.EMPTY);
+        h.assertTrue(ShinyCharm.carries(player), "offhand counts");
+        var squirrel = add(h, org.realisticworldgen.fabric.WoodlandLife.SQUIRREL, pos, 7862, 2);
+        h.assertTrue(ExtraCoats.variant("squirrel", squirrel).equals("shiny"), "existing skin promoted");
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        h.assertTrue(RareCoat.present(squirrel), "unequipping cannot take away a coat");
+        squirrel.discard();
+        // The multiplayer case must share this test. Separate tests can otherwise see
+        // one another's temporary players within the selection radius.
+        eligiblePlayersShareOneDeterministicChoice(h, pos, player);
+        h.succeed();
+    }
+
+    private static void eligiblePlayersShareOneDeterministicChoice(GameTestHelper h, Vec3 pos, ServerPlayer a) {
+        // GameTestHelper's mock always reports CREATIVE, even after setGameMode.
+        var server = h.getLevel().getServer();
+        var profile = new com.mojang.authlib.GameProfile(UUID.randomUUID(), "CharmWatcher");
+        var login = net.minecraft.server.network.CommonListenerCookie.createInitial(profile, false);
+        var b = new ServerPlayer(server, h.getLevel(), profile, login.clientInformation());
+        var connection = new net.minecraft.network.Connection(net.minecraft.network.protocol.PacketFlow.SERVERBOUND);
+        var channel = new io.netty.channel.embedded.EmbeddedChannel(connection);
+        try {
+            server.getPlayerList().placeNewPlayer(connection, b, login);
+            b.setGameMode(GameType.SURVIVAL);
+            checkPair(h, pos, a, b);
+        } finally {
+            server.getPlayerList().remove(a);
+            server.getPlayerList().remove(b);
+            channel.finishAndReleaseAll();
+        }
+    }
+
+    private static void checkPair(GameTestHelper h, Vec3 pos, ServerPlayer a, ServerPlayer b) {
+        var charm = new ItemStack(BuiltInRegistries.ITEM.getOptional(ID).orElseThrow());
+        var level = h.getLevel();
+        a.snapTo(pos, 0, 0);
+        b.snapTo(pos.add(0, -45, 0), 0, 0);
+        for (int mask = 0; mask < 4; mask++) {
+            a.setItemInHand(InteractionHand.OFF_HAND, (mask & 1) != 0 ? charm.copy() : ItemStack.EMPTY);
+            b.getInventory().setItem(3, (mask & 2) != 0 ? charm.copy() : ItemStack.EMPTY);
+            for (int roll = 0; roll < 6; roll++) {
+                var mob = add(h, EntityTypes.WOLF, pos, 8001 + mask * 10 + roll, roll);
+                boolean expected = roll == 0 || (mask != 0 && roll < 4);
+                h.assertTrue(RareCoat.present(mob) == expected, "carrier mask " + mask + " roll " + roll);
+                var selected = switch (mask) {
+                    case 0 -> null;
+                    case 1 -> a;
+                    case 2 -> b;
+                    default -> ShinyCharm.preferred(mob.getUUID(), a.getUUID(), b.getUUID()) ? a : b;
+                };
+                h.assertTrue(ShinyCharm.carrier(level, mob) == selected, "only carriers compete");
+                var restored = FormLifecycleGameTests.reload(h, mob);
+                h.assertTrue(RareCoat.present(restored) == expected, "saved pair result " + mask + " roll " + roll);
+                mob.discard();
+            }
+        }
+        // A single charm held by the more distant member applies in all three rosters.
+        a.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        for (var row : WildlifeMorphs.forms().entrySet()) {
+            String species = row.getKey();
+            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(WildlifeMorphs.speciesId(species)).orElseThrow();
+            var animal = type.create(level, EntitySpawnReason.COMMAND);
+            if (animal instanceof net.minecraft.world.entity.animal.equine.SkeletonHorse horse) horse.setTamed(true);
+            animal.setUUID(new UUID(5501, 1001));
+            animal.snapTo(pos, 0, 0);
+            ShinyCharm.onSpawn(level, animal);
+            boolean shiny = row.getValue().contains("shiny");
+            h.assertTrue(WildlifeJournal.form(species, animal).equals("shiny") == shiny, "pair " + species);
+            h.assertTrue(java.util.Objects.equals(WildlifeMorphs.palette(species, "shiny"),
+                    WildlifeMorphs.palette(animal)), "correct skin " + species);
+        }
+        rescueAfterCombat(h, pos, b, charm);
+        b.getInventory().setItem(3, ItemStack.EMPTY);
+        a.setItemInHand(InteractionHand.OFF_HAND, charm.copy());
+        b.setGameMode(GameType.SPECTATOR);
+        h.assertTrue(b.isSpectator(), "second observer changes mode");
+        a.snapTo(pos.add(0,-128,0), 0, 0);
+        var edge = add(h, EntityTypes.WOLF, pos, 8050, 3);
+        h.assertTrue(RareCoat.present(edge), "carrier exactly 128 blocks away");
+        edge.discard();
+        a.snapTo(pos.add(0,-128.1,0), 0, 0);
+        var distant = add(h, EntityTypes.ALLAY, pos, 8052, 2);
+        h.assertFalse(RareCoat.present(distant), "outside 128 blocks");
+        distant.discard();
+        a.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        b.setItemInHand(InteractionHand.OFF_HAND, charm.copy());
+        var far = add(h, EntityTypes.WOLF, pos, 8051, 3);
+        h.assertFalse(RareCoat.present(far), "spectator charm ignored");
+        b.setGameMode(GameType.SURVIVAL);
+        ShinyCharm.onSpawn(level, far);
+        h.assertFalse(RareCoat.present(far), "spectator returning to survival cannot reroll");
+        far.discard();
+        a.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        b.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+    }
+
+    private static void rescueAfterCombat(GameTestHelper h, Vec3 pos, ServerPlayer carrier, ItemStack charm) {
+        var level = h.getLevel();
+        for (int outcome = 0; outcome < 3; outcome++) {
+            var horse = EntityTypes.SKELETON_HORSE.create(level, EntitySpawnReason.COMMAND);
+            var skeleton = EntityTypes.SKELETON.create(level, EntitySpawnReason.COMMAND);
+            horse.setUUID(new UUID(8100 + outcome, 1000 + outcome));
+            horse.snapTo(pos, 0, 0);
+            horse.setNoAi(true);
+            horse.setTrap(true);
+            h.assertTrue(level.addFreshEntity(horse), "trap enters world");
+            for (boolean tamed : new boolean[]{false, true}) {
+                horse.setTamed(tamed);
+                horse.aiStep();
+                h.assertTrue(WildlifeMorphs.species(horse) == null && WildlifeMorphs.palette(horse) == null
+                        && !RareCoat.present(horse), "armed traps never qualify, even at roll zero");
+            }
+            horse.setTrap(false);
+            horse.setTamed(false);
+            horse.aiStep();
+            h.assertTrue(WildlifeMorphs.species(horse) == null, "untamed horse");
+            horse.setTamed(true);
+            h.assertTrue(skeleton.startRiding(horse, true, false), "mount skeleton before next tick");
+            horse.aiStep();
+            h.assertTrue(WildlifeMorphs.species(horse) == null && WildlifeMorphs.species(skeleton) == null
+                    && WildlifeMorphs.palette(horse) == null && !RareCoat.present(horse), "mounted ambush excluded");
+            // Withhold the charm only at rescue for roll two. No premature win
+            // on trap spawn, taming or seating, and no second chance afterwards.
+            carrier.getInventory().setItem(3, outcome == 2 ? ItemStack.EMPTY : charm.copy());
+            skeleton.stopRiding();
+            horse.aiStep();
+            boolean expected = outcome != 2;
+            String key = "minecraft_skeleton_horse";
+            h.assertTrue(key.equals(WildlifeMorphs.species(horse)) && RareCoat.present(horse) == expected
+                    && WildlifeJournal.form(key, horse).equals("shiny") == expected, "rescued horse " + outcome);
+            carrier.getInventory().setItem(3, charm.copy());
+            h.assertTrue(skeleton.startRiding(horse, true, false), "remount");
+            horse.aiStep();
+            h.assertTrue(WildlifeMorphs.species(horse) == null, "remount hides the coat");
+            skeleton.stopRiding();
+            horse.aiStep();
+            var restored = FormLifecycleGameTests.reload(h, horse);
+            ShinyCharm.onSpawn(level, restored);
+            h.assertTrue(RareCoat.present(restored) == expected, "rescue result survives remount and reload");
+            horse.discard();
+            skeleton.discard();
+        }
+    }
+
+    @GameTest
+    public void golemFinishesStayThroughDamageShearingAndStatueDrops(GameTestHelper h) {
+        var level = h.getLevel();
+        var iron = EntityTypes.IRON_GOLEM.create(level, EntitySpawnReason.COMMAND);
+        iron.setUUID(new UUID(7990, 0));
+        var intact = iron.getCrackiness();
+        iron.setHealth(10);
+        h.assertTrue(intact != iron.getCrackiness() && RareCoat.present(FormLifecycleGameTests.reload(h, iron)),
+                "iron cracks survive a rare finish");
+        var snow = EntityTypes.SNOW_GOLEM.create(level, EntitySpawnReason.COMMAND);
+        snow.setUUID(new UUID(7991, 0));
+        for (boolean hat : new boolean[]{false, true}) {
+            snow.setPumpkin(hat);
+            var saved = (net.minecraft.world.entity.animal.golem.SnowGolem) FormLifecycleGameTests.reload(h, snow);
+            h.assertTrue(saved.hasPumpkin() == hat && RareCoat.present(saved), "snow golem face retained");
+        }
+        var copper = EntityTypes.COPPER_GOLEM.create(level, EntitySpawnReason.COMMAND);
+        copper.setCustomName(net.minecraft.network.chat.Component.literal("Penny"));
+        copper.setUUID(new UUID(7992, 0));
+        for (var stage : WeatheringCopper.WeatherState.values()) {
+            copper.setWeatherState(stage);
+            var saved = (net.minecraft.world.entity.animal.golem.CopperGolem) FormLifecycleGameTests.reload(h, copper);
+            h.assertTrue(saved.getWeatherState() == stage && RareCoat.present(saved), "oxidation " + stage);
+        }
+        var pos = h.absolutePos(new BlockPos(2, 2, 2));
+        Blocks.COPPER_GOLEM_STATUE.forEach(block -> {
+            var state = block.defaultBlockState();
+            var statue = new CopperGolemStatueBlockEntity(pos, state);
+            statue.setLevel(level);
+            statue.createStatue(copper);
+            var drops = Block.getDrops(state, level, pos, statue, null, new ItemStack(Items.DIAMOND_PICKAXE));
+            h.assertTrue(drops.size() == 1, "one statue " + block);
+            var placed = new CopperGolemStatueBlockEntity(pos, state);
+            placed.setLevel(level);
+            placed.applyComponentsFromItemStack(drops.getFirst());
+            var awake = placed.removeStatue(state);
+            awake.setUUID(new UUID(7993, 1005));
+            h.assertTrue(RareCoat.present(awake) && copper.getCustomName().equals(awake.getCustomName()),
+                    "moved statue keeps name and coat " + block);
+        });
+        h.succeed();
+    }
+
+    @GameTest
+    public void cageAndMetamorphosisKeepTheOriginalResult(GameTestHelper h) {
+        var level = h.getLevel();
+        var canary = CanaryContent.CANARY.create(level, EntitySpawnReason.COMMAND);
+        canary.setUUID(new UUID(952, 1000));
+        var cage = new ItemStack(CanaryContent.CAGED_CANARY);
+        Bucketable.saveDefaultDataToBucketTag(canary, cage);
+        var released = CanaryContent.CANARY.create(level, EntitySpawnReason.SPAWN_ITEM_USE);
+        released.setUUID(new UUID(952, 1005));
+        released.setMale(!canary.male());
+        Bucketable.loadDefaultDataFromBucketTag(released, cage.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+        h.assertTrue(RareCoat.present(released) && released.male() == canary.male(), "cage retains sex and shiny");
+        var pos = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2)));
+        var tadpole = add(h, EntityTypes.TADPOLE, pos, 8043, 0);
+        var frog = tadpole.convertTo(EntityTypes.FROG, net.minecraft.world.entity.ConversionParams.single(tadpole,false,false), f -> {});
+        h.assertTrue(frog != null && RareCoat.present(frog), "frog keeps tadpole shiny");
+        frog.discard();
+        h.succeed();
+    }
+}

@@ -2,9 +2,9 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Use it to browse your wildlife journal. The nine pages cover 215 species and 283 collectible forms. Each unseen form stays behind a gray question mark. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 1,080 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, illustrated stamp and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
 
-Click an animal and a form or use the arrow keys and Tab. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. Your earlier discoveries stay unlocked. Look at those animals again to add their locations.
+Click an animal and a form or use the arrow keys and Tab. On the right page, scroll or use the small arrows below the list to browse longer collections like sheep colors. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. Your earlier discoveries stay unlocked. Look at those animals again to add their locations.
 
 Use the following commands in chat. You can only see your own progress.
 
@@ -17,10 +17,24 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 253 ordinary forms across 215 species. Animals with a single standard form count once. Age, sex, seasonal changes, food stains and other temporary states do not add entries.
-* **Against All Odds** requires all 30 rare forms. A rare sighting only fills the rare collection.
+* **The Complete Field Guide** requires 824 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **Against All Odds** requires all 256 shiny forms. A rare sighting only fills the rare collection.
 
-The game saves each player's sightings as regular Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
+The game saves each player's sightings as regular Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal. Existing criteria and first locations carry forward. A previously completed collection can show as incomplete until you find the added forms.
+
+Use matching client and server versions for the expanded journal. The guide includes 44 Minecraft species and all 215 existing Cheesefries entries. Look for native coats and patterns such as snow foxes, all 16 wool colors, the 12 tropical fish patterns and the three salmon sizes. Horse markings and tropical fish dyes stay visible without requiring every combination. Each stamp suggests a color. Check the form name to distinguish patterns or sizes.
+
+The Embered, Smoldered and Quicksilver Lurker keep their single historical entries. They have no extra variants or shiny rolls. Allays, Happy Ghasts, striders and passive sulfur cubes count. Hostile Minecraft mobs, including the killer rabbit, have no entry. Villagers, wandering traders and zombies stay out of the collection. Trader llamas count.
+
+Iron, copper and snow golems have their own finishes. Damage, oxidation and removing a pumpkin change how a golem looks without changing its entry. A copper golem keeps its finish through its time as a statue. A skeleton horse counts only once it is tame, its trap is disarmed and it is free of hostile riders. The rider never counts.
+
+## Shiny Charm
+
+Place a Nether Star at the center of a crafting table, surround it with four gold ingots above, below and to either side, and add string in both top corners.
+
+Carry the charm in your hotbar, main inventory or offhand. If **any** living player within 128 blocks of a new animal in the same dimension carries one, its shiny chance rises from **1 in 1,000** to **1 in 250**. If you play together, only one of you needs a charm. Extra copies and additional carriers give no further bonus. Spectators do not count.
+
+The bonus applies when a new animal enters the live server world. A trap horse gets its one chance when it first qualifies. Wildlife already placed during terrain generation keeps its original roll. Passing a charm around, returning to the area, growing up or saving and reloading cannot reroll its appearance. Every observer sees the same coat.
 
 ## Beyond the Overworld
 
@@ -73,11 +87,11 @@ In the Nether, leave open space beneath a bone block. Put away any soul soil and
 | Capybara | Standard | Mahogany, ash brown | Flax blond |
 | Brown bear | Chestnut | Oat blond, dark chocolate | Silvertip |
 | Black bear | Charcoal | Cinnamon, slate | Spirit |
-| Stoat | White | None | Chestnut brown |
-| Cave Cricket | Chestnut with amber bands | None | Dark mahogany shell |
-| Frostling | Teal fur, blue crystals | None | Blue fur, pink crystals |
+| Stoat | White | Ash, fawn | Chestnut brown |
+| Cave Cricket | Chestnut with amber bands | Bronze, buff | Dark mahogany shell |
+| Frostling | Teal fur, blue crystals | Indigo, sea glass | Blue fur, pink crystals |
 
-The rare chance is 1 in 1,000 per eligible individual. Reloading the world or growing up keeps the same roll. Rare colors add no extra particles. In Fauna Minecraftia, look for a star beside **Shiny** after a rare sighting. For ordinary squirrels, sea otters and capybaras the color split is 70%, 15%, 15%. Ordinary bears use a 60%, 20%, 20% split on new rolls.
+Rare colors add no extra particles. In Fauna Minecraftia, look for a star beside **Shiny** after a rare sighting. For ordinary squirrels, sea otters and capybaras the color split is 70%, 15%, 15%. Ordinary bears use a 60%, 20%, 20% split on new rolls.
 
 ## Bringing a companion along
 

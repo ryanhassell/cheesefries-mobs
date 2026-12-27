@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
 import org.realisticworldgen.atlas.WildlifeMap;
+import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
@@ -28,7 +29,9 @@ public final class WildlifeAtlas {
     }
     private static final class PlanetBridge {
         static WildlifeMap.Sighting mark(WildlifeDiscoveries.Entry e) {
-            return new WildlifeMap.Sighting(e.species(),e.form(),e.dimension(),e.x(),e.z());
+            // The Atlas expects an unqualified entity path for its pin labels.
+            String path=WildlifeMorphs.speciesId(e.species()).getPath();
+            return new WildlifeMap.Sighting(path,e.form(),e.dimension(),e.x(),e.z());
         }
         static void refresh() {
             WildlifeMap.replace(WildlifeDiscoveries.entries().stream()

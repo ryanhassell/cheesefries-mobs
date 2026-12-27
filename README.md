@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.104
+# Cheesefries’ Mobs 0.62.105
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,11 +6,31 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
-With World Generator installed, the hand lens gives small visual cues at ant mounds and woodrat middens. Packing a yak keeps untested samples anonymous. The new stones and ore faces count as natural rock for wildlife. Anteaters can find another side of a blocked mound, and parrotfish navigate reef edges more reliably.
+Travel together in a two-seat dog sled or reindeer sleigh. Adult reindeer and calves have simpler bodies and smoother strides. Grey seals have new coats, closed eyes for sleep and ten animation clips. Both snow buntings and cave swiftlets face their direction of travel. An interrupted orca chase now releases the old swimming target.
+
+Fauna Minecraftia now tracks 1,080 forms across 259 species. All 256 eligible species have a shiny, including the three golems and rescued skeleton horses. The three older hostile entries retain their original records. Carry a Shiny Charm to raise nearby shiny odds from 1 in 1,000 to 1 in 250. Put a Nether Star in the center of a crafting grid, a gold ingot on each of its four sides and string in both upper corners. One charm in a nearby player’s inventory gives the full bonus. Extra charms do not stack.
+
+### Bears at home
+
+* Stand near a bush with ripe sweet berries. An unrestrained companion can pick one bush, leaving it to regrow. A bear waits 90 seconds between picks. A crouching owner with a bowl can still ask a berry-stained bear to point out fruit.
+* Toss sweet berries, glow berries, honeycomb, raw salmon or cooked salmon close to a calm bear. It sits and eats one piece in its paws. Berries and honey leave stains on its face and paws. Companions take treats from their own player. A bear told to stay can take a treat within reach. Use food directly for taming and breeding. Picking bushes and taking dropped food respect mob griefing.
+* During local winter, free companions follow you until you come within 16 blocks of your bed together. They look for an open spot beside the bed and stay asleep when you leave. They wake in spring. Right-click with an empty hand to wake one early for a minute. Telling a bear to stay still works independently. Keep a bear leashed or mounted if you want to leave home together.
+
+### Mushing and sleigh rides
+
+| Recipe | Top row | Middle row | Bottom row |
+| --- | --- | --- | --- |
+| Dog Sled | Stick, empty, leather | Stick, cyan wool, cyan wool | Spruce plank, empty, spruce plank |
+| Reindeer Sleigh | Dark oak plank, gold ingot, dark oak plank | Leather, red wool, red wool | Dark oak plank, empty, dark oak plank |
+
+1. Place the vehicle on clear ground. Bring up to four of your standing, tamed adult wolves or up to two adult reindeer on leads.
+2. Right-click the vehicle to hitch them. Right-click again to drive. A second player can board once the driver is seated.
+3. Steer with the movement keys and hold jump to brake. Snow and ice are the fastest surfaces. A blocked animal stops the team.
+4. Sneak to dismount. With both seats empty, sneak and right-click with an empty hand to take the leads back.
 
 ## Overview
 
-Craft **Fauna Minecraftia** with a book and a feather to browse the 215 species in your [field guide](docs/field-guide.md) and revisit first sightings on the Atlas.
+Craft **Fauna Minecraftia** with a book and a feather to browse the 259 species in your [field guide](docs/field-guide.md) and revisit first sightings on the Atlas. Carry a [Shiny Charm](docs/field-guide.md#shiny-charm) to improve your odds of finding rare forms.
 
 Older Nether and End residents get a one-time fit check when loaded. A creature squeezed by its larger body can shift into nearby clear space if the path is safe. Riders, vehicles and leashed creatures stay put. A sealed enclosure can still be too small.
 
@@ -82,9 +102,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.104 and World Generator 0.15.104. Biomes 0.6.104 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.105 and World Generator 0.15.105. Biomes 0.6.105 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.104.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.105.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -156,7 +176,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.104 · World Generator 0.15.104 · Biomes 0.6.104 · Mobs 0.62.104 · Weather & Effects 0.1.104
+Core 0.14.105 · World Generator 0.15.105 · Biomes 0.6.105 · Mobs 0.62.105 · Weather & Effects 0.1.105
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

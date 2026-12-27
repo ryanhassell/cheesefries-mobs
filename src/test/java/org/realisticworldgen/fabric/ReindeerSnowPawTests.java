@@ -71,11 +71,12 @@ class ReindeerSnowPawTests {
                 model.setupAnim(state);
                 var pose=new PoseStack();
                 var part=root;
-                for(String name:new String[]{"body","thigh0","shank","hoof"}) {
+                // Studio bakes leg1 on positive X, the side of the powder cue.
+                for(String name:new String[]{"body","leg1"}) {
                     part=part.getChild(name);
                     part.translateAndRotate(pose);
                 }
-                var sole=pose.last().pose().transformPosition(new Vector3f(0,2F/16,calf?0:-.5F/16));
+                var sole=pose.last().pose().transformPosition(new Vector3f(0,12F/16,0));
                 maxGap=Math.max(maxGap,Math.hypot(sole.x*scale-toe.x,-sole.z*scale-toe.z));
                 maxHeight=Math.max(maxHeight,Math.abs((1.5-sole.y)*scale));
             }

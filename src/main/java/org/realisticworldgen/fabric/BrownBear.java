@@ -211,6 +211,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     public int fishLanded() {return fishing==null?0:fishing.landed();}
     private boolean foraging;
     private int honeyRest;
+    private static final int BERRY_REST=20*90;
+    private int berryRest;
+    private CompanionDenGoal winterDen;
     private BeeWatchGoal beeWatch;
     private FishAlongsideGoal fishAlongside;
     private static final int HONEY_REST=20*90;
@@ -282,6 +285,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     // Only a clock travels to observers. The fish was consumed by the hand interaction.
     private static final EntityDataAccessor<Long> SALMON_START=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.LONG);
     private static final EntityDataAccessor<Long> SHAKE_START=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.LONG);
+    private static final EntityDataAccessor<Byte> TREAT=SynchedEntityData.defineId(BrownBear.class,EntityDataSerializers.BYTE);
     static final int SHAKE_TICKS=28;
     private int rinseDeadline;
     static final int SALMON_TICKS=32;
@@ -348,6 +352,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         });
         // A CUB keeps up with its mother before anything else.
         goalSelector.addGoal(2,new FollowMotherGoal(this,this::motherOf,7,3.5,1.0,1.35));
+        goalSelector.addGoal(2,new BearTreatGoal(this));
         registerTreeGoals(false);
         // THE FOOD, while it is hungry, the easiest first.
         fishing=new FishTheShallowsGoal(this,this,1.0,()->grown()&&(hungry()||gorging()),this::tookFish,this::tookRoe);
@@ -409,6 +414,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         data.define(COMB_START,-1L);
         data.define(SALMON_START,-1L);
         data.define(SHAKE_START,-1L);
+        data.define(TREAT,(byte)0);
     }
     @Override public MobBehaviour.Doing doing() {
         return MobBehaviour.Doing.values()[Math.clamp(entityData.get(DOING),(byte)0,
@@ -435,7 +441,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     /** Whether it is in its den and under. A client reads the synced work, which the den goal holds at SLEEP for exactly
      *  as long as the animal is under; goals are made on the server only. */
     public boolean asleep() {
-        if(isTame()) return isInSittingPose()&&!hasCombMeal();
+        if(isTame()) return (isInSittingPose()||doing()==MobBehaviour.Doing.SLEEP)&&!hasCombMeal();
         if(level().isClientSide()) return doing()==MobBehaviour.Doing.SLEEP;
         return denGoal!=null&&denGoal.asleep();
     }
@@ -766,8 +772,18 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     }
     private void ateBerries(int age) {
         ate(BELLY_BERRY*age);
+        if(isTame()) berryRest=BERRY_REST;
         berryFaceTicks=berryPawsTicks=HONEY_TICKS;
         syncResidue();
+    }
+    // A tame bear has no wild hunger clock. Ripe fruit is a treat within a short walk of its owner.
+    private boolean companionBerries() {
+        return berryRest==0&&isTame()&&isAlive()&&!isNoAi()&&freeToFollow()&&!mayBeLeashed()
+                &&!isInSittingPose()&&!asleep()&&!needsLanding&&!isInLove()&&!isTreeClimbing()
+                &&!isInWater()&&!isInLava()&&!isInPowderSnow&&!isOnFire()&&hurtTime==0&&getTarget()==null
+                &&waitingForGround==0&&!hasCombMeal()&&!isEatingSalmon()&&playKeeper==null
+                &&getOwner() instanceof Player owner&&distanceToSqr(owner)<100
+                &&!owner.isSleeping()&&!(owner.isShiftKeyDown()&&owner.isHolding(Items.BOWL));
     }
     // A full hive is a treat even after a meal. Keep an owned bear near its player and let
     // sitting, breeding and combat interrupt. A change of ownership cancels the old goal.
@@ -1161,7 +1177,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
                 ||doing==MobBehaviour.Doing.SCAVENGE) return true;
         if(doing==MobBehaviour.Doing.FISH&&running()) return true;
         return !level().getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,getBoundingBox().inflate(1.5),
-                item->org.realisticworldgen.fabric.mob.Meat.is(item.getItem())).isEmpty();
+                item->org.realisticworldgen.fabric.mob.Meat.is(item.getItem())&&!BearTreatGoal.offered(item)).isEmpty();
     }
     private boolean guarding() {return withCub()||feeding();}
     /** Whether it is angry at anything, for a renderer and for a test. */
@@ -1200,6 +1216,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         super.aiStep();
         if(!level().isClientSide()) {
             if(honeyRest>0) honeyRest--;
+            if(berryRest>0) berryRest--;
             if(entityData.get(RESIDUE)!=0) {
                 if(isInWater()) {
                     if(isTame()&&(stickyTicks|honeyPawsTicks|berryFaceTicks|berryPawsTicks)!=0)
@@ -1676,17 +1693,43 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         long start=entityData.get(COMB_START);
         return start<0?0:Math.clamp((level().getGameTime()-start+partialTick)/COMB_TICKS,0F,1F);
     }
+    public ItemStack seatedFood() {
+        return isEatingComb()?BearTreatGoal.display(entityData.get(TREAT)):ItemStack.EMPTY;
+    }
+    boolean eatingTreat() {return entityData.get(TREAT)!=0;}
+    boolean readyForTreat() {
+        boolean staying=isTame()&&isOrderedToSit()&&isInSittingPose();
+        return isAlive()&&!isNoAi()&&!mayBeLeashed()&&!isVehicle()&&!isPassenger()&&!onShoulder()&&!needsLanding
+                &&!isInLove()&&!isTreeClimbing()&&!isInLiquid()&&!isInPowderSnow&&!isOnFire()&&hurtTime==0
+                &&getTarget()==null&&!angry()&&!retreating()&&warning==0&&wakeTicks()==0&&playKeeper==null
+                &&!isEatingSalmon()&&waitingForGround==0&&(!hasCombMeal()||eatingTreat())&&getMainHandItem().isEmpty()
+                &&(staying?doing()==MobBehaviour.Doing.SLEEP:!isOrderedToSit()&&!isInSittingPose()&&!asleep()
+                    &&doing()==MobBehaviour.Doing.IDLE&&(isTame()||denGoal==null||!denGoal.armed()));
+    }
+    void eatTreat(ItemStack stack) {
+        ate(portion(stack));
+        if(stack.is(Items.HONEYCOMB))stickyTicks=honeyPawsTicks=HONEY_TICKS;
+        if(stack.is(Items.SWEET_BERRIES)||stack.is(Items.GLOW_BERRIES))berryFaceTicks=berryPawsTicks=HONEY_TICKS;
+        syncResidue();
+        entityData.set(TREAT,BearTreatGoal.kind(stack));
+        entityData.set(COMB_START,level().getGameTime()+(isOrderedToSit()?COMB_RISE:0));
+        playSound(SoundEvents.GENERIC_EAT.value(),.28F,isBaby()?1.2F:.8F);
+    }
+    void endTreat() {if(eatingTreat())putDownComb();}
     private void takeComb() {
         stickyTicks=honeyPawsTicks=HONEY_TICKS;
         syncResidue();
+        if(eatingTreat())return;
         waitingForGround=RaidNestGoal.FEED_TICKS;
         updateComb();
     }
     private void putDownComb() {
         waitingForGround=0;
         entityData.set(COMB_START,-1L);
+        entityData.set(TREAT,(byte)0);
     }
     private void updateComb() {
+        if(eatingTreat()&&!readyForTreat()) {putDownComb();return;}
         boolean staying=isTame()&&isOrderedToSit()&&isInSittingPose();
         if((!staying&&asleep())||onShoulder()||isVehicle()||isPassenger()||isInWater()||isOnFire()
                 ||getTarget()!=null||retreating()) {putDownComb();return;}
@@ -1722,6 +1765,14 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         if(!isAlive()||!player.isAlive()||player.isSpectator()||onShoulder()||needsLanding) return InteractionResult.PASS;
         ItemStack held=player.getItemInHand(hand);
+        if(isTame()&&isOwnedBy(player)&&!isOrderedToSit()&&doing()==MobBehaviour.Doing.SLEEP
+                &&(isFood(held)||held.isEmpty()&&hand==InteractionHand.MAIN_HAND)) {
+            if(!level().isClientSide()) {
+                if(winterDen!=null)winterDen.wake();
+                setOrderedToSit(false);
+            }
+            if(held.isEmpty())return InteractionResult.SUCCESS;
+        }
         if(isBaby()&&isTame()&&isOwnedBy(player)&&!player.isSecondaryUseActive()
                 &&!isInSittingPose()&&!isPassenger()&&!isVehicle()) {
             if(hand==InteractionHand.MAIN_HAND&&held.isEmpty()&&player.getOffhandItem().is(Items.STICK))
@@ -1898,6 +1949,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
             @Override public boolean canUse() {return getTarget()==null&&(hasCombMeal()||isEatingSalmon()||playKeeper!=null);}
             @Override public void start() {getNavigation().stop();}
         });
+        winterDen=new CompanionDenGoal(this);
+        goalSelector.addGoal(2,winterDen);
+        goalSelector.addGoal(2,new BearTreatGoal(this));
         goalSelector.addGoal(3,new BreedGoal(this,1) {
             @Override public boolean canContinueToUse() {
                 return partner!=null&&canMate(partner)&&super.canContinueToUse();
@@ -1927,6 +1981,9 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         fishAlongside=new FishAlongsideGoal();
         goalSelector.addGoal(5,fishAlongside);
         registerTreeGoals(true);
+        var patch=new StripBerriesGoal(this,this,1,this::companionBerries,this::ateBerries)
+                .nearKeeper(new BearClimbing(this)::withinOwnerRange);
+        goalSelector.addGoal(3,patch);
         goalSelector.addGoal(6,new LookAtPlayerGoal(this,Player.class,8) {
             @Override public boolean canUse() {return freeToFollow()&&super.canUse();}
         });
@@ -1961,6 +2018,14 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         entityData.set(WAKE,(byte)0);
         entityData.set(REARED,false);
         setDoingPhase(0);
+    }
+
+    boolean readyForWinterRest() {
+        return isTame()&&isAlive()&&!isNoAi()&&!isOrderedToSit()&&!isInSittingPose()
+                &&!mayBeLeashed()&&!onShoulder()&&!isPassenger()&&!isVehicle()&&!needsLanding
+                &&!isTreeClimbing()&&!isInLove()&&!hasCombMeal()&&waitingForGround==0
+                &&!isEatingSalmon()&&playKeeper==null&&getTarget()==null&&hurtTime==0
+                &&!isOnFire()&&!isInLava()&&!isInPowderSnow&&!isInWater();
     }
 
     private boolean freeToFollow() {
@@ -2214,6 +2279,8 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         out.putFloat("Condition",condition);
         out.putFloat("Belly",belly);
         if(honeyRest>0) out.putInt("HoneyRest",honeyRest);
+        if(berryRest>0) out.putInt("BerryRest",berryRest);
+        if(isTame()&&winterDen!=null)save(out,"WinterPillow",winterDen.restingAt());
         if(stickyTicks>0) out.putInt("HoneyTicks",stickyTicks);
         if(honeyPawsTicks>0) out.putInt("HoneyPawsTicks",honeyPawsTicks);
         if(berryFaceTicks>0) out.putInt("BerryFaceTicks",berryFaceTicks);
@@ -2241,6 +2308,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         condition=Math.clamp(in.getFloatOr("Condition",.55F),0,1);
         belly=Math.clamp(in.getFloatOr("Belly",.6F),0,1);
         honeyRest=Math.clamp(in.getIntOr("HoneyRest",0),0,HONEY_REST);
+        berryRest=Math.clamp(in.getIntOr("BerryRest",0),0,BERRY_REST);
         stickyTicks=Math.clamp(in.getIntOr("HoneyTicks",0),0,HONEY_TICKS);
         honeyPawsTicks=Math.clamp(in.getIntOr("HoneyPawsTicks",0),0,HONEY_TICKS);
         berryFaceTicks=Math.clamp(in.getIntOr("BerryFaceTicks",0),0,HONEY_TICKS);
@@ -2270,6 +2338,7 @@ public final class BrownBear extends BearMount implements MobBehaviour.Busy,MobB
         if(isTame()) {
             clearWildState();
             setOrderedToSit(isOrderedToSit());
+            if(winterDen!=null&&!isOrderedToSit())winterDen.restore(load(in,"WinterPillow"));
         }
     }
     private static void save(ValueOutput out,String key,BlockPos pos) {

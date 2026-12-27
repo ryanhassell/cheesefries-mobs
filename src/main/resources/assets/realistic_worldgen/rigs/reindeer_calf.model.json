@@ -1,0 +1,249 @@
+{
+ "name": "reindeer_calf",
+ "texture": {
+  "width": 128,
+  "height": 64
+ },
+ "units_per_block": 16,
+ "budget": 11,
+ "reference": "person",
+ "join_focus": [
+  "neck",
+  "head",
+  "muzzle",
+  "tail"
+ ],
+ "feet": [
+  "leg0",
+  "leg1",
+  "leg2",
+  "leg3"
+ ],
+ "parts": [
+  {
+   "name": "body",
+   "parent": null,
+   "pivot": [0, 15.5, 0],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-5, 10, -10],
+     "size": [10, 11, 20],
+     "uv": [0, 0]
+    }
+   ]
+  },
+  {
+   "name": "neck",
+   "parent": "body",
+   "pivot": [0, 16, -8],
+   "rotation": [34, 0, 0],
+   "boxes": [
+    {
+     "from": [-3, 13, -18],
+     "size": [6, 6, 12],
+     "uv": [60, 0]
+    }
+   ]
+  },
+  {
+   "name": "head",
+   "parent": "neck",
+   "pivot": [0, 16.5, -16.5],
+   "rotation": [-43, 0, 0],
+   "boxes": [
+    {
+     "from": [-3.5, 13, -21.5],
+     "size": [7, 7, 7],
+     "uv": [24, 31]
+    }
+   ]
+  },
+  {
+   "name": "muzzle",
+   "parent": "head",
+   "pivot": [0, 15.25, -19.75],
+   "rotation": [-5, 0, 0],
+   "boxes": [
+    {
+     "from": [-2.5, 13.75, -24.5],
+     "size": [5, 3, 5],
+     "uv": [52, 31]
+    }
+   ]
+  },
+  {
+   "name": "ear_right",
+   "parent": "head",
+   "pivot": [2.4, 19.25, -16],
+   "rotation": [14, -17, -51],
+   "boxes": [
+    {
+     "from": [1.4, 18.65, -16.5],
+     "size": [2, 4, 1],
+     "uv": [84, 31]
+    }
+   ]
+  },
+  {
+   "name": "ear_left",
+   "parent": "head",
+   "pivot": [-2.4, 19.25, -16],
+   "rotation": [12, 17, 49],
+   "boxes": [
+    {
+     "from": [-3.4, 18.65, -16.5],
+     "size": [2, 4, 1],
+     "uv": [90, 31]
+    }
+   ]
+  },
+  {
+   "name": "tail",
+   "parent": "body",
+   "pivot": [0, 17.6, 8.5],
+   "rotation": [-22, 0, 0],
+   "boxes": [
+    {
+     "from": [-1.5, 14, 8.25],
+     "size": [3, 4, 3],
+     "uv": [72, 31]
+    }
+   ]
+  },
+  {
+   "name": "leg0",
+   "parent": "body",
+   "pivot": [3.2, 12, -6.45],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [1.7, 0, -7.95],
+     "size": [3, 15, 3],
+     "uv": [96, 0]
+    }
+   ]
+  },
+  {
+   "name": "leg1",
+   "parent": "body",
+   "pivot": [-3.2, 12, -6.85],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-4.7, 0, -8.35],
+     "size": [3, 15, 3],
+     "uv": [108, 0]
+    }
+   ]
+  },
+  {
+   "name": "leg2",
+   "parent": "body",
+   "pivot": [3.2, 12, 6.6],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [1.7, 0, 5.1],
+     "size": [3, 15, 3],
+     "uv": [0, 31]
+    }
+   ]
+  },
+  {
+   "name": "leg3",
+   "parent": "body",
+   "pivot": [-3.2, 12, 7.05],
+   "rotation": [0, 0, 0],
+   "boxes": [
+    {
+     "from": [-4.7, 0, 5.55],
+     "size": [3, 15, 3],
+     "uv": [12, 31]
+    }
+   ]
+  }
+ ],
+ "poses": {
+  "turn": {
+   "body": {
+    "rotation": [0, 3, 0]
+   },
+   "neck": {
+    "rotation": [31, 13, 1]
+   },
+   "head": {
+    "rotation": [-41, 17, -3]
+   },
+   "ear_right": {
+    "rotation": [11, 5, -46]
+   },
+   "ear_left": {
+    "rotation": [20, 33, 58]
+   }
+  },
+  "feeding": {
+   "neck": {
+    "rotation": [-60, 0, 0]
+   },
+   "head": {
+    "rotation": [-14, 0, 0]
+   },
+   "muzzle": {
+    "rotation": [-5, 0, 0]
+   },
+   "ear_right": {
+    "rotation": [19, -13, -57]
+   },
+   "ear_left": {
+    "rotation": [22, 21, 54]
+   }
+  },
+  "trot": {
+   "body": {
+    "offset": [0, -0.12, 0]
+   },
+   "neck": {
+    "rotation": [27, 0, 0]
+   },
+   "head": {
+    "rotation": [-36, 0, -1]
+   },
+   "leg0": {
+    "rotation": [18, 0, 0]
+   },
+   "leg1": {
+    "rotation": [-25, 0, 0]
+   },
+   "leg2": {
+    "rotation": [-24, 0, 0]
+   },
+   "leg3": {
+    "rotation": [18, 0, 0]
+   },
+   "tail": {
+    "rotation": [-48, 0, -8]
+   }
+  },
+  "alert": {
+   "neck": {
+    "rotation": [49, -3, 0]
+   },
+   "head": {
+    "rotation": [-47, -6, 2]
+   },
+   "muzzle": {
+    "rotation": [-3, 0, 0]
+   },
+   "ear_right": {
+    "rotation": [4, -8, -30]
+   },
+   "ear_left": {
+    "rotation": [6, 7, 34]
+   },
+   "tail": {
+    "rotation": [-36, 0, 4]
+   }
+  }
+ }
+}

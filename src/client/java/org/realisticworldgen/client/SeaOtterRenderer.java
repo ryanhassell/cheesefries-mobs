@@ -28,7 +28,7 @@ public final class SeaOtterRenderer extends AgeableMobRenderer<SeaOtter,SeaOtter
     @Override public SeaOtterRenderState createRenderState() {return new SeaOtterRenderState();}
     @Override public void extractRenderState(SeaOtter entity,SeaOtterRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
-        state.coat=ExtraCoats.variant(SPECIES,entity.getUUID());
+        state.coat=ExtraCoats.variant(SPECIES,entity);
         var look=entity.look();
         float p=partialTicks;
         state.back=look.back(p);state.land=look.land(p);

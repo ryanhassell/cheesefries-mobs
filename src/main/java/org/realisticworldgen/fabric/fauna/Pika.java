@@ -57,7 +57,7 @@ public final class Pika extends PathfinderMob {
     public boolean clipping() {return entityData.get(CUT);}
     void sortHay(boolean sorting) {entityData.set(SORTING,sorting);}
     public BlockState sprig() {return entityData.get(SPRIG);}
-    public boolean black() {return RareCoat.present(getUUID());}
+    public boolean black() {return RareCoat.present(this);}
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
         goalSelector.addGoal(1,new PanicGoal(this,1.42));

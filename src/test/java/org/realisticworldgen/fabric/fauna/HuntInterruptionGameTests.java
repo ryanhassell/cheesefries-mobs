@@ -3,6 +3,9 @@ package org.realisticworldgen.fabric.fauna;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
@@ -10,10 +13,70 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.GreatWhales;
+import org.realisticworldgen.fabric.mob.OrcaSealChaseGoal;
 
 /** Exercise interruptions in the full suite as well as in the focused scenario runner. */
 public class HuntInterruptionGameTests {
+    @GameTest public void orcaReleasesOnlyItsOwnIntercept(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(2,3,3));
+        var pool=BlockPos.betweenClosedStream(at.offset(-1,-1,-1),at.offset(4,1,1)).map(BlockPos::immutable).toList();
+        var saved=pool.stream().map(level::getBlockState).toList();
+        try {
+            for(var p:pool) level.setBlock(p,Blocks.WATER.defaultBlockState(),18);
+            for(int trial=0;trial<3;trial++) {
+                var orca=GreatWhales.ORCA.create(level,EntitySpawnReason.COMMAND);
+                var seal=GreySealContent.GREY_SEAL.create(level,EntitySpawnReason.COMMAND);
+                try {
+                    orca.setNoAi(true);
+                    seal.setNoAi(true);
+                    orca.snapTo(Vec3.atBottomCenterOf(at));
+                    seal.snapTo(Vec3.atBottomCenterOf(at.east(4)));
+                    h.assertTrue(level.addFreshEntity(seal),"live quarry");
+                    orca.tick();
+                    seal.tick();
+                    orca.setNoAi(false);
+                    var tag=new CompoundTag();
+                    var mind=new CompoundTag();
+                    mind.putFloat("Hunger",1);
+                    tag.put("Mind",mind);
+                    orca.mind().load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+                    var chase=orca.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                            .filter(OrcaSealChaseGoal.class::isInstance).map(OrcaSealChaseGoal.class::cast).findFirst().orElseThrow();
+                    h.assertTrue(chase.canUse(),"hungry adult acquires wild seal");
+                    chase.start();
+                    seal.setDeltaMovement(0,0,.1);
+                    chase.tick();
+                    var swim=orca.getMoveControl();
+                    swim.tick();
+                    h.assertTrue(swim.hasWanted()&&swim.getWantedZ()>seal.getZ()&&orca.getSpeed()>0,"active intercept");
+                    if(trial==0) {
+                        seal.discard();
+                        h.assertFalse(chase.canContinueToUse(),"another pod member took the seal");
+                    } else if(trial==1) {
+                        seal.setCustomName(Component.literal("Safe"));
+                        chase.tick(); // The selector can skip the continuation check.
+                        swim.tick();
+                        h.assertTrue(!chase.pursuing()&&!swim.hasWanted()&&orca.getSpeed()==0,"release on the same tick");
+                    } else swim.setWantedPosition(swim.getWantedX(),swim.getWantedY(),swim.getWantedZ(),1);
+                    chase.stop();
+                    swim.tick();
+                    if(trial==2) h.assertTrue(swim.hasWanted()&&swim.getSpeedModifier()==1&&orca.getSpeed()>0,"replacement order");
+                    else h.assertTrue(!swim.hasWanted()&&orca.getSpeed()==0,"no stale thrust");
+                } finally {
+                    if(!seal.isRemoved()) seal.discard();
+                    orca.discard();
+                }
+            }
+        } finally {
+            for(int i=0;i<pool.size();i++) level.setBlock(pool.get(i),saved.get(i),18);
+        }
+        h.succeed();
+    }
+
     @GameTest public void shoebillCannotLureThroughANewWall(GameTestHelper helper) {
         lure(helper,false,false);
     }

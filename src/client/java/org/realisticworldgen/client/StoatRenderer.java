@@ -33,7 +33,7 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
     @Override public Identifier getTextureLocation(State s) {return s.brown?BROWN:WHITE;}
     @Override public void extractRenderState(Stoat e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.brown=RareCoat.present(e.getUUID());
+        s.brown=RareCoat.present(e);
         s.activity=e.activity();
         s.alert=e.alert(partial);
         s.pounce=Math.clamp(1.5F-(float)e.getDeltaMovement().y*4F,0F,3F);

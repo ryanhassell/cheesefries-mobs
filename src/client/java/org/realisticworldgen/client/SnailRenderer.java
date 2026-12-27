@@ -96,7 +96,7 @@ public final class SnailRenderer extends EntityRenderer<Snail,SnailRenderState> 
         // The models are authored y down from the floor, as a living entity's are: the same flip and lift LivingEntityRenderer gives them.
         pose.scale(-1F,-1F,1F);
         pose.translate(0F,-1.501F,0F);
-        collector.submitModel(model,state,pose,TEXTURES[state.variant],state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
+        collector.submitModel(model,state,pose,MorphTextures.skin(state,TEXTURES[state.variant]),state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
         pose.popPose();
     }
 }

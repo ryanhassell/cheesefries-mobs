@@ -46,7 +46,8 @@ public final class OrcaSealChaseGoal extends Goal {
     private long satedUntil;
     private LivingEntity quarry;
     private int chased,lookIn;
-    private boolean over;
+    private boolean ordered;
+    private double orderX,orderY,orderZ;
 
     public OrcaSealChaseGoal(PathfinderMob orca,Supplier<Mind> mind,double speed) {
         this.mob=orca;this.mind=mind;this.speed=speed;
@@ -85,11 +86,11 @@ public final class OrcaSealChaseGoal extends Goal {
         quarry=best;
         return quarry!=null;
     }
-    @Override public boolean canContinueToUse() {return !over&&quarry!=null&&quarry.isAlive()&&chased<CHASE_MAX;}
-    @Override public void start() {chased=0;over=false;}
+    @Override public boolean canContinueToUse() {return pursuing()&&chased<CHASE_MAX;}
+    @Override public void start() {chased=0;}
     @Override public boolean requiresUpdateEveryTick() {return true;}
     @Override public void tick() {
-        if(quarry==null||over) return;
+        if(quarry==null) return;
         chased++;
         long now=mob.level().getGameTime();
         double distance=mob.distanceToSqr(quarry);
@@ -98,7 +99,7 @@ public final class OrcaSealChaseGoal extends Goal {
         if(!mob.isInWater()||mob.isBaby()||quarry.level()!=mob.level()||!fair(quarry)
                 ||!reachable(quarry.isInWater(),depthUnder(quarry))
                 ||(distance<=TAKE*TAKE||chased%CHECK_EVERY==0)&&!mob.hasLineOfSight(quarry)) {
-            satedUntil=restUntil(now);over=true;return;
+            satedUntil=restUntil(now);release();return;
         }
         mob.getLookControl().setLookAt(quarry,30,30);
         if(distance<=TAKE*TAKE&&mob.level() instanceof ServerLevel server) {
@@ -108,7 +109,7 @@ public final class OrcaSealChaseGoal extends Goal {
                 mind.get().ate(quarry.blockPosition());
             }
             satedUntil=stampAfter(!quarry.isAlive(),now);
-            over=true;
+            release();
             return;
         }
         // Cut across a swimming seal's course. Limit the lead to two blocks and
@@ -122,14 +123,25 @@ public final class OrcaSealChaseGoal extends Goal {
                 ||!mob.level().getFluidState(intercept.below()).is(FluidTags.WATER)) {
             x=quarry.getX();z=quarry.getZ();
         }
-        mob.getMoveControl().setWantedPosition(x,quarry.getY(),z,speed);
+        orderX=x;orderY=quarry.getY();orderZ=z;ordered=true;
+        mob.getMoveControl().setWantedPosition(orderX,orderY,orderZ,speed);
+    }
+    private void release() {
+        quarry=null;
+        // SwimControl keeps steering after navigation.stop(). Never erase a newer breath or combat order.
+        var move=mob.getMoveControl();
+        if(ordered&&move.hasWanted()&&move.getSpeedModifier()==speed&&move.getWantedX()==orderX
+                &&move.getWantedY()==orderY&&move.getWantedZ()==orderZ)
+            move.setWantedPosition(mob.getX(),mob.getY(),mob.getZ(),0);
+        ordered=false;
     }
     @Override public void stop() {
-        if(!over&&chased>=CHASE_MAX) satedUntil=restUntil(mob.level().getGameTime());
-        quarry=null;mob.getNavigation().stop();
+        if(quarry!=null&&chased>=CHASE_MAX) satedUntil=restUntil(mob.level().getGameTime());
+        release();mob.getNavigation().stop();
     }
     /** Blocks of water in the column under the animal, up to {@link #DEEP} plus one (the reach test needs no more). */
     private int depthUnder(LivingEntity e) {
+        if(!e.level().hasChunkAt(e.blockPosition())) return 0;
         int depth=0;
         var cursor=new BlockPos.MutableBlockPos(e.getBlockX(),e.getBlockY(),e.getBlockZ());
         while(depth<=DEEP&&e.level().getFluidState(cursor).is(FluidTags.WATER)) {depth++;cursor.move(0,-1,0);}
@@ -140,5 +152,5 @@ public final class OrcaSealChaseGoal extends Goal {
     public void restore(long until) {
         satedUntil=Math.min(until,satedUntil(mob.level().getGameTime()));
     }
-    public boolean pursuing() {return !over&&quarry!=null&&quarry.isAlive();}
+    public boolean pursuing() {return quarry!=null&&quarry.isAlive();}
 }

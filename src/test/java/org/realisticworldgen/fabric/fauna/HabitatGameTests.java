@@ -167,7 +167,7 @@ public class HabitatGameTests {
         helper.succeed();
     }
 
-    private enum Feature { PLAIN, CANOPY, SEAGRASS, SHORE, LEDGE }
+    private enum Feature { PLAIN, CANOPY, SEAGRASS, SHORE, LEDGE, SHELF_STEP }
 
     private record Site(Block floor,int water,boolean cave,int headroom,Block lowerWater,Feature feature) {
         Site(Block floor,int water,boolean cave,int headroom,Block lowerWater) {
@@ -180,6 +180,8 @@ public class HabitatGameTests {
 
         Block block(BlockPos pos,BlockPos bed) {
             int y=pos.getY()-bed.getY();
+            if(feature==Feature.SHELF_STEP&&y==0&&(pos.equals(bed.south())||pos.equals(bed.south().west())))
+                return floor;
             if(feature==Feature.CANOPY&&y==2)return Blocks.OAK_LOG;
             if(feature==Feature.SEAGRASS&&y==0&&pos.equals(bed.east()))return Blocks.SEAGRASS;
             if(feature==Feature.SHORE&&pos.equals(bed.below().east()))return Blocks.WATER;
@@ -411,6 +413,71 @@ public class HabitatGameTests {
         System.out.println("Placement probes passed for "+passed.size()+" Overworld biomes, "
                 +passed.values().stream().mapToInt(Set::size).sum()+" eligible resident pairs");
         helper.succeed();
+    }
+
+    // Fixed witnesses, independent of habitats.json. The general coverage loop above can
+    // lose a resident silently if it disappears from the list, or pass on another floor.
+    @GameTest
+    public void polarResidentsKeepTheirOwnFootingAndClearance(GameTestHelper helper) {
+        var level=helper.getLevel();
+        long saved=level.getDefaultClockTime();
+        try {
+            helper.setTime(6000);
+            // Small 847 surface profiles. The view supplies blocks and light. The registry,
+            // planet resident rows, natural rules and spawn boxes are the game's own.
+            var shelf=new BlockPos(337,78,-6532);
+            var edge=new BlockPos(338,78,-6536);
+            var glacier=new BlockPos(-4778,194,-2314);
+            var floe=new BlockPos(-2615,64,4877);
+            var seal=coldResident(helper,"ice_shelf","grey_seal",MobCategory.CREATURE);
+            var flock=coldResident(helper,"ice_shelf","snow_bunting",MobCategory.AMBIENT);
+            coldResident(helper,"glacier","snow_bunting",MobCategory.AMBIENT);
+            var snow=SNOW.view(level,shelf,"ice_shelf");
+            var blue=new Site(Blocks.BLUE_ICE,0,false).view(level,glacier,"glacier");
+            helper.assertTrue(allowed(snow,shelf,seal),"seal on exposed shelf snow");
+            helper.assertTrue(allowed(snow,shelf,flock),"day flock on exposed shelf snow");
+            helper.assertTrue(allowed(blue,glacier,flock),"day flock on blue glacier ice");
+            var packed=new Site(Blocks.PACKED_ICE,0,false).view(level,glacier,"glacier");
+            helper.assertTrue(allowed(packed,glacier,flock),"day flock on packed glacier ice");
+            // The shelf rises one metre immediately south and southwest of this seal.
+            var ridge=new Site(Blocks.SNOW_BLOCK,0,Feature.SHELF_STEP).view(level,edge,"ice_shelf");
+            helper.assertTrue(allowed(ridge,edge,seal),"seal still fits beside snow step");
+            helper.assertFalse(allowed(ridge,edge,flock),"flock clips adjacent raised snow");
+            var covered=new Site(Blocks.SNOW_BLOCK,0,Feature.CANOPY).view(level,shelf,"ice_shelf");
+            helper.assertFalse(allowed(covered,shelf,flock),"flock under cover");
+            var flooded=new Site(Blocks.SNOW_BLOCK,2,false).view(level,shelf,"ice_shelf");
+            helper.assertFalse(allowed(flooded,shelf,seal),"submerged seal spawn");
+            helper.assertFalse(allowed(flooded,shelf,flock),"submerged bunting spawn");
+
+            var frostling=coldResident(helper,"frozen_ocean","frostling",MobCategory.CREATURE);
+            var ice=new Site(Blocks.ICE,0,false).view(level,floe,"frozen_ocean");
+            helper.assertTrue(allowed(ice,floe,frostling),"frostling on sea ice");
+            for(var sea:List.of("frozen_ocean","deep_frozen_ocean")) {
+                var whale=coldResident(helper,sea,"narwhal",MobCategory.WATER_CREATURE);
+                var bed=floe.below(16);
+                var at=bed.above(8);
+                helper.assertTrue(allowed(new Site(Blocks.STONE,16,false).view(level,bed,sea),at,whale),
+                        sea+" lost open water at 16 blocks");
+                helper.assertFalse(allowed(new Site(Blocks.STONE,15,false).view(level,bed,sea),at,whale),
+                        sea+" accepted only 15 blocks of water");
+            }
+            helper.setTime(18000);
+            helper.assertFalse(allowed(snow,shelf,flock),"daylight rule lost on shelf");
+            helper.assertFalse(allowed(blue,glacier,flock),"daylight rule lost on glacier");
+        } finally {
+            helper.setTime(saved);
+        }
+        helper.succeed();
+    }
+
+    private static EntityType<?> coldResident(GameTestHelper helper,String biome,String id,MobCategory category) {
+        var row=BiomeResidents.BIOMES.get(biome);
+        String namespace=biome.endsWith("frozen_ocean")?"minecraft":"realistic_worldgen";
+        helper.assertTrue(row!=null&&row.namespace().equals(namespace),"missing "+namespace+":"+biome);
+        var type=animal(id);
+        var rows=VanillaWildlife.biomeChoices(biome,category,EMPTY,false,true);
+        helper.assertTrue(VanillaWildlife.contains(rows,type),biome+" missing "+category+" resident "+id);
+        return type;
     }
 
     @GameTest

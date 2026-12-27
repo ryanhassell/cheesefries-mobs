@@ -411,7 +411,7 @@ public final class VanillaWildlife {
                 :FaunaTwoRows.Gate.ICE_WORM.accepts(level.getLevel(),pos));
         if(reason==EntitySpawnReason.NATURAL&&a.land!=null&&!a.land.when().allows(level.getLevel().isDarkOutside()))return false;
         if(a.id.equals("duck")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION))
-            return level.getBlockState(pos).isAir()&&level.getRawBrightness(pos,0)>8&&duckSurface(level,pos);
+            return level.getBlockState(pos).isAir()&&level.getRawBrightness(pos,0)>8&&duckSurface(level,pos,reason);
         if(a.id.equals("vicuna")&&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION))
             return VicunaContent.openGround(level,pos)&&level.getRawBrightness(pos,0)>8;
         if(a.id.equals("yeti_crab_cluster"))return reason==EntitySpawnReason.NATURAL
@@ -576,13 +576,15 @@ public final class VanillaWildlife {
 
     // MOTION_BLOCKING puts the duck in air above the pond. A dry bank may be
     // flush with the surface or one block higher. Never fetch a missing neighbour.
-    private static boolean duckSurface(ServerLevelAccessor level,BlockPos pos) {
+    private static boolean duckSurface(ServerLevelAccessor level,BlockPos pos,EntitySpawnReason reason) {
         var floor=pos.below();
         if(swimmable(level,floor))return true;
         var ground=level.getBlockState(floor);
         if(!ground.isSolid()||!ground.getFluidState().isEmpty())return false;
         for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
             var edge=floor.relative(side);
+            // At SPAWN hasChunkAt also includes FEATURES neighbours. Only the pack's own chunk is safe to read.
+            if(reason==EntitySpawnReason.CHUNK_GENERATION&&ChunkPos.pack(edge)!=ChunkPos.pack(pos))continue;
             if(!level.hasChunkAt(edge))continue;
             if(swimmable(level,edge)&&level.getBlockState(edge.above()).isAir()
                     ||level.getBlockState(edge).isAir()&&swimmable(level,edge.below()))return true;

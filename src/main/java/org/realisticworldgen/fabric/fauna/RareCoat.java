@@ -1,19 +1,23 @@
 package org.realisticworldgen.fabric.fauna;
 
 import java.util.UUID;
+import net.minecraft.world.entity.Entity;
 
-/** A visual roll for species with a documented rare form. The lower 62 UUID bits are random
- * on naturally created mobs. Both clients and server already know this stable identity.
- * A change of age, world reload or a new observer never rolls a second time. */
+/** The original UUID roll is part of the save contract for the first 30 rare forms.
+ * Live callers use present(Entity) to include saved results and the Shiny Charm. */
 public final class RareCoat {
     public static final int ODDS=1000;
     private RareCoat() {}
 
-    private static long roll(UUID uuid) {
+    static long roll(UUID uuid) {
         return (uuid.getLeastSignificantBits()&0x3fff_ffff_ffff_ffffL)%ODDS;
     }
     public static boolean present(UUID uuid) {
         return roll(uuid)==0;
+    }
+
+    public static boolean present(Entity animal) {
+        return WildlifeMorphs.eligible(animal)&&ShinyCharm.coat(animal)==ShinyCharm.SHINY;
     }
 
     /** A lodge gives the body a fresh ID. Keep the stored coat without reusing a past resident's ID. */

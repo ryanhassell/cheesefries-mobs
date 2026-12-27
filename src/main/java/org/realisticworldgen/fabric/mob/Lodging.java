@@ -263,6 +263,9 @@ public abstract class Lodging extends BlockEntity implements HomeGoal.Housing {
         var entity=EntityType.loadEntityRecursive(stay.data().type(),tag,level,EntitySpawnReason.LOAD,EntityProcessor.NOP);
         if(entity==null) return null;
         entity.snapTo(door.getX()+.5,door.getY()+.05,door.getZ()+.5,level.getRandom().nextFloat()*360,0);
+        // Old, occupied lodges predate saved coats. Their release is not a new spawn.
+        if(tag.contains(org.realisticworldgen.fabric.BeaverLodgeBlockEntity.LODGED_PIEBALD))
+            org.realisticworldgen.fabric.fauna.ShinyCharm.preserve(entity);
         if(!level.addFreshEntity(entity)) return null;
         cameOut(level,pos,entity,stay,emergency);
         cameOutAt(entity.getUUID(),level.getGameTime());

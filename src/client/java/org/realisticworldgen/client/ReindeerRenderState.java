@@ -4,9 +4,13 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 
 /** R300. What the reindeer model needs of one animal this frame. */
 public final class ReindeerRenderState extends LivingEntityRenderState {
-    /** How far it is into a run, 0 walking to 1 bounding. It is not a faster walk: at 1 the legs go in front and back
-     *  pairs and the whole body rises and falls once a stride. */
+    /** Blend from walk or trot into the gallop. */
     public float run;
+    /** Fraction of the current stride, or -1 for a preview driven by vanilla walk position. */
+    float stridePhase=-1, trot;
+    final float[] stanceShift=new float[4];
+    /** How far into the harness the moving adult leans. */
+    public float pull;
     /** Head and forehoof, 0 to 1. Follow active powder cues directly and ease back after the phase resets. */
     public float dig;
     /** How far it has frozen and looked up, 0 easy to 1 head high with the ears locked forward. */

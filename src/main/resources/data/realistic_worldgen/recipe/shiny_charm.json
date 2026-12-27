@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": ["SGS", "GNG", " G "],
+  "key": {
+    "S": "minecraft:string",
+    "G": "minecraft:gold_ingot",
+    "N": "minecraft:nether_star"
+  },
+  "result": {
+    "id": "realistic_worldgen:shiny_charm",
+    "count": 1
+  }
+}

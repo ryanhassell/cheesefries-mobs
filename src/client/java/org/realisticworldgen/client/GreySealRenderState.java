@@ -1,34 +1,52 @@
 package org.realisticworldgen.client;
 
-import org.realisticworldgen.fabric.fauna.BigFaunaCall;
-
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import org.realisticworldgen.fabric.fauna.BigFaunaCall;
 import org.realisticworldgen.fabric.fauna.GreySeal;
 
-/** BIG FAUNA grey seal: THE RENDER CONTRACT, what {@code GreySealModel} and {@code GreySealRenderer} read off the entity, and the one hook
- *  BF-V fills with sound. The install (BF-I4) has landed: the model and renderer draw from this, and the renderer picks the bull, cow or
- *  pup skin from {@link #male} and {@code isBaby}.
- *
- *  <p>{@link Pose} is every state of the design (1.5): the server decides the ones it can ({@link GreySeal.Work}) and the client adds the
- *  galumph (belly down on land, fore flippers bracing) from the speed. A pup is {@code isBaby} (the base class's), born white. */
+/** A seal's current clip, outgoing clip and elapsed client ticks in each. */
 public final class GreySealRenderState extends LivingEntityRenderState {
     /** Every state the model draws. */
     public enum Pose {IDLE,GALUMPH,HAUL,SWIM,DIVE,BOTTLE,CATCH,FLEE,SLEEP,NURSE}
     public enum Voice {MOAN,PUP_WAIL,SNORT}
 
-    public Pose pose=Pose.IDLE;
-    public float bottle;
+    public Pose pose=Pose.IDLE,previous;
+    public float poseAge,previousAge,bottle;
     /** True for a bull (the long Roman nose, darker, blotched; the bull is the same type at scale 1.1, the cow at .9). */
     public boolean male;
     /** 0 to 1 from the UUID: puts the bottle bob, the blink and the flipper scratch out of step with the next seal. */
     public float individual=.37F;
 
-    /** Reads the entity: the synced state and the speed (a seal out of the water that is moving galumphs). */
-    public void from(GreySeal seal,boolean moving) {
+    public void from(GreySeal seal,float partialTicks) {
         male=seal.male();
         individual=seal.individual();
-        var work=seal.work();
-        pose=poseOf(work,moving,seal.isInWater());
+        boolean wet=seal.isInWater();
+        bottle=wet?seal.bottle(partialTicks):0;
+        var clock=seal.renderClock();
+        if(clock==null) {
+            pose=poseOf(seal.work(),walkAnimationSpeed>GreySealRenderer.MOVING_AT,wet);
+            previous=null;
+            poseAge=previousAge=0;
+            return;
+        }
+        readClock(clock,seal.tickCount,partialTicks);
+        if(pose==Pose.SWIM&&wet&&seal.work()==GreySeal.Work.BOTTLE) pose=Pose.BOTTLE;
+    }
+
+    void readClock(GreySeal.RenderClock clock,int tick,float partialTicks) {
+        pose=poseOf(clock.current(),clock.stride(),false);
+        previous=clock.previous()==null?null:poseOf(clock.previous(),clock.previousStride(),false);
+        poseAge=tick-clock.since()+partialTicks;
+        previousAge=tick-clock.previousSince()+partialTicks;
+    }
+
+    /** Two ticks per blink, with the timing offset by each seal's UUID. */
+    boolean eyesClosed() {
+        return switch(pose) {
+            case SLEEP->true;
+            case IDLE,HAUL,NURSE,GALUMPH->!isInWater&&(ageInTicks+individual*173)%173<2;
+            default->false;
+        };
     }
 
     static Pose poseOf(GreySeal.Work work,boolean moving,boolean wet) {

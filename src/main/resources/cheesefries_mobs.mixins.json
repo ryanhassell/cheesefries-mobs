@@ -3,6 +3,11 @@
   "package": "org.realisticworldgen.mixin",
   "compatibilityLevel": "JAVA_25",
   "mixins": [
+    "FreshCoatMixin",
+    "HorseCoatMixin",
+    "StatueCoatMixin",
+    "BucketCoatMixin",
+    "ShoulderCoatsMixin",
     "ChorusLandingMixin",
     "FallenLogMixin",
     "PlanetWolfMixin",
@@ -24,6 +29,11 @@
     "StockedCapMixin"
   ],
   "client": [
+    "WildlifeRenderStateMixin",
+    "WildlifeSkinMixin",
+    "WildlifeWoolMixin",
+    "SulfurCubeSkinMixin",
+    "ShoulderParrotSkinMixin",
     "WolfMeatMixin",
     "ReddCutMixin",
     "SalmonReddPoseMixin"

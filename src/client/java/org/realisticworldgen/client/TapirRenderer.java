@@ -41,7 +41,7 @@ public final class TapirRenderer extends MobRenderer<Tapir,TapirRenderer.State,T
         s.browse=Mth.lerp(partial,e.browseO,e.browse);
         s.rest=Mth.lerp(partial,e.restO,e.rest);
         s.drink=Mth.lerp(partial,e.drinkO,e.drink);
-        s.pied=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
+        s.pied=org.realisticworldgen.fabric.fauna.RareCoat.present(e);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }
     static final class Model extends EntityModel<State> {

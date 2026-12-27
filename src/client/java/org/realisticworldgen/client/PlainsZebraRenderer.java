@@ -41,7 +41,7 @@ public final class PlainsZebraRenderer extends MobRenderer<PlainsZebra,PlainsZeb
     @Override public Identifier getTextureLocation(State state) {return state.spotted?SPOTTED:STANDARD;}
     @Override public void extractRenderState(PlainsZebra e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.spotted=RareCoat.present(e.getUUID());
+        s.spotted=RareCoat.present(e);
         s.guard=Mth.lerp(partial,e.guardO,e.guard);
         s.graze=Mth.lerp(partial,e.grazeO,e.graze);
         s.stamp=e.stamp+partial;

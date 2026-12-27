@@ -46,7 +46,7 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
     @Override public SquirrelRenderState createRenderState() {return new SquirrelRenderState();}
     @Override public void extractRenderState(Squirrel entity,SquirrelRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
-        state.coat=ExtraCoats.variant(SPECIES,entity.getUUID());
+        state.coat=ExtraCoats.variant(SPECIES,entity);
         state.bark=Mth.lerp(partialTicks,entity.barkO,entity.bark);
         state.headDown=Mth.lerp(partialTicks,entity.headDownO,entity.headDown);
         state.sit=Mth.lerp(partialTicks,entity.sitO,entity.sit);

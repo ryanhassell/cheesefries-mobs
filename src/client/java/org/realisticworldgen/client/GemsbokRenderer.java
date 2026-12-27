@@ -41,7 +41,7 @@ public final class GemsbokRenderer extends MobRenderer<Gemsbok,GemsbokRenderer.S
     @Override public Identifier getTextureLocation(State state) {return state.golden?GOLDEN:STANDARD;}
     @Override public void extractRenderState(Gemsbok e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.golden=RareCoat.present(e.getUUID());
+        s.golden=RareCoat.present(e);
         s.shade=Mth.lerp(partial,e.settleO,e.settle);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
     }

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "S L",
+    "SWW",
+    "P P"
+  ],
+  "key": {
+    "S": "minecraft:stick",
+    "L": "minecraft:leather",
+    "W": "minecraft:cyan_wool",
+    "P": "minecraft:spruce_planks"
+  },
+  "result": {
+    "id": "realistic_worldgen:dog_sled",
+    "count": 1
+  }
+}

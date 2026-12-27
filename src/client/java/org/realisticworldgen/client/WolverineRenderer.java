@@ -39,7 +39,7 @@ public final class WolverineRenderer extends MobRenderer<Wolverine,WolverineRend
     @Override public Identifier getTextureLocation(State state) {return state.blond?BLOND:STANDARD;}
     @Override public void extractRenderState(Wolverine e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.blond=RareCoat.present(e.getUUID());
+        s.blond=RareCoat.present(e);
         s.activity=e.activity();
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
         HeldMeat.extract(e,s);

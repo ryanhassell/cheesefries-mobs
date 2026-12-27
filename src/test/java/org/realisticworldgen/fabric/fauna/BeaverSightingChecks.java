@@ -33,7 +33,7 @@ final class BeaverSightingChecks {
     private static Beaver resident(GameTestHelper helper,boolean rare) {
         var level=helper.getLevel();
         var mob=StreamLife.BEAVER.create(level,EntitySpawnReason.COMMAND);
-        mob.setUUID(new UUID(mob.getUUID().getMostSignificantBits(),Long.MIN_VALUE+(rare?1000:1001)));
+        mob.setUUID(new UUID(mob.getUUID().getMostSignificantBits(),Long.MIN_VALUE+(rare?1000:1101)));
         mob.snapTo(Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(1,3,3))));
         helper.assertTrue(level.addFreshEntity(mob),"resident entered test level");
         return mob;
@@ -86,7 +86,7 @@ final class BeaverSightingChecks {
         kit.snapTo(from.add(0,watcher.getEyeHeight()-.1,2));
         var id=kit.getUUID();
         var form=WildlifeJournal.form("beaver",kit);
-        var key=form.equals("shiny")?"beaver":"beaver.base";
+        var key=form.equals("shiny")?"beaver":"beaver."+form;
         var entry=level.getServer().getAdvancements().get(form.equals("shiny")?RARE:COMMON);
         WildlifeJournal.observe(level,watcher);
         var criterion=watcher.getAdvancements().getOrStartProgress(entry).getCriterion(key);
@@ -111,6 +111,7 @@ final class BeaverSightingChecks {
         var house=lodge(helper);
         var mob=resident(helper,rare);
         var original=mob.getUUID();
+        String originalForm=WildlifeJournal.form("beaver",mob);
         helper.assertTrue(house.take(mob)&&house.count()==1,"one resident inside");
         var saved=house.saveWithoutMetadata(level.registryAccess());
         house.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved));
@@ -129,21 +130,25 @@ final class BeaverSightingChecks {
         player.setYHeadRot(0);
         returned.snapTo(pos.add(0,player.getEyeHeight()-.2,2));
         for(int i=0;i<8;i++) WildlifeJournal.observe(level,player);
-        boolean ordinary=!WildlifeChecklist.missing(player,COMMON).contains("beaver.base");
+        String form=WildlifeJournal.form("beaver",returned);
+        helper.assertTrue(originalForm.equals(form),"lodge changed "+originalForm+" to "+form);
+        var missing=WildlifeChecklist.missing(player,COMMON);
+        boolean ordinary=WildlifeMorphs.forms().get("beaver").stream()
+                .anyMatch(f->!f.equals("shiny")&&!missing.contains("beaver."+f));
         boolean piebald=!WildlifeChecklist.missing(player,RARE).contains("beaver");
         helper.assertTrue(ordinary!=rare&&piebald==rare&&RareCoat.present(returned.getUUID())==rare,
                 "expected piebald="+rare+" received "+WildlifeJournal.form("beaver",returned)+" ordinary="+ordinary+" rare="+piebald);
-        reconnect(helper,player,rare,pos);
+        reconnect(helper,player,rare,pos,form);
         helper.assertTrue(house.count()==0&&level.getEntitiesOfClass(Beaver.class,returned.getBoundingBox().inflate(2)).size()==1,
                 "repeated sightings never spawn copies");
         helper.succeed();
     }
 
-    private static void reconnect(GameTestHelper helper,ServerPlayer player,boolean rare,Vec3 pos) {
+    private static void reconnect(GameTestHelper helper,ServerPlayer player,boolean rare,Vec3 pos,String form) {
         var level=helper.getLevel();
         var server=level.getServer();
         var entry=server.getAdvancements().get(rare?RARE:COMMON);
-        var key=rare?"beaver":"beaver.base";
+        var key=rare?"beaver":"beaver."+form;
         var progress=player.getAdvancements();
         var date=progress.getOrStartProgress(entry).getCriterion(key).getObtained();
         var profile=player.getGameProfile();

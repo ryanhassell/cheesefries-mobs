@@ -14,9 +14,11 @@ public final class GreySealRenderer extends AgeableMobRenderer<GreySeal,GreySeal
     public static final ModelLayerLocation PUP_LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"grey_seal"),"pup");
     public static final Identifier ADULT=skin("grey_seal"),COW=skin("grey_seal_cow"),PUP=skin("grey_seal_pup");
+    private static final Identifier ADULT_SLEEP=skin("grey_seal_sleep"),COW_SLEEP=skin("grey_seal_cow_sleep"),
+            PUP_SLEEP=skin("grey_seal_pup_sleep");
     public static final float SHADOW=.5F;
     /** The walk animation speed (0..1) above which an out-of-water seal galumphs. */
-    public static final float MOVING_AT=.02F;
+    public static final float MOVING_AT=GreySeal.RenderClock.MOVING_AT;
 
     private static Identifier skin(String name) {
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"textures/entity/grey_seal/"+name+".png");
@@ -32,14 +34,17 @@ public final class GreySealRenderer extends AgeableMobRenderer<GreySeal,GreySeal
         ModelLayerRegistry.registerModelLayer(PUP_LAYER,GreySealModel::createPupLayer);
     }
 
-    /** The skin: the pup's white one, the bull's, or the cow's (the picked reversed cow: BF-COATS). Pure. */
     public static Identifier textureFor(boolean pup,boolean male) {return pup?PUP:male?ADULT:COW;}
+    public static Identifier textureFor(boolean pup,boolean male,boolean closed) {
+        return closed?(pup?PUP_SLEEP:male?ADULT_SLEEP:COW_SLEEP):textureFor(pup,male);
+    }
 
-    @Override public Identifier getTextureLocation(GreySealRenderState state) {return textureFor(state.isBaby,state.male);}
+    @Override public Identifier getTextureLocation(GreySealRenderState state) {
+        return textureFor(state.isBaby,state.male,state.eyesClosed());
+    }
     @Override public GreySealRenderState createRenderState() {return new GreySealRenderState();}
     @Override public void extractRenderState(GreySeal seal,GreySealRenderState state,float partialTicks) {
         super.extractRenderState(seal,state,partialTicks);
-        state.from(seal,state.walkAnimationSpeed>MOVING_AT);
-        state.bottle=seal.isInWater()?seal.bottle(partialTicks):0;
+        state.from(seal,partialTicks);
     }
 }

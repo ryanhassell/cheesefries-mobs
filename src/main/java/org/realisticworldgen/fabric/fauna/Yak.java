@@ -100,7 +100,7 @@ public final class Yak extends AbstractChestedHorse implements Shearable, Follow
     public boolean bull() {return entityData.get(BULL);}
     public boolean shorn() {return entityData.get(SHORN);}
     public Action action() {return Action.values()[entityData.get(ACTION)];}
-    public boolean golden() {return RareCoat.present(getUUID());}
+    public boolean golden() {return RareCoat.present(this);}
     @Override public float getAgeScale() {return isBaby()?.45F:bull()?1.07F:1;}
     @Override public EntityDimensions getDefaultDimensions(Pose pose) {return getType().getDimensions().scale(getAgeScale());}
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,

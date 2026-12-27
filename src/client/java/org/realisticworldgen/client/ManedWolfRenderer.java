@@ -36,7 +36,7 @@ public final class ManedWolfRenderer extends MobRenderer<ManedWolf,ManedWolfRend
     @Override public Identifier getTextureLocation(State state) {return state.black?BLACK:STANDARD;}
     @Override public void extractRenderState(ManedWolf e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.black=org.realisticworldgen.fabric.fauna.RareCoat.present(e.getUUID());
+        s.black=org.realisticworldgen.fabric.fauna.RareCoat.present(e);
         s.air=Mth.lerp(partial,e.airO,e.air);
         s.rise=Mth.lerp(partial,e.riseO,e.rise);
         s.land=Mth.lerp(partial,e.landO,e.land);

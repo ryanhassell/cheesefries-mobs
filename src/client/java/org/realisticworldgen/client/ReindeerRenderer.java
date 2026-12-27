@@ -6,15 +6,17 @@ import net.minecraft.client.renderer.entity.AgeableMobRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
+import org.realisticworldgen.client.mob.Gait;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.Reindeer;
+import org.realisticworldgen.fabric.sled.Sled;
 
-/** R300, GOLD PASS. Draws a reindeer with its model ({@link ReindeerModel}) and its typed skin.
- *
- *  Two baked layers: the calf has its OWN mesh and its own skin (it was the adult drawn at .55). The calf's mesh stands on
- *  the adult's leg lengths, so its scale is still applied in {@link #scale} -- see {@link #CALF}. */
+import java.util.WeakHashMap;
+
+/** Adult and calf each have their own studio rig and skin. */
 public final class ReindeerRenderer extends AgeableMobRenderer<Reindeer,ReindeerRenderState,ReindeerModel> {
+    private final WeakHashMap<Reindeer,Stride> strides=new WeakHashMap<>();
     public static final ModelLayerLocation LAYER=new ModelLayerLocation(
             Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"reindeer"),"main");
     public static final ModelLayerLocation CALF_LAYER=new ModelLayerLocation(
@@ -37,12 +39,75 @@ public final class ReindeerRenderer extends AgeableMobRenderer<Reindeer,Reindeer
         // A calf carries none whatever its parent did.
         state.antlered=entity.antlered()&&!entity.isBaby();
         state.individual=MobAnimations.individual(entity.getUUID());
+        strides.computeIfAbsent(entity,deer->new Stride()).advance(state,
+                !state.isBaby&&entity.getLeashHolder() instanceof Sled);
     }
 
-    /** How big a calf is drawn beside a grown one. The calf's mesh is built on the adult's leg lengths, and the scale is
-     *  applied HERE rather than at bake time, and that matters: at this point in the render the pose stack's origin is the animal's own feet, so scaling about
-     *  it leaves the calf standing on the ground. A mesh scaled at bake time is scaled about the model origin, which is
-     *  twenty-four units ABOVE the feet, and the calf floats two thirds of a block in the air. */
+    /** Accumulate only new travel at the current stride length. Dividing a lifetime distance by a
+     *  changing stride would rewind the feet each time the sled accelerated. */
+    static final class Stride {
+        private double x,z;
+        private float age=-1,phase,trot,pull,gallop;
+        private final float[] planted=new float[4],shift=new float[4];
+
+        void advance(ReindeerRenderState state,boolean hitched) {
+            float dt=state.ageInTicks-age;
+            double dx=state.x-x,dz=state.z-z;
+            float distance=(float)Math.hypot(dx,dz);
+            // The team still faces forward while backing up. Use the client's displacement
+            // along that heading since the sled's throttle is available only on the server.
+            float yaw=state.bodyRot*Mth.DEG_TO_RAD;
+            float forward=hitched?(float)(dz*Mth.cos(yaw)-dx*Mth.sin(yaw)):distance;
+            float pace=ReindeerModel.trot(state.walkAnimationSpeed);
+            boolean reset=age<0||dt<0||dt>10||distance>dt+.5F;
+            float speed=reset||dt==0?state.walkAnimationSpeed*.25F:forward/dt;
+            float effort=hitched?MobAnimations.ease(speed/.12F):0;
+            float scale=(state.isBaby?CALF:1)*(state.scale>0?state.scale:1);
+            float travel=reset?0:forward*16/scale;
+            if(reset) {
+                trot=pace;
+                pull=effort;
+                phase=state.individual;
+                gallop=0;
+            } else {
+                trot=MobAnimations.approach(trot,pace,dt/6);
+                pull=MobAnimations.approach(pull,effort,dt/5);
+                gallop=MobAnimations.approach(gallop,hitched?MobAnimations.ease((speed-.30F)/.10F):0,dt/8);
+            }
+            state.run=Math.max(state.run,gallop);
+            float stride=ReindeerModel.ground(trot,state.run);
+            phase+=travel/stride;
+            phase-=Mth.floor(phase);
+            // Changing rhythm shifts the nominal footfalls. Preserve a planted hoof's
+            // world position, then return it to the new rhythm during the next swing.
+            float reach=ReindeerModel.reach(trot,state.run),duty=reach/stride;
+            for(int i=0;i<4;i++) {
+                float p=ReindeerModel.footPhase(i,phase,trot,state.run);
+                if(reset||Math.abs(travel)>=stride-reach||state.walkAnimationSpeed<Gait.SETTLE) {
+                    planted[i]=Float.NaN;
+                    shift[i]=0;
+                }
+                if(p<duty) {
+                    float back=p*stride-.5F*reach;
+                    shift[i]=Float.isNaN(planted[i])?0:Math.clamp(planted[i]+travel-back,-2,2);
+                    planted[i]=back+shift[i];
+                    state.stanceShift[i]=shift[i];
+                } else {
+                    planted[i]=Float.NaN;
+                    float swing=MobAnimations.ease((p-duty)/(1-duty));
+                    state.stanceShift[i]=shift[i]*(travel<0?swing:1-swing);
+                }
+            }
+            age=state.ageInTicks;
+            x=state.x;
+            z=state.z;
+            state.stridePhase=phase;
+            state.trot=trot;
+            state.pull=pull;
+        }
+    }
+
+    /** Scale about the feet, after the renderer has established its ground origin. */
     public static final float CALF=.60F;
 
     @Override protected void scale(ReindeerRenderState state,PoseStack poseStack) {

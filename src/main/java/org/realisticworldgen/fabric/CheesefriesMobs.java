@@ -6,6 +6,7 @@ import net.fabricmc.api.ModInitializer;
 public final class CheesefriesMobs implements ModInitializer {
     static void registerContent() {
         org.realisticworldgen.fabric.fauna.FaunaMinecraftia.register();
+        org.realisticworldgen.fabric.fauna.ShinyCharm.register();
         WildlifeSounds.register();
         AnimalHabitats.install(new MobHabitats());
         SaltedFoods.registerAnimals(org.realisticworldgen.fabric.fauna.MoreFaunaContent::live);
@@ -33,6 +34,7 @@ public final class CheesefriesMobs implements ModInitializer {
         WoodlandLife.register();
         // R298, R300. The musk ox and the reindeer of the cold north, and the coarse wool the first of them drops.
         HerdContent.register();
+        org.realisticworldgen.fabric.sled.SledContent.register();
         BrownBearContent.register();
         PlatypusContent.register();
         org.realisticworldgen.fabric.mercury.MercuryContent.register();
@@ -154,6 +156,7 @@ public final class CheesefriesMobs implements ModInitializer {
         org.realisticworldgen.fabric.mob.Meat.register();
         CanaryService.register();
         VanillaBirdSites.install();
+        org.realisticworldgen.fabric.fauna.ShinyCharm.install();
         org.realisticworldgen.fabric.fauna.WildlifeJournal.install();
         org.realisticworldgen.fabric.fauna.VanillaWildlife.install();
         org.realisticworldgen.fabric.fauna.WildlifeCourtship.install();

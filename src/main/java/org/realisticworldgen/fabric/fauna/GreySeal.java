@@ -68,6 +68,7 @@ import java.util.UUID;
 public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.Busy,BreathGoal.Diver,RefugeGoal.Warned {
     /** Every state the server decides (galumph is read from the speed on the client). */
     public enum Work {IDLE,HAUL,SWIM,DIVE,BOTTLE,CATCH,FLEE,SLEEP,NURSE}
+    private static final Work[] WORKS=Work.values();
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(GreySeal.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(GreySeal.class,EntityDataSerializers.BOOLEAN);
 
@@ -91,6 +92,7 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     private float doingPhase;
     private boolean diving,breathing;
     private float bottle,bottleO;
+    private RenderClock renderClock;
 
     private int underSince,diveBudget,catchLeft,alarmLeft,lying;
     private Entity warnedOf;
@@ -160,8 +162,37 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
 
     public Work work() {
         int i=entityData.get(WORK);
-        return Work.values()[Math.clamp(i,0,Work.values().length-1)];
+        return WORKS[Math.clamp(i,0,WORKS.length-1)];
     }
+
+    /** Client ticks keep time even while a seal is off camera. Bottle is a lift over a swimming stroke. */
+    public static final class RenderClock {
+        public static final float MOVING_AT=.02F;
+        private Work current,previous;
+        private boolean stride,previousStride;
+        private int since,previousSince;
+
+        public void tick(int tick,Work work,boolean wet,float speed) {
+            Work base=work==Work.BOTTLE?(wet?Work.SWIM:Work.IDLE):work;
+            boolean walking=!wet&&speed>MOVING_AT&&(base==Work.IDLE||base==Work.FLEE);
+            if(base==current&&walking==stride) return;
+            previous=current;
+            previousStride=stride;
+            previousSince=since;
+            current=base;
+            stride=walking;
+            since=tick;
+        }
+
+        public Work current() {return current;}
+        public Work previous() {return previous;}
+        public boolean stride() {return stride;}
+        public boolean previousStride() {return previousStride;}
+        public int since() {return since;}
+        public int previousSince() {return previousSince;}
+    }
+
+    public RenderClock renderClock() {return renderClock;}
     /** Whether it is a bull (a pup is decided when it grows, by its sex at birth). */
     public boolean male() {return entityData.get(MALE);}
     /** A pup (born white, moulting in about three weeks). */
@@ -253,8 +284,11 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
     @Override public void aiStep() {
         super.aiStep();
         if(level().isClientSide()) {
+            var current=work();
+            if(renderClock==null) renderClock=new RenderClock();
+            renderClock.tick(tickCount,current,isInWater(),walkAnimation.speed());
             bottleO=bottle;
-            bottle=bottleStep(bottle,work(),isInWater());
+            bottle=bottleStep(bottle,current,isInWater());
             return;
         }
         if(alarmLeft>0&&--alarmLeft==0) warnedOf=null;

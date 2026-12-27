@@ -268,7 +268,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         state.berryFace=bear.hasBerryFace();
         state.berryPaws=bear.hasBerryPaws();
         state.honeyPaws=bear.hasHoneyPaws();
-        state.coatVariant=org.realisticworldgen.fabric.fauna.RareCoat.present(bear.getUUID())?3:bear.coatVariant();
+        state.coatVariant=org.realisticworldgen.fabric.fauna.RareCoat.present(bear)?3:bear.coatVariant();
         state.climbing=!state.onShoulder&&bear.isTreeClimbing();
         state.eatingComb=!state.onShoulder&&!state.climbing&&bear.isEatingComb();
         state.combProgress=state.eatingComb?Math.clamp(bear.combProgress(partialTicks),0,1):0;
@@ -276,7 +276,7 @@ public final class BrownBearRenderer extends AgeableMobRenderer<BrownBear,BrownB
         if(state.eatingComb&&BrownBearModel.combSize(state.combProgress)>0) {
             state.comb=new ItemStackRenderState();
             Minecraft.getInstance().getItemModelResolver().updateForLiving(state.comb,
-                    Items.HONEYCOMB.getDefaultInstance(),ItemDisplayContext.FIXED,bear);
+                    bear.seatedFood(),ItemDisplayContext.FIXED,bear);
         }
         if(state.onShoulder) {
             state.scale*=.5F;

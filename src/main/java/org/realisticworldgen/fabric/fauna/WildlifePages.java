@@ -11,7 +11,10 @@ import java.util.regex.Pattern;
 
 /** Private, server-to-owner only. Join/reload replaces the index. A new sighting amends one row. */
 public record WildlifePages(boolean replace,List<Row> rows) implements CustomPacketPayload {
-    static final int LIMIT=1024;
+    // A full journal now contains more than 1,024 ordinary and rare forms.
+    // Keys and dimension IDs are restricted to ASCII, so even a full packet
+    // with all first locations stays below the 1 MiB payload ceiling.
+    static final int LIMIT=2048;
     private static final Pattern FORM=Pattern.compile("[a-z0-9_]+\\.[a-z0-9_]+");
     static boolean valid(String key) {return key.length()<=96&&FORM.matcher(key).matches();}
 
@@ -28,7 +31,8 @@ public record WildlifePages(boolean replace,List<Row> rows) implements CustomPac
         rows=List.copyOf(rows);
     }
 
-    public static final Type<WildlifePages> TYPE=new Type<>(Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife_pages_v1"));
+    // ServerPlayNetworking.canSend must not route a 1,080-row snapshot to a v1 decoder.
+    public static final Type<WildlifePages> TYPE=new Type<>(Identifier.fromNamespaceAndPath("realistic_worldgen","wildlife_pages_v2"));
     static final StreamCodec<FriendlyByteBuf,WildlifePages> CODEC=StreamCodec.of((b,p)->{
         b.writeBoolean(p.replace);
         b.writeVarInt(p.rows.size());

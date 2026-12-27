@@ -148,6 +148,7 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
         boolean spiral=state.bats&&state.mode==BirdFlock.Mode.FEED;
         boolean rest=state.mode==BirdFlock.Mode.ROOST;
         boolean wheel=state.mode==BirdFlock.Mode.WHEEL;
+        var skin=MorphTextures.skin(state,state.bats?batSkin:OilbirdModel.SKIN);
         for(int i=0;i<state.count;i++) {
             float phase=(i*2.39996F)+(state.seed&127);
             float t=state.ageInTicks;
@@ -179,11 +180,11 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
                 if(rest) {pose.restAnimationState.startIfStopped(0);pose.flyAnimationState.stop();}
                 else {pose.restAnimationState.stop();pose.flyAnimationState.startIfStopped(0);}
                 stack.translate(0,-1.501,0);
-                draw.submitModel(bat,pose,stack,batSkin,state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
+                draw.submitModel(bat,pose,stack,skin,state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
             } else {
                 stack.scale(.48F,.48F,.48F);
                 stack.translate(0,-1.501,0);
-                draw.submitModel(bird,new OilbirdModel.Pose(t+phase,rest),stack,OilbirdModel.SKIN,
+                draw.submitModel(bird,new OilbirdModel.Pose(t+phase,rest),stack,skin,
                         state.lightCoords,OverlayTexture.NO_OVERLAY,state.outlineColor);
             }
             stack.popPose();
