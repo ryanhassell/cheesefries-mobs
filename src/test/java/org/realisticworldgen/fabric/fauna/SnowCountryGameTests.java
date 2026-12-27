@@ -199,6 +199,51 @@ public class SnowCountryGameTests {
         helper.succeed();
     }
 
+    @GameTest
+    public void iceWormRestsOnTheDustingAndSettlesWhenItMelts(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=helper.absolutePos(new BlockPos(2,2,2));
+        var floor=level.getBlockState(pos.below());
+        var original=level.getBlockState(pos);
+        try {
+            level.setBlock(pos.below(),Blocks.SNOW_BLOCK.defaultBlockState(),2);
+            for(Block snow:new Block[]{Blocks.SNOW,WorldgenContent.SURFACE_SNOW}) {
+                var layer=snow.defaultBlockState().setValue(SnowLayerBlock.LAYERS,1);
+                level.setBlock(pos,layer,2);
+                helper.assertTrue(layer.getCollisionShape(level,pos).isEmpty(),"one layer must allow the spawn box");
+                double top=pos.getY()+layer.getShape(level,pos).max(Direction.Axis.Y);
+                for(int route=0;route<3;route++) {
+                    var worm=new IceWorm(IceWormContent.ICE_WORM,level) {
+                        @Override protected long clockTime() {return 18000;}
+                        @Override protected double surfaceAirC(BlockPos at) {return -2;}
+                    };
+                    worm.snapTo(pos,0,0);
+                    if(route==0)VanillaWildlife.markNaturalLight(worm);
+                    if(route==1)SmallFaunaStock.prepare(worm,worm.getX(),worm.getY(),worm.getZ(),0);
+                    worm.tick();
+                    if(route==2) {
+                        helper.assertTrue(worm.getY()==pos.getY()&&worm.relocations()==0,"moved untracked worm");
+                        continue;
+                    }
+                    helper.assertTrue(worm.blockPosition().equals(pos)&&worm.getY()==top
+                            &&worm.getBoundingBox().minY==top&&worm.isPickable(),"buried worm on "+snow);
+                    for(int tick=1;tick<FlatSprite.CHECK_EVERY;tick++)worm.tick();
+                    helper.assertTrue(worm.relocations()==1&&!worm.leaving(),"steady dusting");
+                    level.setBlock(pos,Blocks.AIR.defaultBlockState(),2);
+                    for(int tick=0;tick<FlatSprite.CHECK_EVERY;tick++)worm.tick();
+                    helper.assertTrue(worm.getY()==pos.getY()&&worm.relocations()==2,"floating worm after melt");
+                    level.setBlock(pos,layer,2);
+                    for(int tick=0;tick<FlatSprite.CHECK_EVERY;tick++)worm.tick();
+                    helper.assertTrue(worm.getY()==top&&worm.relocations()==3,"buried after fresh snow");
+                }
+            }
+        } finally {
+            level.setBlock(pos.below(),floor,2);
+            level.setBlock(pos,original,2);
+        }
+        helper.succeed();
+    }
+
     @GameTest(skyAccess=true)
     public void coldResidentsNeedSafeFootingOverCracks(GameTestHelper helper) {
         var level=helper.getLevel();

@@ -293,3 +293,15 @@ minecraft_bee	real_a	minecraft:textures/entity/bee/bee_nectar.png	64	64	selected
 minecraft_bee	real_a	minecraft:textures/entity/bee/bee_angry_nectar.png	64	64	selected
 red_panda	field_a	realistic_worldgen:textures/entity/red_panda.png	64	64	selected
 minecraft_parrot	real_a	minecraft:textures/entity/parrot/parrot_red_blue.png	32	32	selected
+minecraft_trader_llama	real_a	minecraft:textures/entity/llama/llama_brown.png	128	64	all
+minecraft_trader_llama	real_a	minecraft:textures/entity/llama/llama_brown_baby.png	64	64	all
+tiger	field_a	realistic_worldgen:textures/entity/tiger.png	128	64	selected
+tiger	field_a	realistic_worldgen:textures/entity/tiger_asleep.png	128	64	selected
+tiger	field_a	realistic_worldgen:textures/entity/tiger_young.png	64	32	selected
+tiger	field_a	realistic_worldgen:textures/entity/tiger_young_asleep.png	64	32	selected
+seahorse	field_a	realistic_worldgen:textures/entity/seahorse/yellow.png	32	32	selected
+seahorse	field_a	realistic_worldgen:textures/entity/seahorse/yellow_bright.png	32	32	selected
+spotted_garden_eel	field_a	realistic_worldgen:textures/entity/spotted_garden_eel.png	64	16	selected
+minecraft_panda	real_a	minecraft:textures/entity/panda/panda.png	64	64	selected
+minecraft_camel	real_a	minecraft:textures/entity/camel/camel.png	128	128	selected
+minecraft_dolphin	real_a	minecraft:textures/entity/dolphin/dolphin.png	64	64	selected

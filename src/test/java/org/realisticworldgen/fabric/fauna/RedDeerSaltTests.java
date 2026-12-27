@@ -8,6 +8,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
@@ -75,5 +76,57 @@ class RedDeerSaltTests {
         cells.remove(pile.north().above(2));
         cells.put(pile.south(2).below(),Blocks.AIR.defaultBlockState());
         assertFalse(RedDeerSalt.room(ground,site));
+    }
+
+    @Test void aBlockedNearSideStillLeavesAReachableFlankOfTheSameSalt() {
+        var book=new Spots.Claims();
+        var deer=new UUID(1,2);
+        var other=new UUID(2,3);
+        for(var side:Direction.Plane.HORIZONTAL)for(int n=0;n<=3;n++) {
+            cells.clear();
+            var face=n==0?pile.below():pile;
+            cells.put(face,n==0?Blocks.CALCITE.defaultBlockState()
+                    :Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,n));
+            var flank=side.getCounterClockWise();
+            var from=Vec3.atBottomCenterOf(pile).relative(side,1.33).relative(flank,1.16);
+            var closest=ground.plan(face,from,book,deer,0);
+            assertEquals(pile.relative(side),closest.feet());
+            if(n%2==0)cells.put(pile.relative(side,2).below(),Blocks.AIR.defaultBlockState());
+            else cells.put(pile.relative(side,2).relative(side.getClockWise()).above(2),Blocks.OAK_LEAVES.defaultBlockState());
+            assertFalse(RedDeerSalt.room(ground,closest));
+
+            var site=RedDeerSalt.reserve(ground,from,book,deer,RandomSource.create(7),1);
+            assertNotNull(site);
+            assertEquals(face,site.salt());
+            assertEquals(pile.relative(flank),site.feet());
+            assertEquals(1.33,site.stand().distanceTo(from),.0001);
+            assertTrue(ground.valid(site)&&RedDeerSalt.room(ground,site));
+            assertFalse(book.held(closest.feet(),SaigaRoute.STAND,1));
+            assertTrue(book.held(site.feet(),SaigaRoute.STAND,1));
+            assertNull(ground.reserve(from,book,other,RandomSource.create(9),2));
+            site.release(book,deer);
+            assertEquals(0,book.size());
+        }
+    }
+
+    @Test void noFallbackThroughUnloadedObstructedOrReservedSpace() {
+        var book=new Spots.Claims();
+        var other=new UUID(1,2);
+        var deer=new UUID(2,3);
+        var from=Vec3.atBottomCenterOf(pile.south(2));
+        cells.put(pile,Blocks.SNOW.defaultBlockState());
+        cells.put(pile.south(2).below(),Blocks.AIR.defaultBlockState());
+        cells.put(pile.north(2).above(2),Blocks.STONE.defaultBlockState());
+        missing=pile.west(2);
+        assertTrue(book.claim(pile.east(),SaigaRoute.STAND,other,1,0));
+        assertNull(RedDeerSalt.reserve(ground,from,book,deer,RandomSource.create(7),1));
+        assertEquals(1,book.size());
+        assertEquals(1,book.holders(pile.east(),SaigaRoute.STAND,deer,1));
+        book.release(pile.east(),SaigaRoute.STAND,other);
+        var next=RedDeerSalt.reserve(ground,from,book,deer,RandomSource.create(7),2);
+        assertNotNull(next);
+        assertEquals(pile.east(),next.feet());
+        next.release(book,deer);
+        assertEquals(0,book.size());
     }
 }

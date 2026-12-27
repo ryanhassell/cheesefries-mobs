@@ -16,7 +16,9 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.equine.Llama;
 import net.minecraft.world.entity.animal.equine.Mule;
+import net.minecraft.world.entity.animal.equine.TraderLlama;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -388,6 +390,67 @@ public class FormLifecycleGameTests {
             }
         }
         helper.succeed();
+    }
+
+    @GameTest
+    public void brownTraderLlamasKeepTheirOwnMarkThroughGrowthAndGear(GameTestHelper h) {
+        var level = h.getLevel();
+        var trader = EntityTypes.TRADER_LLAMA.create(level, EntitySpawnReason.EVENT);
+        var mate = EntityTypes.TRADER_LLAMA.create(level, EntitySpawnReason.EVENT);
+        for (var adult : java.util.List.of(trader, mate)) {
+            adult.snapTo(center(h), 0, 0);
+            adult.finalizeSpawn(level, level.getCurrentDifficultyAt(adult.blockPosition()), EntitySpawnReason.EVENT, null);
+            h.assertFalse(adult.isBaby(), "merchant companion must arrive grown");
+            // Fix only the vanilla host after event finalization. Admission still owns the roll.
+            adult.setComponent(DataComponents.LLAMA_VARIANT, Llama.Variant.BROWN);
+        }
+        var species = "minecraft_trader_llama";
+        trader.setUUID(new UUID(0x4c4c414d41L, 1));
+        h.assertTrue(level.addFreshEntity(trader), "admit event adult");
+        try {
+            h.assertTrue(WildlifeJournal.form(species, trader).equals("real_a")
+                    && !WildlifeMorphs.eligible(trader), "ordinary marked trader");
+            for (int old = -1; old <= 4; old++) {
+                var resident = reload(h, withOldCoat(h, trader, old));
+                h.assertTrue(WildlifeJournal.form(species, resident).equals("brown")
+                        && WildlifeMorphs.skinPalette(resident) == null, "native resident " + old);
+            }
+            trader.setTamed(true);
+            mate.setTamed(true);
+            for (int low : new int[]{21, 15}) {
+                var child = trader.getBreedOffspring(level, mate);
+                h.assertTrue(child instanceof TraderLlama && child.isPersistenceRequired(), "persistent trader offspring");
+                child.setAge(-24000);
+                child.snapTo(center(h), 0, 0);
+                child.setUUID(new UUID(0x4c4c414d41L, low));
+                h.assertTrue(level.addFreshEntity(child), "admit child");
+                try {
+                    var expected = low == 21 ? "real_a" : "brown";
+                    h.assertTrue(child.isBaby() && WildlifeJournal.form(species, child).equals(expected)
+                            && (WildlifeMorphs.skinPalette(child) != null) == (low == 21), "independent child draw");
+                    var adult = (TraderLlama) reload(h, child);
+                    adult.setAge(0);
+                    h.assertTrue(WildlifeJournal.form(species, adult).equals(expected)
+                            && (WildlifeMorphs.skinPalette(adult) != null) == (low == 21), "no growth roll");
+                } finally {
+                    child.discard();
+                }
+            }
+            trader.setCustomName(net.minecraft.network.chat.Component.literal("Brown"));
+            trader.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.CARPET.red()));
+            var loaded = (TraderLlama) reload(h, trader);
+            h.assertTrue(loaded.isTamed() && loaded.getName().getString().equals("Brown")
+                    && loaded.getItemBySlot(EquipmentSlot.BODY).is(Items.CARPET.red())
+                    && loaded.getVariant() == Llama.Variant.BROWN
+                    && WildlifeJournal.form(species, loaded).equals("real_a")
+                    && WildlifeMorphs.skinPalette(loaded).design().equals(species + ".real_a"), "saved coat and gear");
+            loaded.setComponent(DataComponents.LLAMA_VARIANT, Llama.Variant.GRAY);
+            h.assertTrue(WildlifeJournal.form(species, loaded).equals("gray")
+                    && WildlifeMorphs.skinPalette(loaded) == null, "never mark a different native host");
+        } finally {
+            trader.discard();
+        }
+        h.succeed();
     }
 
     @GameTest
@@ -2072,6 +2135,38 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void macawsShareACornerWithoutSharingASeat(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,128,3));
+        var bend=at.west().north();
+        var bank=java.util.List.of(at,at.east(),at.east(2),at.west(),bend);
+        var before=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        for(var p:bank)before.put(p,level.getBlockState(p));
+        var ceiling=bend.west().above();
+        before.put(ceiling,level.getBlockState(ceiling));
+        before.put(bend.north(),level.getBlockState(bend.north()));
+        try {
+            level.setBlock(bend.north(),Blocks.STONE.defaultBlockState(),18);
+            for(var rock:java.util.List.of(Blocks.CLAY,org.realisticworldgen.fabric.LateriteContent.LATERITE)) {
+                for(var p:bank)level.setBlock(p,rock.defaultBlockState(),18);
+                // The north approach at the centre also faces the bend. Its west side is free.
+                var seats=MacawSites.faces(level,at,8,Direction.SOUTH);
+                helper.assertTrue(seats.size()==5&&seats.stream().map(MacawSites.Landing::air).distinct().count()==5,
+                        "Five distinct perches on "+rock);
+                helper.assertTrue(seats.contains(new MacawSites.Landing(bend.west(),Direction.EAST,rock!=Blocks.CLAY)),
+                        "Another face of the same mineral");
+                level.setBlock(ceiling,Blocks.STONE.defaultBlockState(),18);
+                helper.assertTrue(MacawSites.faces(level,at,8,Direction.SOUTH).size()==4,
+                        "A one-block gap cannot seat a fifth bird");
+                level.setBlock(ceiling,before.get(ceiling),18);
+            }
+        } finally {
+            before.forEach((p,state)->level.setBlock(p,state,18));
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void macawsLandOnTheClearSideOfAnOverhungClayCut(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(new BlockPos(3,128,3));
@@ -2103,9 +2198,58 @@ public class FormLifecycleGameTests {
         });
     }
 
-    private static int savedChameleonCoat(GameTestHelper h, Entity animal) {
+    @GameTest
+    public void jungleTigersKeepTheirOwnFieldResultAcrossGrowthAndLoad(GameTestHelper h) {
+        var level = h.getLevel();
+        for (int low : new int[]{7004, 4, 18000}) {
+            var tiger = TigerContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            tiger.snapTo(center(h), 0, 0);
+            tiger.setUUID(new UUID(0x714752, low));
+            tiger.setAge(-24000);
+            int expected = low == 18000 ? 3 : low == 7004 ? 9 : 8;
+            String form = expected == 3 ? "shiny" : expected == 9 ? "field_a" : "jungle";
+            for (int old = -1; old <= 3; old++) {
+                var resident = withOldCoat(h, tiger, old);
+                ShinyCharm.onSpawn(level, resident);
+                boolean rare = old == 3 || old == -1 && low == 18000;
+                h.assertTrue(savedFieldCoat(h, resident) == old && RareCoat.present(resident) == rare
+                        && WildlifeJournal.form("tiger", resident).equals(rare ? "shiny" : "jungle"),
+                        "legacy tiger " + old + " draw " + low);
+            }
+            h.assertTrue(level.addFreshEntity(tiger), "jungle cub admission");
+            try {
+                var adult = (Tiger) reload(h, tiger);
+                adult.setAge(0);
+                ShinyCharm.onSpawn(level, adult);
+                for (var stage : java.util.List.of(tiger, adult, reload(h, adult))) {
+                    h.assertTrue(savedFieldCoat(h, stage) == expected && WildlifeJournal.form("tiger", stage).equals(form)
+                            && RareCoat.present(stage) == (expected == 3)
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette(stage),
+                                    WildlifeMorphs.skinPalette("tiger", form)), "jungle tiger " + form);
+                }
+                adult.setUUID(new UUID(0x714752, expected == 9 ? 4 : 7004));
+                ShinyCharm.onSpawn(level, adult);
+                h.assertTrue(savedFieldCoat(h, adult) == expected && WildlifeJournal.form("tiger", adult).equals(form),
+                        "stored result precedes a new UUID");
+                var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                h.assertTrue(adult.save(out), "serialize tiger for host control");
+                var tag = out.buildResult();
+                tag.putBoolean("Taiga", true);
+                var cold = TigerContent.TYPE.create(level, EntitySpawnReason.LOAD);
+                cold.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+                h.assertTrue(cold.taiga() && !WildlifeMorphs.canRoll(cold) && !RareCoat.present(cold)
+                        && WildlifeJournal.form("tiger", cold).equals("taiga") && WildlifeMorphs.skinPalette(cold) == null,
+                        "taiga must not show jungle coats");
+            } finally {
+                tiger.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    private static int savedFieldCoat(GameTestHelper h, Entity animal) {
         var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, h.getLevel().registryAccess());
-        h.assertTrue(animal.save(out), "serialize chameleon");
+        h.assertTrue(animal.save(out), "serialize field animal");
         var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
         return out.buildResult().getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
     }
@@ -2125,24 +2269,131 @@ public class FormLifecycleGameTests {
             for (int old = -1; old <= 3; old++) {
                 var resident = withOldCoat(h, animal, old);
                 ShinyCharm.onSpawn(level, resident);
-                h.assertTrue(savedChameleonCoat(h, resident) == old && !RareCoat.present(resident)
+                h.assertTrue(savedFieldCoat(h, resident) == old && !RareCoat.present(resident)
                         && WildlifeMorphs.skinPalette(resident) == null
                         && "base".equals(WildlifeJournal.form(id, resident)), "preserve old value " + old);
             }
             h.assertTrue(level.addFreshEntity(animal), "fresh admission");
             try {
-                h.assertTrue(savedChameleonCoat(h, animal) == expected, "save hits and misses");
+                h.assertTrue(savedFieldCoat(h, animal) == expected, "save hits and misses");
                 var loaded = (DwarfChameleon) reload(h, animal);
                 ShinyCharm.onSpawn(level, loaded);
                 for (var state : DwarfChameleon.Skin.values()) {
                     loaded.setSkin(state);
-                    h.assertTrue(loaded.skin() == state && savedChameleonCoat(h, loaded) == expected
+                    h.assertTrue(loaded.skin() == state && savedFieldCoat(h, loaded) == expected
                             && !RareCoat.present(loaded) && form.equals(WildlifeJournal.form(id, loaded))
                             && java.util.Objects.equals(WildlifeMorphs.palette(id, form), WildlifeMorphs.palette(loaded)),
                             "independent of " + state);
                 }
             } finally {
                 animal.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void gardenEelFieldDrawSurvivesStorageWithoutCreatingABucketOrRareForm(GameTestHelper h) {
+        String id="spotted_garden_eel";
+        var level=h.getLevel();
+        var player=h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.WATER_BUCKET));
+        for (boolean hit:new boolean[]{false,true}) {
+            var pos=new BlockPos(hit?4:2,2,3);
+            h.setBlock(pos.below(2),Blocks.STONE);
+            h.setBlock(pos.below(),Blocks.SAND);
+            for(int y=0;y<4;y++) h.setBlock(pos.above(y),Blocks.WATER);
+            var at=h.absolutePos(pos);
+            var eel=GardenEelContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+            eel.setUUID(new UUID(0x45454c,hit?8000:1000));
+            eel.snapTo(Vec3.atBottomCenterOf(at));
+            h.assertTrue(GardenEelContent.onSand(level,at),"real sand and open water column");
+            for(int raw:new int[]{-1,0,1,2,3,4,5,6,7}) {
+                var old=withOldCoat(h,eel,raw);
+                ShinyCharm.onSpawn(level,old);
+                h.assertTrue(savedFieldCoat(h,old)==raw && "base".equals(WildlifeJournal.form(id,old))
+                        && WildlifeMorphs.skinPalette(old)==null && !RareCoat.present(old),"old eel "+raw);
+            }
+            SmallFaunaStock.prepare(eel,at.getX()+.5,at.getY(),at.getZ()+.5,0);
+            eel.finalizeSpawn(level,level.getCurrentDifficultyAt(at),EntitySpawnReason.NATURAL,null);
+            h.assertTrue(level.addFreshEntity(eel),"stock admission");
+            try {
+                h.assertTrue(ShinyCharm.roll(eel.getUUID(),false)==0 && !WildlifeMorphs.eligible(eel)
+                        && eel.stocked() && !eel.shouldBeSaved(),"transient even on a rare draw");
+                player.snapTo(eel.position().add(0,0,2));
+                var result=player.interactOn(eel,InteractionHand.MAIN_HAND,Vec3.ZERO);
+                h.assertTrue(!result.consumesAction() && player.getMainHandItem().is(Items.WATER_BUCKET)
+                        && eel.isAlive(),"garden eels are not bucketable");
+                eel.setPersistenceRequired();
+                h.assertTrue(eel.shouldBeSaved(),"kept resident");
+                var copy=reload(h,eel);
+                copy.setUUID(new UUID(0x45454c,hit?1000:8000));
+                for(var resident:java.util.List.of(eel,copy)) {
+                    ShinyCharm.onSpawn(level,resident);
+                    String form=hit?"field_a":"base";
+                    h.assertTrue(savedFieldCoat(h,resident)==(hit?9:8) && !RareCoat.present(resident)
+                            && WildlifeJournal.form(id,resident).equals(form)
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette(id,form),WildlifeMorphs.skinPalette(resident)),
+                            "one decision for world and guide "+form);
+                }
+            } finally {
+                eel.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void onlyFreshYellowSeahorsesDrawAndNoBucketCanReroll(GameTestHelper h) {
+        var level=h.getLevel();
+        var type=SeahorseContent.SEAHORSE;
+        var winner=new UUID(0x7123,9);
+        var miss=new UUID(0x7123,11);
+        // WildlifeCourtship.birth uses the bare BREEDING factory without a native color draw.
+        var young=type.create(level,EntitySpawnReason.BREEDING);
+        young.setUUID(winner);
+        ShinyCharm.onSpawn(level,young);
+        h.assertTrue("yellow".equals(WildlifeJournal.form("seahorse",young)), "constructor yellow stays native");
+        for (var color:SeahorseRules.Variant.values()) for (boolean hit:new boolean[]{false,true}) {
+            var fish=type.create(level,EntitySpawnReason.NATURAL);
+            fish.snapTo(center(h));
+            fish.finalizeSpawn(level,level.getCurrentDifficultyAt(fish.blockPosition()),EntitySpawnReason.NATURAL,null);
+            fish.setVariant(color);
+            fish.setMale(hit);
+            fish.setUUID(hit?winner:miss);
+            var nativeKey=color.name().toLowerCase(java.util.Locale.ROOT);
+            var form=hit&&color==SeahorseRules.Variant.YELLOW?"field_a":nativeKey;
+            var old=(Seahorse)withOldCoat(h,fish,-1);
+            ShinyCharm.onSpawn(level,old);
+            h.assertTrue(WildlifeJournal.form("seahorse",old).equals(nativeKey),"old resident "+nativeKey);
+            var legacy=old.getBucketItemStack();
+            old.saveToBucketTag(legacy);
+            var legacyTag=legacy.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+            h.assertTrue(!legacyTag.contains("realistic_worldgen:coat"),"untagged resident");
+            var restored=type.create(level,EntitySpawnReason.BUCKET);
+            restored.loadFromBucketTag(legacyTag);
+            restored.setFromBucket(true);
+            restored.setUUID(winner);
+            ShinyCharm.onSpawn(level,restored);
+            h.assertTrue(WildlifeJournal.form("seahorse",restored).equals(nativeKey),"old bucket "+nativeKey);
+            h.assertTrue(level.addFreshEntity(fish),"admitted fish");
+            try {
+                var current=(Seahorse)reload(h,fish);
+                for (int trip=0;trip<2;trip++) {
+                    var bucket=current.getBucketItemStack();
+                    current.saveToBucketTag(bucket);
+                    current=type.create(level,EntitySpawnReason.BUCKET);
+                    current.loadFromBucketTag(bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+                    current.setFromBucket(true);
+                    current.setUUID(hit?miss:winner);
+                    ShinyCharm.onSpawn(level,current);
+                    h.assertTrue(current.variant()==color && current.male()==hit && current.shouldBeSaved()
+                            && form.equals(WildlifeJournal.form("seahorse",current))
+                            && java.util.Objects.equals(WildlifeMorphs.palette("seahorse",form),WildlifeMorphs.palette(current)),
+                            "retained "+form+" after trip "+trip);
+                }
+            } finally {
+                fish.discard();
             }
         }
         h.succeed();

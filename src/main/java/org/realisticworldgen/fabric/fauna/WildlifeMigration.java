@@ -198,7 +198,7 @@ final class WildlifeMigration {
     // The previous journal recognized only one base for these species. New independent
     // marks cannot invalidate that credit or tell us which mark was seen.
     private static boolean singleFieldBase(String species, List<String> forms) {
-        return (species.equals("dwarf_chameleon") || species.equals("red_panda"))
+        return (species.equals("dwarf_chameleon") || species.equals("red_panda") || species.equals("spotted_garden_eel"))
                 && forms.stream().allMatch(form -> switch (form) {
             case "base", "field_a", "warm", "pale" -> true;
             default -> false;

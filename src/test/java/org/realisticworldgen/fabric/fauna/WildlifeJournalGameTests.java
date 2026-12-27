@@ -534,6 +534,155 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void snowHidesARareFoxUntilItsSightlineClears(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockServerPlayerInLevel();
+        var from=helper.absolutePos(new BlockPos(2,2,1));
+        var feet=Vec3.atBottomCenterOf(from);
+        player.snapTo(feet,0,0);
+        player.setYHeadRot(0);
+        player.yHeadRotO=0;
+        var registry=level.getServer().getAdvancements();
+        var data=player.getAdvancements();
+        var first=data.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
+        var rare=data.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2")));
+        var fox=EntityTypes.FOX.create(level,EntitySpawnReason.COMMAND);
+        fox.setComponent(DataComponents.FOX_VARIANT,Fox.Variant.RED);
+        fox.setUUID(new UUID(0x7755,953000));
+        fox.snapTo(feet.add(0,player.getEyeHeight()-.2,3));
+        var wall=from.south().above();
+        var old=level.getBlockState(wall);
+        var support=level.getBlockState(wall.below());
+        try {
+            helper.assertTrue(level.addFreshEntity(fox),"place red fox");
+            helper.assertTrue("shiny".equals(WildlifeJournal.form("minecraft_fox",fox)),"rare fox fixture");
+            level.setBlockAndUpdate(wall.below(),Blocks.SNOW_BLOCK.defaultBlockState());
+            var layers=net.minecraft.world.level.block.SnowLayerBlock.LAYERS;
+            for(var snow:List.of(Blocks.POWDER_SNOW.defaultBlockState(),
+                    WorldgenContent.POWDER_SNOW_LAYER.defaultBlockState().setValue(layers,6),
+                    Blocks.SNOW.defaultBlockState().setValue(layers,5))) {
+                level.setBlockAndUpdate(wall,snow);
+                helper.assertTrue(level.getBlockState(wall)==snow,"snow fixture "+snow);
+                WildlifeJournal.observe(level,player);
+                helper.assertFalse(first.isDone()||rare.getCriterion("minecraft_fox").isDone(),"hidden by "+snow);
+            }
+            var low=WorldgenContent.POWDER_SNOW_LAYER.defaultBlockState().setValue(layers,4);
+            level.setBlockAndUpdate(wall,low);
+            helper.assertTrue(level.getBlockState(wall)==low,"low bank");
+            WildlifeJournal.observe(level,player);
+            helper.assertTrue(first.isDone()&&rare.getCriterion("minecraft_fox").isDone(),"fox above snow");
+        } finally {
+            fox.discard();
+            level.setBlockAndUpdate(wall,old);
+            level.setBlockAndUpdate(wall.below(),support);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void adultMarkingsNeverDisplaceRareCalvesOrAppearAtMaturity(GameTestHelper h) {
+        var level = h.getLevel();
+        for (var type : List.of(EntityTypes.CAMEL, EntityTypes.DOLPHIN)) {
+            boolean camel = type == EntityTypes.CAMEL;
+            String species = camel ? "minecraft_camel" : "minecraft_dolphin";
+            // All three UUIDs draw ordinary slot A. The third also wins the existing rare roll.
+            for (int trial = 0; trial < 3; trial++) {
+                int low = switch (trial) {
+                    case 0 -> camel ? 17 : 34;
+                    case 1 -> camel ? 24 : 40;
+                    default -> camel ? 3000 : 9000;
+                };
+                var animal = type.create(level, EntitySpawnReason.NATURAL);
+                animal.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))));
+                animal.setAge(trial == 0 ? 0 : -24000);
+                var id = new UUID(0x43414dL, low);
+                animal.setUUID(id);
+                String expected = trial == 0 ? "real_a" : trial == 1 ? "base" : "shiny";
+                try {
+                    h.assertTrue(ShinyCharm.fieldOrdinary(species, id) == 1, "ordinary control");
+                    byte generated = ShinyCharm.generatedChoice(animal);
+                    h.assertTrue(expected.equals(WildlifeMorphs.rolledForm(species, generated)),
+                            "generated choice " + species + " " + expected);
+                    h.assertTrue(level.addFreshEntity(animal), "fresh admission " + species);
+                    h.assertTrue(expected.equals(WildlifeJournal.form(species, animal)), "fresh " + expected);
+                    var saved = (net.minecraft.world.entity.AgeableMob) FormLifecycleGameTests.reload(h, animal);
+                    h.assertTrue(saved.isBaby() == (trial != 0) && expected.equals(WildlifeJournal.form(species, saved)),
+                            "saved " + expected);
+                    saved.setAge(0);
+                    h.assertTrue(expected.equals(WildlifeJournal.form(species, saved)), "growth " + expected);
+                    ShinyCharm.onSpawn(level, saved);
+                    h.assertTrue(expected.equals(WildlifeJournal.form(species, saved)), "explicit result " + expected);
+                } finally {
+                    animal.discard();
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void sweptPandaDiscoveryNeedsASightedNormalAdult(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var registry = level.getServer().getAdvancements();
+        var progress = player.getAdvancements().getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var swept = progress.getCriterion("minecraft_panda.real_a");
+        var normal = progress.getCriterion("minecraft_panda.normal");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        var panda = EntityTypes.PANDA.create(level, EntitySpawnReason.NATURAL);
+        var cub = EntityTypes.PANDA.create(level, EntitySpawnReason.BREEDING);
+        var target = origin.add(0, player.getEyeHeight() - .2, 3);
+        try {
+            panda.snapTo(target);
+            panda.finalizeSpawn(level, level.getCurrentDifficultyAt(panda.blockPosition()), EntitySpawnReason.NATURAL, null);
+            panda.setAge(0);
+            panda.setMainGene(Panda.Gene.NORMAL);
+            panda.setHiddenGene(Panda.Gene.BROWN);
+            panda.setUUID(new UUID(0x50414e4441L, 9));
+            h.assertTrue(level.addFreshEntity(panda), "admit adult");
+            h.assertTrue("real_a".equals(WildlifeJournal.form("minecraft_panda", panda)), "marked adult");
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(swept.isDone() || normal.isDone(), "no credit through a wall");
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(swept.isDone() && !normal.isDone(), "only the visible field mark");
+            var saved = (Panda) FormLifecycleGameTests.reload(h, panda);
+            h.assertTrue(saved.getHiddenGene() == Panda.Gene.BROWN
+                    && "real_a".equals(WildlifeJournal.form("minecraft_panda", saved)), "same genes and mark");
+            saved.setMainGene(Panda.Gene.WORRIED);
+            h.assertTrue("worried".equals(WildlifeJournal.form("minecraft_panda", saved))
+                    && WildlifeMorphs.skinPalette(saved) == null, "worried expression keeps the eyelids");
+            saved.setMainGene(Panda.Gene.BROWN);
+            h.assertTrue("brown".equals(WildlifeJournal.form("minecraft_panda", saved))
+                    && WildlifeMorphs.skinPalette(saved) == null, "expressed brown stays native");
+            panda.discard();
+            cub.snapTo(target);
+            cub.setAge(-24000);
+            cub.setMainGene(Panda.Gene.NORMAL);
+            cub.setHiddenGene(Panda.Gene.NORMAL);
+            cub.setUUID(new UUID(0x50414e4441L, 16));
+            h.assertTrue(ShinyCharm.fieldOrdinary("minecraft_panda", cub.getUUID()) == 1, "winning cub control");
+            h.assertTrue(level.addFreshEntity(cub), "admit cub");
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(normal.isDone() && WildlifeMorphs.skinPalette(cub) == null, "native cub sighting");
+            cub.setAge(0);
+            h.assertTrue("normal".equals(WildlifeJournal.form("minecraft_panda", cub)), "no roll on growth");
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+            if (!panda.isRemoved()) panda.discard();
+            cub.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void lookingThroughAWallDoesNotCount(GameTestHelper helper) {
         var level=helper.getLevel();
         var registry=level.getServer().getAdvancements();

@@ -46,6 +46,7 @@ final class FaunaStudies {
     }
 
     static Body body(String species, String form) {
+        if (species.equals("tiger") && form.equals("field_a")) form = "jungle";
         return BODIES.getOrDefault(species+"."+form, BODIES.get(species));
     }
 
@@ -420,7 +421,7 @@ final class FaunaStudies {
                     s -> s.grounded = true);
             case "three_toed_sloth" -> pose(new SlothRenderer.Model(SlothRenderer.Model.layer().bakeRoot()), new SlothRenderer.State());
             case "tiger" -> pose(new TigerRenderer.Model(TigerRenderer.a().bakeRoot(), false), new TigerRenderer.State(),
-                    s -> { s.grounded = true; s.taiga = !form.equals("jungle"); });
+                    s -> { s.grounded = true; s.taiga = !form.equals("jungle") && !form.equals("field_a"); });
             case "upside_down_jellyfish" -> pose(new UpsideDownJellyfishModel(UpsideDownJellyfishModel.createBodyLayer().bakeRoot()), new UpsideDownJellyfishRenderState(),
                     s -> s.isInWater = true);
             case "veilwing" -> outer(OuterFaunaContent.Species.VEILWING);

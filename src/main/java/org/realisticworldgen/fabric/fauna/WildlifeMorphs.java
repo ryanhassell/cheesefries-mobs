@@ -60,7 +60,7 @@ public final class WildlifeMorphs {
             if (animal instanceof net.minecraft.world.entity.AgeableMob young && young.isBaby()
                     && (species.equals("grey_seal") || species.equals("southern_cassowary")
                     || species.equals("minecraft_turtle") || species.equals("minecraft_nautilus")
-                    || species.equals("minecraft_parrot"))) return false;
+                    || species.equals("minecraft_parrot") || species.equals("minecraft_panda"))) return false;
             // A bee can reach adulthood inside a hive. No hidden adult decision at birth.
             if (animal instanceof net.minecraft.world.entity.animal.bee.Bee bee && bee.isBaby()) return false;
             if (hosts.isEmpty() || hosts.contains("*")) return !hosts.isEmpty();
@@ -77,16 +77,24 @@ public final class WildlifeMorphs {
                 if (row.length != 6 || PROFILES.containsKey(row[0])) throw new IllegalStateException(line);
                 var ordinary = List.of(row[1].split(","));
                 boolean vanilla = row[0].startsWith(VANILLA);
-                boolean freshField = (row[0].equals("dwarf_chameleon") || row[0].equals("red_panda"))
+                boolean freshField = (row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
+                        || row[0].equals("spotted_garden_eel"))
                         && ordinary.equals(List.of("base", "field_a"));
-                if (ordinary.contains("field_a") && (!freshField || !row[2].equals("-") || !row[3].equals("ink")
-                        || !row[4].equals("-") || !row[5].equals("-"))) {
+                // A tiger keeps two native hosts and its existing rare roll. Its new slot
+                // must not classify those hosts as generated coats.
+                boolean tigerField = row[0].equals("tiger") && ordinary.equals(List.of("taiga", "jungle", "field_a"));
+                boolean yellowField = row[0].equals("seahorse")
+                        && ordinary.equals(List.of("yellow", "brown", "orange", "field_a"));
+                boolean independent = freshField || tigerField || yellowField;
+                if (ordinary.contains("field_a") && (!independent
+                        || !row[2].equals(tigerField ? "shiny" : "-") || !row[3].equals("ink")
+                        || !row[4].equals("-") || !row[5].equals(tigerField ? "standard" : "-"))) {
                     throw new IllegalStateException("Invalid fresh field slot: " + row[0]);
                 }
                 boolean generated = freshField || !vanilla && ordinary.getFirst().equals("base")
                         && ordinary.stream().allMatch(k -> k.equals("base") || k.equals("warm") || k.equals("pale"));
                 boolean eligible = row[2].equals("shiny");
-                String first = vanilla ? "real_a" : freshField ? "field_a" : "warm";
+                String first = vanilla ? "real_a" : independent ? "field_a" : "warm";
                 String second = vanilla ? "real_b" : "pale";
                 if (vanilla && (row[5].equals("legacy")
                         || ordinary.contains(first) != !row[3].equals("-")
@@ -123,6 +131,10 @@ public final class WildlifeMorphs {
                     default -> false;
                 };
                 String host = FieldMarks.register(row[0], all, generated);
+                if (row[0].equals("spotted_garden_eel") && freshField && !"base".equals(host))
+                    throw new IllegalStateException("Pinched flank requires the original garden eel");
+                if (yellowField && !"yellow".equals(host))
+                    throw new IllegalStateException("Unbanded requires a yellow seahorse");
                 PROFILES.put(row[0], new Profile(row[0], eligible, generated, vanilla,
                         host == null ? Set.of() : Set.of(host.split(",")),
                         pattern, legacy, legacySlots, Map.copyOf(drawings)));

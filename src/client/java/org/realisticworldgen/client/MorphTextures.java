@@ -1,5 +1,6 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.platform.NativeImage;
 import net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState;
 import net.fabricmc.fabric.api.client.rendering.v1.RenderStateDataKey;
 import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
@@ -99,6 +100,22 @@ public final class MorphTextures {
         return result;
     }
 
+    // These small marks depend on the exact adult UV and native details. Check decoded
+    // ARGB on resource load only. A pack swap or a missing mask keeps the pack's body.
+    private record AdultSheet(String path, int size, int body, int mask) {
+        boolean matches(NativeImage image, NativeImage overlay) {
+            return image.getWidth() == size && image.getHeight() == size
+                    && overlay.getWidth() == size && overlay.getHeight() == size
+                    && java.util.Arrays.hashCode(image.getPixels()) == body
+                    && java.util.Arrays.hashCode(overlay.getPixels()) == mask;
+        }
+    }
+
+    private static final Map<String, AdultSheet> ADULT_SHEETS = Map.of(
+            "minecraft_camel.real_a", new AdultSheet("textures/entity/camel/camel.png", 128, 0xf734517d, 0x5fe1f7b9),
+            "minecraft_dolphin.real_a", new AdultSheet("textures/entity/dolphin/dolphin.png", 64, 0x4ca2c86b, 0x52303d64),
+            "minecraft_panda.real_a", new AdultSheet("textures/entity/panda/panda.png", 64, 0x31de0c31, 0x8b45ea3e));
+
     /** The same design can have independent adult, baby, sleep, wet and other body sheets. */
     public static Identifier paintedId(Identifier source, Palette palette) {
         if (source == null || palette == null || palette.design().isEmpty()
@@ -111,6 +128,8 @@ public final class MorphTextures {
         if (!source.getNamespace().equals(vanilla ? "minecraft" : RealisticWorldgen.ID)
                 || !palette.equals(WildlifeMorphs.skinPalette(species, form))) return null;
         String path = source.getPath();
+        var adult = ADULT_SHEETS.get(key);
+        if (adult != null && !path.equals(adult.path())) return null;
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "textures/coat/" + palette.design()
                 + "/" + path.substring(path.lastIndexOf('/') + 1));
     }
@@ -146,6 +165,8 @@ public final class MorphTextures {
                 if (layer == null) return contents;
                 var image = contents.image();
                 var overlay = layer.image();
+                var adult = ADULT_SHEETS.get(palette.design());
+                if (adult != null && !adult.matches(image, overlay)) return contents;
                 // A replacement with different UV proportions cannot safely wear this drawing.
                 if ((long) image.getWidth() * overlay.getHeight() !=
                         (long) image.getHeight() * overlay.getWidth()) return contents;

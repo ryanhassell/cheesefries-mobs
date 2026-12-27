@@ -192,6 +192,52 @@ class MorphTextureTests {
         }
     }
 
+    @Test void adultPointsAndBrowRejectCalfSheetsButRareCalvesStillRender() throws IOException {
+        for (String name : List.of("camel", "dolphin")) {
+            var design = WildlifeMorphs.skinPalette("minecraft_" + name, "real_a");
+            var rare = WildlifeMorphs.skinPalette("minecraft_" + name, "shiny");
+            var prefix = "minecraft:textures/entity/" + name + "/" + name;
+            var adult = Identifier.parse(prefix + ".png");
+            var calf = Identifier.parse(prefix + "_baby.png");
+            var layer = MorphTextures.paintedId(adult, design);
+            assertNull(MorphTextures.paintedId(calf, design));
+            assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/other/" + name + ".png"), design));
+            var provider = new MorphTextures.CoatProvider(adult, design);
+            overlay(provider, ResourceProvider.fromMap(Map.of(adult, resource(adult), layer, resource(layer))), adult, layer);
+            unchanged(provider, ResourceProvider.fromMap(Map.of(adult, resource(adult))), adult);
+            unchanged(provider, ResourceProvider.fromMap(Map.of(adult, resource(calf), layer, resource(layer))), adult);
+            var wrong = MorphTextures.paintedId(adult, rare);
+            unchanged(provider, ResourceProvider.fromMap(Map.of(adult, resource(adult), layer, resource(wrong))), adult);
+            for (var source : List.of(adult, calf)) {
+                var original = MorphTextures.paintedId(source, rare);
+                assertNotEquals(layer, original);
+                overlay(new MorphTextures.CoatProvider(source, rare), ResourceProvider.fromMap(
+                        Map.of(source, resource(source), original, resource(original))), source, original);
+            }
+        }
+    }
+
+    @Test void pandaCheeksRequireTheOriginalAdultFaceEvenAfterAPackSwap() throws IOException {
+        var design = WildlifeMorphs.skinPalette("minecraft_panda", "real_a");
+        var face = Identifier.parse("minecraft:textures/entity/panda/panda.png");
+        var layer = MorphTextures.paintedId(face, design);
+        var provider = new MorphTextures.CoatProvider(face, design);
+        var stock = ResourceProvider.fromMap(Map.of(face, resource(face), layer, resource(layer)));
+        var marked = overlay(provider, stock, face, layer);
+        for (String file : List.of("panda_baby", "panda_brown", "panda_aggressive", "panda_worried",
+                "panda_playful", "panda_weak", "panda_lazy", "aggressive_panda_baby", "brown_panda_baby",
+                "lazy_panda_baby", "playful_panda_baby", "weak_panda_baby", "worried_panda_baby")) {
+            var other = Identifier.parse("minecraft:textures/entity/panda/" + file + ".png");
+            assertNull(MorphTextures.paintedId(other, design));
+            unchanged(provider, ResourceProvider.fromMap(Map.of(face, resource(other), layer, resource(layer))), face);
+            unchanged(provider, ResourceProvider.fromMap(Map.of(face, resource(face), layer, resource(other))), face);
+        }
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/other/panda.png"), design));
+        unchanged(provider, ResourceProvider.fromMap(Map.of(face, resource(face))), face);
+        unchanged(provider, ResourceProvider.fromMap(Map.of(face, resource(face), layer, resource(face))), face);
+        assertEquals(marked, overlay(provider, stock, face, layer));
+    }
+
     @Test void golemStagesAndBothSkeletonHorseAgesKeepTheirOwnTextures() throws IOException {
         var copper = new ArrayList<Identifier>();
         for (var stage : WeatheringCopper.WeatherState.values()) {

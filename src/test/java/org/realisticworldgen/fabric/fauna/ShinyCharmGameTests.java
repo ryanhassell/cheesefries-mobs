@@ -219,6 +219,19 @@ public class ShinyCharmGameTests {
                 h.assertTrue(RareCoat.present(restored) == expected, "saved pair result " + mask + " roll " + roll);
                 mob.discard();
             }
+            // These tigers all win the ordinary draw. Only the existing rare decision may supersede it.
+            for (int low : new int[]{18000, 11001, 17002, 20003, 7004}) {
+                var tiger = TigerContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+                tiger.snapTo(pos, 0, 0);
+                tiger.setUUID(new UUID(0x714752, low));
+                ShinyCharm.onSpawn(level, tiger);
+                int roll = low % 1000;
+                boolean rare = roll == 0 || mask != 0 && roll < 4;
+                var restored = FormLifecycleGameTests.reload(h, tiger);
+                h.assertTrue(RareCoat.present(restored) == rare
+                        && WildlifeJournal.form("tiger", restored).equals(rare ? "shiny" : "field_a"),
+                        "tiger carrier mask " + mask + " roll " + roll);
+            }
         }
         // Test the more distant carrier against the entire active roster.
         a.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);

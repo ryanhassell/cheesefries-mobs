@@ -15,6 +15,29 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShinyCharmTests {
+    @Test void splitStripesHaveTheirOwnNonLegacySlotAndAnIndependentDraw() {
+        String id = "tiger";
+        assertEquals(List.of("taiga", "jungle", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertEquals("jungle", FieldMarks.get(id, "field_a").host());
+        assertEquals("Split flank stripes", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("tiger.field_a", WildlifeMorphs.skinPalette(id, "field_a").design());
+        assertEquals("tiger", WildlifeMorphs.skinPalette(id, "shiny").design());
+        assertFalse(WildlifeMorphs.legacyRoll(id));
+        for (int raw = -1; raw <= 10; raw++) {
+            assertEquals(raw == 9 ? "field_a" : raw == 3 ? "shiny" : "base",
+                    WildlifeMorphs.rolledForm(id, (byte) raw), "slot " + raw);
+        }
+        int[] hits = {18000, 11001, 17002, 20003, 7004, 2005};
+        for (int i = 0; i < hits.length; i++) {
+            var yes = new UUID(0x714752, hits[i]);
+            var no = new UUID(0x714752, i);
+            assertEquals(i, ShinyCharm.roll(yes, false));
+            assertEquals(i, ShinyCharm.roll(no, false));
+            assertEquals(9, ShinyCharm.freshFieldChoice(yes));
+            assertEquals(8, ShinyCharm.freshFieldChoice(no));
+        }
+    }
+
     @Test void fourOutcomesOfOneThousandWithNoBiasFromTheSexBit() {
         for (boolean legacy : new boolean[]{false, true}) {
             var parity = new HashSet<Integer>();
@@ -323,5 +346,39 @@ class ShinyCharmTests {
         }
         assertEquals(Set.of((byte) 0, (byte) 1, (byte) 2, (byte) 3), historical);
         assertTrue(hits > 0 && hits < 4096);
+    }
+
+    @Test void pinchedFlankUsesOnlyTheFreshOrdinarySlotEvenOnRareDraws() {
+        String id = "spotted_garden_eel";
+        assertEquals(List.of("base","field_a"), WildlifeMorphs.forms().get(id));
+        assertEquals("base", FieldMarks.get(id,"field_a").host());
+        assertEquals("Pinched flank", WildlifeMorphs.label(id,"field_a"));
+        assertNull(RarePattern.get(id));
+        assertNull(WildlifeMorphs.skinPalette(id,"base"));
+        assertNull(WildlifeMorphs.skinPalette(id,"shiny"));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id,(byte)raw));
+        for (int low : new int[]{0, 18000}) {
+            var uuid = new UUID(0x714752, low);
+            assertEquals(0, ShinyCharm.roll(uuid,false));
+            assertEquals("base", WildlifeMorphs.rolledForm(id,ShinyCharm.natural(uuid,false)));
+            assertEquals(low == 0 ? 8 : 9, ShinyCharm.freshFieldChoice(uuid));
+        }
+    }
+
+    @Test void seahorseHasOneYellowOnlyFieldSlotIndependentOfHistoricRolls() {
+        String id = "seahorse";
+        assertEquals(List.of("yellow","brown","orange","field_a"), WildlifeMorphs.forms().get(id));
+        assertEquals("yellow", FieldMarks.get(id,"field_a").host());
+        assertEquals("Unbanded", WildlifeMorphs.label(id,"field_a"));
+        assertNull(RarePattern.get(id));
+        for (int i=Byte.MIN_VALUE; i<=Byte.MAX_VALUE; i++)
+            assertEquals(i==9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id,(byte)i));
+        for (int i=0; i<4096; i++) {
+            var uuid = new UUID(0x7123,i);
+            assertEquals("base", WildlifeMorphs.rolledForm(id,ShinyCharm.natural(uuid,false)));
+            assertEquals(ShinyCharm.fieldOrdinary("minecraft_cow",uuid)==1 ? 9 : 8,
+                    ShinyCharm.freshFieldChoice(uuid));
+        }
     }
 }

@@ -1,9 +1,11 @@
 package org.realisticworldgen.fabric.fauna;
 
+import java.util.UUID;
 import java.util.function.Supplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -32,7 +34,9 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
 
     // Put the forehooves behind the edge of the pile and leave room for the rack to sweep forward.
     static SaigaRoute.Site stance(SaigaRoute.Site pick) {
-        var f=pick.feet();
+        return stance(pick,pick.feet());
+    }
+    private static SaigaRoute.Site stance(SaigaRoute.Site pick,BlockPos f) {
         var point=Vec3.atBottomCenterOf(f).add(.16*(f.getX()-pick.salt().getX()),0,.16*(f.getZ()-pick.salt().getZ()));
         return new SaigaRoute.Site(pick.salt(),f,point,pick.layers());
     }
@@ -53,6 +57,28 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
         return true;
     }
 
+    // Keep the loosely chosen salt face. Its closest standing cell may lack rack or hind-foot
+    // clearance. Only then check the other three sides, without another search or random roll.
+    static SaigaRoute.Site reserve(SaigaRoute.Sites terrain,Vec3 from,Spots.Claims claims,UUID who,RandomSource random,long now) {
+        var pick=terrain.reserve(from,claims,who,random,now);
+        if(pick==null)return null;
+        if(room(terrain,pick))return stance(pick);
+
+        claims.release(pick.feet(),SaigaRoute.STAND,who);
+        var centre=pick.salt().atY(pick.feet().getY());
+        SaigaRoute.Site best=null;
+        for(var side:Direction.Plane.HORIZONTAL) {
+            var feet=centre.relative(side);
+            if(feet.equals(pick.feet())||!claims.free(feet,SaigaRoute.STAND,who,1,now))continue;
+            var candidate=stance(pick,feet);
+            if(best!=null&&candidate.stand().distanceToSqr(from)>=best.stand().distanceToSqr(from))continue;
+            if(terrain.valid(candidate)&&room(terrain,candidate))best=candidate;
+        }
+        if(best!=null&&claims.claim(best.feet(),SaigaRoute.STAND,who,1,now))return best;
+        claims.release(pick.salt(),LooseSpots.LICK,who);
+        return null;
+    }
+
     private boolean visit() {
         var level=deer.level();
         long now=level.getGameTime();
@@ -62,13 +88,9 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
         var terrain=ground.get();
         if(terrain.halite()==null&&terrain.pile()==null)return false;
         var claims=Spots.Claims.of(level);
-        var pick=terrain.reserve(deer.position(),claims,deer.getUUID(),deer.getRandom(),now);
+        var pick=reserve(terrain,deer.position(),claims,deer.getUUID(),deer.getRandom(),now);
         if(pick==null)return false;
-        if(!room(terrain,pick)) {
-            pick.release(claims,deer.getUUID());
-            return false;
-        }
-        site=stance(pick);
+        site=pick;
         book=claims;
         sites=terrain;
         return true;

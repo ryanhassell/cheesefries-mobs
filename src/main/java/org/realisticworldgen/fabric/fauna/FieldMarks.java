@@ -36,7 +36,7 @@ public record FieldMarks(String host, String label, String note, String referenc
         boolean vanilla = species.startsWith("minecraft_");
         String host = null;
         for (String key : forms) {
-            boolean extra = key.equals("shiny") || (vanilla ? key.equals("real_a") || key.equals("real_b")
+            boolean extra = key.equals("shiny") || key.equals("field_a") || (vanilla ? key.equals("real_a") || key.equals("real_b")
                     : generated && !key.equals("base"));
             var marks = get(species, key);
             if (extra != (marks != null)) {

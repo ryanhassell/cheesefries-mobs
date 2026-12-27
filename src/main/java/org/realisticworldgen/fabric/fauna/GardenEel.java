@@ -22,6 +22,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 
 /** A sand dweller. One alarm travels across a patch, delayed by distance from the nearest burrow. */
@@ -30,6 +31,7 @@ public final class GardenEel extends WaterAnimal implements SmallFauna {
     private static final int OPEN=40;
     private static final EntityDimensions HIDDEN=EntityDimensions.scalable(.25F,.06F).withEyeHeight(.03F);
     private boolean stocked;
+    private boolean freshCoat=true;
     private long start=Long.MAX_VALUE,clear;
     private final GardenEelWake wake=new GardenEelWake();
     private float previous=1;
@@ -37,6 +39,18 @@ public final class GardenEel extends WaterAnimal implements SmallFauna {
     public GardenEel(EntityType<? extends GardenEel> type,Level level) {
         super(type,level);
     }
+    boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    // A resident saved before field markings has no decision byte. Never roll it on readmission.
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,4).add(Attributes.MOVEMENT_SPEED,0)
                 .add(Attributes.KNOCKBACK_RESISTANCE,1);

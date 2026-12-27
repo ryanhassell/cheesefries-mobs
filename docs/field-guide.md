@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 572 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 579 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
 
 Click an animal on the left and a form on the right. Drag sideways to turn the model. Click the preview or press **Space** to enlarge it. In close-up, use the left and right arrows to rotate. Press **Tab** or **Shift+Tab** to compare known coats without moving the model. **Esc** returns to the list. Flat creatures stay face-on.
 
@@ -19,7 +19,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 516 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 523 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -46,7 +46,7 @@ The Nether and End each have five exclusive spirits and constructs. Each can spa
 
 Look for open ground such as netherrack or nylium in the Nether and bare End stone in the End. Flyers need at least two blocks of headroom. The Basalt Sentinel needs three.
 
-All ten have a rare color form. Look for a violet tint in the Nether or a rose tint in the End. Ordinary forms can give off sparks and motes too.
+Each has a rare appearance from its own lore. Look for green crystals on a Sea glass Geode Mimic or gold thread on a Marigold silk Star Weaver. Ordinary forms can give off sparks and motes too. The eleventh rare fantasy appearance belongs to the Frostling in the Overworld.
 
 | Nether | What to watch for |
 | --- | --- |
@@ -84,13 +84,23 @@ In the Nether, leave open space beneath a bone block. Put away any soul soil and
 
 ## Coats
 
-The guide includes all 131 original Minecraft appearances in the collection. Twenty-two Minecraft species also have a total of 35 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing animals keep their saved appearance. A rabbit named Toast and a sheep named jeb_ hide their usual coats. Rename them to see the original colors before recording the sighting.
+The guide includes all 131 original Minecraft appearances in the collection. Twenty-four Minecraft species also have a total of 39 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing animals keep their saved appearance. A rabbit named Toast and a sheep named jeb_ hide their usual coats. Rename them to see the original colors before recording the sighting.
 
 For [Bay dun](https://vgl.ucdavis.edu/test/dun-horse), check the back and legs for stripes. A new brown horse can roll the pattern once as an adult or foal. The decision stays with it. The Shiny Charm affects only rare forms.
 
 Look for a [masked common frog](https://www.froglife.org/info-advice/amphibians-and-reptiles/common-frog-2/) among new temperate frogs, a [radiating shell](https://www.nps.gov/pais/learn/nature/green.htm) on a new adult sea turtle and a [spotted blanket](https://cci-assets-production.s3.us-east-2.amazonaws.com/auctions/3965/ozpGnTmfdrBn34bWFz9ww9yin5uQtXMFQRaXlmPl.pdf#page=32) on a new mule or mule foal. Each pattern has a separate one in sixteen chance on a compatible new animal. Hatchlings keep their usual shell as they grow. The Shiny Charm only affects rare forms.
 
-Five new ordinary patterns appear in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). A compatible new animal has a one in sixteen chance of its new pattern. The Shiny Charm affects only rare looks.
+Look for seven new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). Each has a one in sixteen chance on a compatible new animal after the rare roll. Your existing animals keep their saved appearances.
+
+* Check the brown llamas accompanying a wandering trader. Look for [black legs and a matching face](https://digital.cic.gba.gob.ar/server/api/core/bitstreams/68a48a1d-db9b-4a29-8ef9-78fccc119dd2/content#page=7) beneath the carpet.
+* On a jungle tiger, look for a [stripe that forks](https://www.catsg.org/living-species-tiger) around an orange sliver on the flank. You can see it on cubs and sleeping tigers too.
+* Some yellow seahorses have [plain sides](https://www.scielo.br/j/ni/a/mfHWgyKpcYq6XW6vjZWLD7C/?lang=en) without the dark bands. Check the seagrass at dawn.
+* Give a spotted garden eel room to emerge. From the side, one dark spot may look like [two lobes joined at the waist](https://www.sumida-aquarium.com/column/3968/).
+* On an adult panda with the normal expression, look for [eye patches](https://zooatlanta.org/panda-updates-monday-december-13/) that sweep back toward the ears.
+* Check an adult camel’s [dark points](https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2019.00048/full) on the neck, shoulders, hump tip and tail.
+* The [pale brow](https://www.mdpi.com/2076-2615/16/12/1857) on an adult dolphin stands out from the side just above the eye.
+
+The [previous five patterns](https://fauna-minecraftia.reliableion7.chatgpt.site/#r125) are still available. A compatible new animal has a one in sixteen chance of its new pattern. The Shiny Charm affects only rare looks.
 
 * Watch an adult bee leave a newly generated tree nest. [Yellow side spots](https://www.mdpi.com/2075-4450/15/4/213) leave a gap across the back. The same bee keeps its spots when it returns to the hive.
 * On red and blue parrots, watch for [green tips](https://parrots.org/encyclopedia/scarlet-macaw/) between the yellow and blue wing feathers. You can still see them when the bird sits on a shoulder.
@@ -120,6 +130,10 @@ Some animals only have one documented appearance in this edition. The following 
 | Minecraft parrot | Green wing tips on a red and blue parrot | — |
 | Cape dwarf chameleon | Fynbos | — |
 | Red panda | Triangular cheek marks | — |
+| Minecraft trader llama | Black face and legs on brown | — |
+| Tiger | Split flank stripes on jungle | Pseudomelanistic |
+| Seahorse | Unbanded on yellow | — |
+| Spotted garden eel | Pinched flank | — |
 | Frostling (fantasy) | Polar night, ice floe | Blue ice |
 
 Look for a star beside **Shiny** after a rare sighting. Rare coats have no extra particles. The illustrated checklist links real appearances to their sources and labels fantasy designs as lore. The odds describe how the game chooses coats. Wild populations can differ.
@@ -131,19 +145,28 @@ The base appearance is the coat the game selects before the independent field ro
 | Animal | Base appearance | Extra ordinary looks | Rare look |
 | --- | --- | --- | --- |
 | Bat | Standard | — | White wingtips |
-| Camel | Standard | — | White spotting |
+| Bee | Standard | Yellow side spots | — |
+| Camel | Standard | Dark points | White spotting |
 | Cat | Black | Silver Mau, Auburn van | Salmiak |
 | Chicken | Temperate | Barred Plymouth Rock, Speckled Sussex | — |
 | Cow | Temperate | Dutch Belted, Hereford | Red points |
-| Dolphin | Standard | — | Piebald |
+| Dolphin | Standard | Pale brow | Piebald |
 | Donkey | Standard | Barred gray dun, White-spotted donkey | — |
 | Fox | Red | Cross fox | Silver fox |
+| Frog | Temperate | Masked common frog | — |
 | Goat | Standard | Valais Blackneck, Chamoisee | — |
+| Horse | Brown | Bay dun | — |
 | Llama | Creamy | Tuxedo llama, Appaloosa llama | — |
+| Mule | Standard | Spotted blanket | — |
+| Nautilus | Standard | Short shell bands | — |
 | Ocelot | Standard | Gray rosettes | Black on white |
+| Panda | Normal | Swept eye patches | — |
+| Parrot | Red and blue | Green wing tips | — |
 | Pig | Temperate | Hampshire, Old Spots | — |
 | Rabbit | Brown | English Spot, Japanese Harlequin | — |
 | Sheep | White | Welsh Torddu, Jacob spotting | — |
+| Trader llama | Brown | Black face and legs | — |
+| Sea turtle | Standard | Radiating shell | — |
 | Wolf | Woods | Grizzled saddle | — |
 
 ## Nesting near home

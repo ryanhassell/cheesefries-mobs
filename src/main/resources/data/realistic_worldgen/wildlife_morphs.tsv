@@ -119,13 +119,13 @@ minecraft_armadillo	base	-	-	-	-
 minecraft_axolotl	lucy,wild,gold,cyan,blue	-	-	-	-
 minecraft_bat	base	shiny	-	-	standard
 minecraft_bee	base,real_a	-	ink	-	-
-minecraft_camel	base	shiny	-	-	standard
+minecraft_camel	base,real_a	shiny	ink	-	standard
 minecraft_cat	all_black,black,british_shorthair,calico,jellie,persian,ragdoll,red,siamese,tabby,white,real_a,real_b	shiny	ink	ink	standard
 minecraft_chicken	temperate,warm,cold,real_a,real_b	-	ink	ink	-
 minecraft_cod	base	-	-	-	-
 minecraft_copper_golem	base	-	-	-	-
 minecraft_cow	temperate,warm,cold,real_a,real_b	shiny	ink	ink	standard
-minecraft_dolphin	base	shiny	-	-	standard
+minecraft_dolphin	base,real_a	shiny	ink	-	standard
 minecraft_donkey	base,real_a,real_b	-	ink	ink	-
 minecraft_fox	red,snow,real_a	shiny	ink	-	standard
 minecraft_frog	temperate,warm,cold,real_a	-	ink	-	-
@@ -139,7 +139,7 @@ minecraft_mooshroom	red,brown	-	-	-	-
 minecraft_mule	base,real_a	-	ink	-	-
 minecraft_nautilus	base,real_a	-	ink	-	-
 minecraft_ocelot	base,real_a	shiny	ink	-	standard
-minecraft_panda	normal,lazy,worried,playful,brown,weak,aggressive	-	-	-	-
+minecraft_panda	normal,lazy,worried,playful,brown,weak,aggressive,real_a	-	ink	-	-
 minecraft_parrot	red_blue,blue,green,yellow_blue,gray,real_a	-	ink	-	-
 minecraft_pig	temperate,warm,cold,real_a,real_b	-	ink	ink	-
 minecraft_polar_bear	base	-	-	-	-
@@ -154,7 +154,7 @@ minecraft_squid	base	-	-	-	-
 minecraft_strider	base	-	-	-	-
 minecraft_sulfur_cube	base	-	-	-	-
 minecraft_tadpole	base	-	-	-	-
-minecraft_trader_llama	creamy,white,brown,gray	-	-	-	-
+minecraft_trader_llama	creamy,white,brown,gray,real_a	-	ink	-	-
 minecraft_tropical_fish	kob,sunstreak,snooper,dasher,brinely,spotty,flopper,stripey,glitter,blockfish,betty,clayfish	-	-	-	-
 minecraft_turtle	base,real_a	-	ink	-	-
 minecraft_wolf	pale,spotted,snowy,black,ashen,rusty,woods,chestnut,striped,real_a	-	ink	-	-
@@ -210,7 +210,7 @@ satin_bowerbird	base	-	-	-	-
 sculpin	base	-	-	-	-
 sea_otter	base,warm	-	ink	-	-
 sea_slug	skin_0,skin_1,skin_2,skin_3	-	-	-	-
-seahorse	yellow,brown,orange	-	-	-	-
+seahorse	yellow,brown,orange,field_a	-	ink	-	-
 secretarybird	base	-	-	-	-
 shoebill	base	-	-	-	-
 shrimp_swarm	base	-	-	-	-
@@ -225,7 +225,7 @@ soul_lantern	base,warm,pale	shiny	teal	frost	legacy
 southern_cassowary	base,warm	-	ink	-	-
 spectacled_flying_fox	base,warm	-	ink	-	-
 spider_monkey	base,warm,pale	-	ink	ink	-
-spotted_garden_eel	base	-	-	-	-
+spotted_garden_eel	base,field_a	-	ink	-	-
 spotted_hyena	base,warm	-	ink	-	-
 springbok	base	-	-	-	-
 squat_lobster	ivory	-	-	-	-
@@ -242,7 +242,7 @@ termite	base	-	-	-	-
 texas_horned_lizard	base,warm,pale	-	ink	ink	-
 thorny_devil	base	-	-	-	-
 three_toed_sloth	base	-	-	-	-
-tiger	taiga,jungle	shiny	-	-	standard
+tiger	taiga,jungle,field_a	shiny	ink	-	standard
 upside_down_jellyfish	base,warm	-	ink	-	-
 veilwing	base,warm,pale	shiny	indigo	sea_glass	legacy
 vicuna	base,warm	-	ink	-	-

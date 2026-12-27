@@ -1,6 +1,14 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.render.TextureSetup;
+import net.minecraft.client.renderer.state.gui.GuiElementRenderState;
+import net.minecraft.client.renderer.state.gui.GuiRenderState;
+import org.joml.Matrix3x2f;
+import org.joml.Matrix3x2fc;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -42,8 +50,36 @@ final class FaunaSilhouettes {
     static boolean known(String species) { return DRAWINGS.containsKey(species); }
 
     static void draw(GuiGraphicsExtractor g, String species, int x, int y, int scale, int color) {
-        for (var line : DRAWINGS.getOrDefault(species, List.of())) {
-            g.fill(x + scale * line.x, y + scale * line.y, x + scale * line.end, y + scale * (line.y + 1), color);
+        submit(g.guiRenderState, g.pose(), g.scissorStack.peek(), species, x, y, scale, color);
+    }
+
+    // Submit each ink layer once. A separate fill per stroke copies the matrix and repeats the GUI overlap search.
+    // The deferred draw owns its transform. The drawing is already immutable.
+    static void submit(GuiRenderState state, Matrix3x2fc transform, ScreenRectangle clip,
+                       String species, int x, int y, int scale, int color) {
+        var lines = DRAWINGS.get(species);
+        if (lines == null || lines.isEmpty()) return;
+        var pose = new Matrix3x2f(transform);
+        var bounds = new ScreenRectangle(x, y, 16*scale, 16*scale).transformMaxBounds(pose);
+        if (clip != null) bounds = clip.intersection(bounds);
+        if (bounds != null) state.addGuiElement(new Stamp(lines, pose, x, y, scale, color, clip, bounds));
+    }
+
+    private record Stamp(List<Stroke> lines, Matrix3x2fc pose, int x, int y, int scale, int color,
+                         ScreenRectangle scissorArea, ScreenRectangle bounds) implements GuiElementRenderState {
+        @Override public GuiPipeline pipeline() { return GuiPipeline.DEFAULT; }
+        @Override public TextureSetup textureSetup() { return TextureSetup.noTexture(); }
+
+        @Override public void buildVertices(VertexConsumer out) {
+            // Match GuiGraphicsExtractor.fill's winding and the original row extents.
+            for (var line : lines) {
+                int left = x + scale * line.x, right = x + scale * line.end;
+                int top = y + scale * line.y, bottom = top + scale;
+                out.addVertexWith2DPose(pose, right, bottom).setColor(color);
+                out.addVertexWith2DPose(pose, right, top).setColor(color);
+                out.addVertexWith2DPose(pose, left, top).setColor(color);
+                out.addVertexWith2DPose(pose, left, bottom).setColor(color);
+            }
         }
     }
 

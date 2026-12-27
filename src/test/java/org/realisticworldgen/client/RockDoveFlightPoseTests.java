@@ -1,6 +1,8 @@
 package org.realisticworldgen.client;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.core.Direction;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.fabric.fauna.BirdFlock;
 
@@ -16,6 +18,50 @@ class RockDoveFlightPoseTests {
         state.doveSpread=spread;
         state.doveOrbit=t%200;
         model.setupAnim(state);
+    }
+
+    @Test void feedingHopsLeadWithTheBillAndLeaveRestingBirdsAlone() {
+        FlockRenderer.fill(state,BirdFlock.Mode.FEED,6,847,5,Direction.UP,0,0,0);
+        float[] x=new float[6],z=new float[6];
+        boolean[] raised=new boolean[6];
+        int seen=0;
+        for(int tick=0;tick<=150;tick++) {
+            state.ageInTicks=tick;
+            model.setupAnim(state);
+            for(int i=0;i<6;i++) {
+                var g=model.root().getChild("m"+i);
+                float dx=g.x-x[i],dz=g.z-z[i];
+                // Both vectors are measured in model space, before the same world reflection.
+                if(raised[i]&&g.y<23&&Math.hypot(dx,dz)>.02) {
+                    var bill=new Vector3f(Float.NaN);
+                    var tail=new Vector3f(Float.NaN);
+                    g.visit(new PoseStack(),(pose,path,index,box)->{
+                        if(path.endsWith("/bill")||path.endsWith("/tail"))
+                            pose.pose().transformPosition((box.minX+box.maxX)/32,(box.minY+box.maxY)/32,
+                                    (box.minZ+box.maxZ)/32,path.endsWith("/bill")?bill:tail);
+                    });
+                    bill.sub(tail);
+                    double dot=(dx*bill.x+dz*bill.z)/(Math.hypot(dx,dz)*Math.hypot(bill.x,bill.z));
+                    assertTrue(dot>.95,"hop reversal at tick "+tick+" bird "+i+" alignment "+dot);
+                    seen|=1<<i;
+                }
+                raised[i]=g.y<23;
+                x[i]=g.x;
+                z[i]=g.z;
+            }
+        }
+        assertEquals(63,seen,"every member hopped");
+
+        // A wing twitch at the wall must never turn the bird around.
+        FlockRenderer.fill(state,BirdFlock.Mode.ROOST,6,847,5,Direction.NORTH,0,0,0);
+        float yaw=0;
+        for(int tick=0;tick<60;tick++) {
+            state.ageInTicks=tick;
+            model.setupAnim(state);
+            var g=model.root().getChild("m0");
+            if(tick==0)yaw=g.yRot;
+            assertEquals(yaw,g.yRot);
+        }
     }
 
     @Test void billLeadsTheActualPathOnBothSidesOfTheYawBoundary() {

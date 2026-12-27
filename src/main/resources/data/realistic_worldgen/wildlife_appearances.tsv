@@ -76,6 +76,7 @@ manta_ray.shiny	field	base,chevron_b	Pink belly	Off Lady Elliot Island, a manta 
 meerkat.warm	field	*	Grey-flecked	Gray flecks show between the short dark bars across this meerkat's fawn back.	https://www.sanbi.org/animal-of-the-week/meerkat/
 minecraft_bat.shiny	field	base	White wingtips	A little brown bat found in the Yukon had white patches at the tips of both dark wings.	https://www.biologicaldiversity.org/publications/papers/coastal_tailed_frog_2008.pdf#page=1
 minecraft_bee.real_a	field	base	Yellow side spots	A small gold spot marks each side of the brown abdomen. Look for the dark gap across the back.	https://www.mdpi.com/2075-4450/15/4/213
+minecraft_camel.real_a	field	base	Dark points	Look for dark brown fur along the upper neck, shoulders, hump tip and tail brush.	https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2019.00048/full
 minecraft_camel.shiny	field	base	White spotting	Crisp white patches mark the face and lower legs, leaving the hump brown.	https://www.mdpi.com/2073-4425/8/3/102
 minecraft_cat.real_a	field	black	Silver Mau	Separate charcoal spots dot the silver flanks, and dark bands circle the tail.	https://cfa.org/breed/egyptian-mau/
 minecraft_cat.real_b	field	black	Auburn van	Two auburn patches on the crown match the tail of this otherwise white cat.	https://cfa.org/turkish-van-article/
@@ -85,6 +86,7 @@ minecraft_chicken.real_b	field	temperate	Speckled Sussex	Each white fleck sits b
 minecraft_cow.real_a	field	temperate	Dutch Belted	A single white belt wraps all the way around the black body behind the shoulders.	https://livestockconservancy.org/dutch-belted-cattle/
 minecraft_cow.real_b	field	temperate	Hereford	White runs from the face down the throat and along the belly beneath deep red sides.	https://www.tshaonline.org/handbook/entries/hereford-cattle
 minecraft_cow.shiny	field	temperate	Red points	Red rims around the eyes match this White Park cow’s ears, muzzle and the hair above its hooves.	https://livestockconservancy.org/ancient-white-park-cattle/
+minecraft_dolphin.real_a	field	base	Pale brow	A pale brow sits above each eye. A dark line runs forward toward the beak.	https://www.mdpi.com/2076-2615/16/12/1857
 minecraft_dolphin.shiny	field	base	Piebald	A Black Sea dolphin had a white-capped dorsal fin and two white patches near its tail.	https://terioshkola.org.ua/library/pts19-dama/TU19-full.pdf#page=106
 minecraft_donkey.real_a	field	base	Barred gray dun	A dark cross marks the gray shoulders, with short bars just above the hooves.	https://breeds.okstate.edu/other-breeds-of-livestock/donkeys/miniature-donkeys
 minecraft_donkey.real_b	field	base	White-spotted donkey	Uneven white patches break up the coat, leaving islands of color along the sides.	https://vgl.vetmed.ucdavis.edu/test/dominant-white-donkey
@@ -100,6 +102,7 @@ minecraft_mule.real_a	field	base	Spotted blanket	Brown spots break up a cream pa
 minecraft_nautilus.real_a	field	base	Short shell bands	Rust bands end halfway down each side of the shell, leaving a cream patch around the dark central coil.	https://doi.org/10.3897/zookeys.1143.84427
 minecraft_ocelot.real_a	field	base	Gray rosettes	Long, black-edged rosettes link into chains along the gray-beige flanks.	https://www.catsg.org/living-species-ocelot
 minecraft_ocelot.shiny	field	base	Black on white	A white ocelot photographed in the Paraguayan Chaco still bore bold black markings.	https://www.catsg.org/living-species-ocelot
+minecraft_panda.real_a	field	normal	Swept eye patches	From the side, look for the outer tip of each eye patch sweeping back towards the ear.	https://zooatlanta.org/panda-updates-monday-december-13
 minecraft_parrot.real_a	field	red_blue	Green wing tips	Look for green tips on the yellow wing feathers where they meet the blue flight feathers.	https://parrots.org/encyclopedia/scarlet-macaw/
 minecraft_pig.real_a	field	temperate	Hampshire	A white belt crosses the black pig’s shoulders and runs down both front legs to the feet.	https://breeds.okstate.edu/swine/hampshire-swine
 minecraft_pig.real_b	field	temperate	Old Spots	One or two large black patches stand out against otherwise white flanks.	https://breeds.okstate.edu/swine/gloucestershire-old-spots-swine
@@ -107,6 +110,7 @@ minecraft_rabbit.real_a	field	brown	English Spot	Black rings frame the eyes, and
 minecraft_rabbit.real_b	field	brown	Japanese Harlequin	Orange and black divide the face down the middle and trade sides on the ears.	https://arba.net/harlequin/
 minecraft_sheep.real_a	field	white	Welsh Torddu	Black runs from under the jaw along the belly, drawing a clear line beneath the white fleece.	https://www.badgerfacesheep.co.uk/breed-standard
 minecraft_sheep.real_b	field	white	Jacob spotting	Irregular black islands break up the white fleece across the back and sides.	https://livestockconservancy.org/jacob-american-sheep/
+minecraft_trader_llama.real_a	field	brown	Black face and legs	A black mask covers the muzzle and cheeks. Black stockings reach up all four legs beneath the brown fleece.	https://doi.org/10.1016/j.smallrumres.2005.07.003
 minecraft_turtle.real_a	field	base	Radiating shell	Dark, wavy streaks fan out across each brown shell plate above a pale yellow belly.	https://www.nps.gov/pais/learn/nature/green.htm
 minecraft_wolf.real_a	field	woods	Grizzled saddle	Black-tipped hairs form a dark saddle above pale tan flanks and a cream belly.	https://www.nps.gov/noca/learn/nature/wolf-description-and-biology.htm
 moose.shiny	field	*	Piebald	Small brown flecks dotted the broad white patches on a Newfoundland moose.	https://www.gov.nl.ca/hunting-trapping-guide/2026-27/hunting-seasons-and-zones/island/moose/
@@ -148,6 +152,7 @@ rock_dove.warm	field	*	White rump	A white patch interrupts the blue-gray back ju
 rock_hyrax.warm	field	*	Reddish brown	A small black patch sits high on the reddish brown back above lighter flanks.	https://the-eis.com/elibrary/sites/default/files/downloads/literature/Recent%20Hyracoidea%20of%20southern%20Africa.pdf#page=14
 sable.shiny	field	*	Silver-tipped	Silver tips on the long outer hairs give this Siberian sable’s dark brown coat a speckled look.	https://sayanzapoved.ru/sobol-shustryj-i-lovkij.htm
 sea_otter.warm	field	*	Reddish brown	Reddish brown fur covers the body and legs, setting off the pale face and dark nose.	https://marine-mammals.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=58491
+seahorse.field_a	field	yellow	Unbanded	Yellow runs down the curved body without the dark bands that cross other yellow seahorses.	https://www.scielo.br/j/ni/a/mfHWgyKpcYq6XW6vjZWLD7C/?lang=en
 sidewinder.warm	field	*	Pink sand	Dusty pink scales show between the brown blotches above a pale belly.	https://www.californiaherps.com/snakes/pages/c.c.cerastes.html
 sidewinder.pale	field	*	Gray sand	Dark brown blotches stand out on sandy gray scales, with smaller marks along the sides.	https://www.californiaherps.com/snakes/pages/c.c.cerastes.html
 sidewinder.shiny	field	*	Partly striped	On a sidewinder in Kern County, California, a dark back stripe broke into blotches near the tail.	https://www.californiaherps.com/snakes/pages/c.c.cerastes.html
@@ -160,6 +165,7 @@ southern_cassowary.warm	field	*	Yellow cheek markings	A few yellow marks brighte
 spectacled_flying_fox.warm	field	*	Faint spectacles	Faint yellow arcs frame the eyes, while a broad straw-yellow patch spans the shoulders.	https://www.dcceew.gov.au/sites/default/files/documents/pteropus-conspicillatus-recovery-plan.pdf#page=9
 spider_monkey.warm	field	*	Yucatán	The dark shoulders fade to brown at the hips, and silvery hair frames the cheeks.	https://treatment.plazi.org/GgServer/xhtml/313A88142A1DF338FF80FE73622DFAB5/10
 spider_monkey.pale	field	*	Nicaraguan grey	A light band crosses the dark brow, and brownish gray fur covers the back and upper arms.	https://treatment.plazi.org/GgServer/xhtml/313A88142A1DF338FF80FE73622DFAB5/10
+spotted_garden_eel.field_a	field	base	Pinched flank	Look for a large dark spot that narrows in the middle, joining two rounded lobes above the sand.	https://www.sumida-aquarium.com/column/3968/
 spotted_hyena.warm	field	*	Ginger	Large dark brown spots scatter across the ginger coat from neck to rump.	https://ielc.libguides.com/sdzg/factsheets/spottedhyena/characteristics-page
 squirrel.warm	field	*	Alpine black	Near-black fur covers the back and bushy tail, giving way to white on the chest and belly.	https://agris.fao.org/search/en/providers/122535/records/65de56370f3e94b9e5cdb82d
 squirrel.shiny	field	*	Piebald	The white tail of a squirrel near Weerselo was dark gray at the base.	https://www.zodion.nl/kennisbank/publicaties/2004/lutra-471hoekstra2004
@@ -170,6 +176,7 @@ sturgeon.warm	field	*	Olive brown	Raised rows of bony plates follow the olive-br
 tapir.shiny	field	*	Piebald	On a Brazilian tapir, a ragged white patch stretched from the belly down the left hind leg.	https://new.scielo.br/j/bn/a/t3V7BRpzz74bCb46GhPy8sd/?ilang=en&lang=en
 texas_horned_lizard.warm	field	*	Red soil	The reddish brown crown matches the back, where dark patches flank a narrow pale stripe.	https://wildlifedepartment.com/wildlife/field-guide/reptiles/texas-horned-lizard
 texas_horned_lizard.pale	field	*	Gray	A thin pale line runs from neck to tail between blotches on a dusty gray back.	https://wildlifedepartment.com/wildlife/field-guide/reptiles/texas-horned-lizard
+tiger.field_a	field	jungle	Split flank stripes	A dark stripe forks on the flank, leaving a narrow gap of orange fur between the branches.	https://www.catsg.org/living-species-tiger
 tiger.shiny	field	jungle	Pseudomelanistic	Some tigers in Similipal have broad black stripes that join around islands of orange on the flanks.	https://pmc.ncbi.nlm.nih.gov/articles/PMC8488692/
 upside_down_jellyfish.warm	field	*	Blue appendages	Blue lobes shaped like leaves rise above the tan branches of the feeding arms.	https://www.frontiersin.org/journals/ecology-and-evolution/articles/10.3389/fevo.2024.1409379/full
 veilwing.warm	lore	*	Gloaming	A veil of indigo disguises the wings against the dark between islands.	-

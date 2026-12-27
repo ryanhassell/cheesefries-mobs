@@ -47,6 +47,13 @@ public final class Tiger extends Animal implements MobBehaviour.Busy,MobBehaviou
     }
     private static final EntityDataAccessor<Integer> ACT=SynchedEntityData.defineId(Tiger.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> COLD=SynchedEntityData.defineId(Tiger.class,EntityDataSerializers.BOOLEAN);
+    // A restored tiger can legitimately lack a saved coat. Never redraw it on insertion.
+    private boolean freshCoat=true;
+    boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
     private int since;
     private long fullUntil,leaveUntil;
     private Player attacker;
@@ -107,6 +114,7 @@ public final class Tiger extends Animal implements MobBehaviour.Busy,MobBehaviou
         if(tree!=null)out.putLong("ScratchingTree",tree.asLong());
     }
     @Override public void readAdditionalSaveData(ValueInput in) {
+        freshCoat=false;
         super.readAdditionalSaveData(in);
         fullUntil=in.getLongOr("FedUntil",0);
         leaveUntil=in.getLongOr("LeaveUntil",0);

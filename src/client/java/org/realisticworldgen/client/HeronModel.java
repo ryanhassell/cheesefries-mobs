@@ -249,10 +249,14 @@ public final class HeronModel extends EntityModel<HeronRenderState> {
             handBeat=BirdAnimations.mix(firstHand,handBeat,into);
         }
         float settle=still*BirdAnimations.ruffle(t*.0037F+own*2.2F);
+        // The folded wing wraps the flank. As it opens the thin arm clears
+        // the trunk at x=3. Seat the pivot just inside by the first glide.
+        float inset=.28F*MobAnimations.ease((Math.max(air,crouch)-.15F)*4);
         for(int s=0;s<2;s++) {
             int side=s==0?1:-1;
             BirdAnimations.wing(wings[s],side,FOLD,open,armBeat,handBeat,flare[0]*fly,
                     settle+.4F*alert+.3F*preening*preen[0]*(preen[1]*side>0?1:0));
+            wings[s].root().x-=side*inset;
             wings[s].root().xScale=wings[s].root().yScale=wings[s].root().zScale=1-chick*.55F;
         }
 

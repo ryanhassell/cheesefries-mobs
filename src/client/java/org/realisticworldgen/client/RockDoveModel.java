@@ -83,7 +83,9 @@ public final class RockDoveModel extends EntityModel<FlockRenderState> {
             group.y=24-out[FlockDraw.Y]*16;
             group.z=out[FlockDraw.Z]*16;
             // FlockDraw aims local +Z along the heading. This rig's bill is at -Z.
-            group.yRot=out[FlockDraw.YAW]+(air?Mth.PI:0);
+            // A feeding hop also has a travel heading. Leave resting poses and roost twitches alone.
+            boolean hopping=s.mode==BirdFlock.Mode.FEED&&out[FlockDraw.FLY]>0;
+            group.yRot=out[FlockDraw.YAW]+(air||hopping?Mth.PI:0);
             group.xScale=group.yScale=group.zScale=.69F;
             var body=group.getChild("body");
             var neck=body.getChild("neck");

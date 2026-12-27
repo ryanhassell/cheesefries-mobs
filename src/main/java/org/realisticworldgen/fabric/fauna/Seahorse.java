@@ -79,6 +79,13 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
     private static final EntityDataAccessor<Boolean> HOLDING=SynchedEntityData.defineId(Seahorse.class,EntityDataSerializers.BOOLEAN);
 
     private boolean stocked,fromBucket;
+    // The constructor starts yellow. Only admit after the cell and any mate resolve the actual host.
+    private boolean freshCoat=true, nativeReady;
+    boolean claimFreshCoat() {
+        boolean eligible=freshCoat&&nativeReady&&!fromBucket;
+        freshCoat=false;
+        return eligible;
+    }
     private Mind mind;
     /** The blade it holds or is on its way to (null when free), and ticks of the hold left. */
     private BlockPos plant;
@@ -448,6 +455,7 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
             var mate=stranger(4);
             if(mate!=null) {setMale(!mate.male());setVariant(mate.variant());bond(mate);}
         }
+        nativeReady=reason!=EntitySpawnReason.BUCKET&&reason!=EntitySpawnReason.LOAD;
         return super.finalizeSpawn(level,difficulty,reason,group);
     }
 
@@ -482,6 +490,7 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
         });
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
+        freshCoat=false; // Also closes old buckets without a saved decision, before the common hook.
         Bucketable.loadDefaultDataFromBucketTag(this,tag);
         setVariant(Variant.values()[Math.clamp(tag.getIntOr("Variant",0),0,Variant.values().length-1)]);
         setMale(tag.getBooleanOr("Male",false));
@@ -499,6 +508,7 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
         if(pair!=null) output.putString("Pair",pair.toString());
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         fromBucket=input.getBooleanOr("FromBucket",false);
         setVariant(Variant.values()[Math.clamp(input.getIntOr("Variant",0),0,Variant.values().length-1)]);

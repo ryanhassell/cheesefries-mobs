@@ -12,6 +12,9 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SnowLayerBlock;
+import org.realisticworldgen.fabric.SurfaceSnowBlock;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.season.FaunaClimate;
 
@@ -74,6 +77,24 @@ public class IceWorm extends FlatSprite {
     protected double surfaceAirC(BlockPos at) {return FaunaClimate.at((ServerLevel)level(),at).surfaceAirC();}
     /** Whether the block under {@code at} is still a top of ice or snow (the same blocks the stock's block rule accepts). A seam. */
     protected boolean iceUnder(BlockPos at) {return MobSpawns.iceTop(level().getBlockState(at.below()));}
+
+    // Both stock and natural arrivals use the integer foot cell. One layer of snow has
+    // no collision, but covers the entire picture AND its .1-high pick box. Follow that
+    // surface after admission and on the existing weather cadence, without changing cells.
+    @Override public void tick() {
+        super.tick();
+        if((age()!=1&&age()%CHECK_EVERY!=0)||!(level() instanceof ServerLevel server)
+                ||(naturalWatch==0&&!stocked())||leaving()||isRemoved()||onWall()||isPassenger()||isVehicle()) return;
+        var at=blockPosition();
+        if(!server.hasChunkAt(at)) return;
+        var cover=server.getBlockState(at);
+        if(getY()==at.getY()&&(cover.is(Blocks.SNOW)||cover.getBlock() instanceof SurfaceSnowBlock)
+                &&cover.getValue(SnowLayerBlock.LAYERS)==1) {
+            relocate(position().add(0,.125,0));
+        } else if(getY()==at.getY()+.125&&cover.isAir()) {
+            relocate(position().add(0,-.125,0));
+        }
+    }
 
     @Override protected void periodic() {
         BlockPos at=blockPosition();

@@ -1,12 +1,20 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import org.realisticworldgen.fabric.PowderSnowLayerBlock;
+import org.realisticworldgen.fabric.SnowloggedVegetationBlock;
+import org.realisticworldgen.fabric.SurfaceSnowBlock;
 
 /** Observations use the same permanent forms as the renderers. Vanilla keeps each
  *  player's individual criteria, including partial progress, across sessions. */
@@ -31,7 +39,16 @@ public final class WildlifeJournal {
         if(!player.isAlive()||player.isSpectator()) return;
         var start=player.getEyePosition();
         var end=start.add(player.getViewVector(1F).scale(RANGE));
-        var contact=level.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player));
+        var contact=level.clip(new ClipContext(start,end,ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,player) {
+            @Override public VoxelShape getBlockShape(BlockState state,BlockGetter world,BlockPos pos) {
+                // Snow compresses or lets the player sink. Sight stops at its visible surface.
+                if(state.is(Blocks.POWDER_SNOW)||state.is(Blocks.SNOW)||state.getBlock() instanceof SurfaceSnowBlock
+                        ||PowderSnowLayerBlock.isLayer(state))return state.getShape(world,pos);
+                // The support shape contains only this half's snow, excluding protruding leaves.
+                if(SnowloggedVegetationBlock.isSnowlogged(state))return state.getBlockSupportShape(world,pos);
+                return super.getBlockShape(state,world,pos);
+            }
+        });
         var ray=contact.getLocation().subtract(start);
         var hit=ProjectileUtil.getEntityHitResult(player,start,contact.getLocation(),
                 player.getBoundingBox().expandTowards(ray).inflate(1),

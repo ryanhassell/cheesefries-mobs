@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.109
+# Cheesefries’ Mobs 0.62.110
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,7 +6,23 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
-Five new ordinary patterns appear in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). A compatible new animal has a one in sixteen chance of its new pattern. The Shiny Charm affects only rare looks.
+Look for seven new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). Each has a one in sixteen chance on a compatible new animal after the rare roll. Your existing animals keep their saved appearances.
+
+* Check the brown llamas accompanying a wandering trader. Look for [black legs and a matching face](https://digital.cic.gba.gob.ar/server/api/core/bitstreams/68a48a1d-db9b-4a29-8ef9-78fccc119dd2/content#page=7) beneath the carpet.
+* On a jungle tiger, look for a [stripe that forks](https://www.catsg.org/living-species-tiger) around an orange sliver on the flank. You can see it on cubs and sleeping tigers too.
+* Some yellow seahorses have [plain sides](https://www.scielo.br/j/ni/a/mfHWgyKpcYq6XW6vjZWLD7C/?lang=en) without the dark bands. Check the seagrass at dawn.
+* Give a spotted garden eel room to emerge. From the side, one dark spot may look like [two lobes joined at the waist](https://www.sumida-aquarium.com/column/3968/).
+* On an adult panda with the normal expression, look for [eye patches](https://zooatlanta.org/panda-updates-monday-december-13/) that sweep back toward the ears.
+* Check an adult camel’s [dark points](https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2019.00048/full) on the neck, shoulders, hump tip and tail.
+* The [pale brow](https://www.mdpi.com/2076-2615/16/12/1857) on an adult dolphin stands out from the side just above the eye.
+
+The guide now covers 523 ordinary looks and 56 rare ones. All 131 original Minecraft appearances use their original artwork. You can see the seven additions and the five from r125 side by side in the offline field guide. The Shiny Charm still affects only rare looks.
+
+A macaw can use another open face of a mineral bank when its flockmate has the first spot. Heron wings stay joined to the shoulders in flight and rock doves hop beak-first. Red deer can reach a salt pile from another side if they need room for their antlers. Giraffes plant their feet after a kick. Look for ice worms on top of thin snow. The journal now requires a clear view through powder snow before it records a sighting.
+
+## Earlier changes in r125
+
+These five ordinary patterns first appeared in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#r125). A compatible new animal has a one in sixteen chance of its new pattern. The Shiny Charm affects only rare looks.
 
 * Watch an adult bee leave a newly generated tree nest. [Yellow side spots](https://www.mdpi.com/2075-4450/15/4/213) leave a gap across the back. The same bee keeps its spots when it returns to the hive.
 * On red and blue parrots, watch for [green tips](https://parrots.org/encyclopedia/scarlet-macaw/) between the yellow and blue wing feathers. You can still see them when the bird sits on a shoulder.
@@ -36,9 +52,9 @@ Place one layer of salt on clear, level ground and leave room for a bison to low
 
 Open Fauna Minecraftia and choose an animal or coat you’ve seen. Drag the model to turn it, press Space for a closer look and use Tab or Shift+Tab to compare markings from the same angle. Unknown species keep their silhouettes and unseen forms keep their question marks.
 
-The book covers 259 species, with 516 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
+The book covers 259 species, with 523 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
 
-The 131 original Minecraft appearances keep their skins. Twenty-two species can also roll one of 35 separately painted looks when they enter the world. Existing animals keep their saved appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
+The 131 original Minecraft appearances keep their skins. Twenty-four species can also roll one of 39 separately painted looks when they enter the world. Existing animals keep their saved appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
 
 Build nests and hollows for local birds and look for the new sled journey advancements. Cave swiftlets check which flock owns a nest before returning and give up their claim if the supporting wall disappears.
 
@@ -148,9 +164,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.109 and World Generator 0.15.109. Biomes 0.6.109 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.110 and World Generator 0.15.110. Biomes 0.6.110 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.109.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.110.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -222,7 +238,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.109 · World Generator 0.15.109 · Biomes 0.6.109 · Mobs 0.62.109 · Weather & Effects 0.1.109
+Core 0.14.110 · World Generator 0.15.110 · Biomes 0.6.110 · Mobs 0.62.110 · Weather & Effects 0.1.110
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>
@@ -331,19 +347,19 @@ Watch the cliffs above the scrub for a bearded vulture, also called a lammergeie
 
 A rust-orange breast is a local clue. Look for exposed iron touching open water near where the bird landed. A dry landing clears the stain on the next check.
 
-American pikas clip sprigs of flowers and grass outside winter. They carry the sprigs to rocks and make small piles of dried leaves. The plant keeps growing. Piles require mob griefing and last up to three game days. About one pika in a thousand has a black coat, inspired by [a wild melanistic pika photographed in the Tetons](https://www.gtnpf.org/blog-post/field-notes-steve-cain-albino-pika-seen-tetons). This is a game probability.
+American pikas clip sprigs of flowers and grass outside winter. They carry the sprigs to rocks and make small piles of dried leaves. The plant keeps growing. Piles require mob griefing and last up to three game days. Look for the pale ear rims on a [lava-field pika](https://www.nps.gov/articles/000/pika-crmo.htm). This is an ordinary form. The black coat shown in the older artwork is retired.
 
 On a narrow ledge, watch the mountain goat turn sideways and place its hooves. Its kid follows the last safe steps. Wheat draws them closer.
 
 On Small seed 847 all three species appeared near X −6648, Z −3352. Name a wild animal or keep it leashed to save it.
 
-[Bearded vulture](art/0.49.0/bearded_vulture.png) · [Ochre stain](art/0.49.0/bearded_vulture_ochre.png) · [Pika](art/0.49.0/american_pika.png) · [Black pika](art/0.49.0/american_pika_black.png) · [Mountain goat](art/0.49.0/mountain_goat.png) · [Kid](art/0.49.0/mountain_goat_kid.png)
+[Bearded vulture](art/0.49.0/bearded_vulture.png) · [Ochre stain](art/0.49.0/bearded_vulture_ochre.png) · [Pika](art/0.49.0/american_pika.png) · [Retired black pika](art/0.49.0/american_pika_black.png) · [Mountain goat](art/0.49.0/mountain_goat.png) · [Kid](art/0.49.0/mountain_goat_kid.png)
 
 ## Banks and cliffs
 
 Look for Atlantic puffins on cool sea cliffs. A puffin beats its wings underwater and comes back with up to three fish held crosswise in its bill. Watch it dip its head to deliver the catch when it has a sheltered crevice to return to. With mob griefing enabled it can open a temporary burrow in a natural dirt bank. It leaves named and bucketed fish alone.
 
-About one puffin in a thousand has [brown plumage](https://www.tandfonline.com/doi/full/10.1080/24750263.2024.2447447) across its hood and wings. This is a game probability.
+Look for a [flecked cap](https://alexanderbond.org/wp-content/uploads/2013/06/2016-bond-diamond-auk-plumage-abnormalities.pdf#page=4) on a rare puffin. White flecks break up the gray cap. The brown puffin in the older artwork is retired.
 
 Star-nosed moles find food on soft, wet banks. Watch the pink nose probe, then the two digging paws rake in turn. If the bank dries up, the mole abandons its search. Feeding leaves the ground intact.
 
@@ -351,7 +367,7 @@ On Small seed 847, try X −6288, Z 2452 for puffins and X −208, Z −2220 for
 
 Name a wild animal or keep it leashed to save it.
 
-[Atlantic puffin](art/0.49.0/atlantic_puffin.png) · [Brown puffin](art/0.49.0/atlantic_puffin_brown.png) · [Star-nosed mole](art/0.49.0/star_nosed_mole.png)
+[Atlantic puffin](art/0.49.0/atlantic_puffin.png) · [Retired brown puffin](art/0.49.0/atlantic_puffin_brown.png) · [Star-nosed mole](art/0.49.0/star_nosed_mole.png)
 
 ## Dune tracks
 
@@ -529,9 +545,9 @@ Look for [gerenuks](https://www.tierpark-berlin.de/en/animals/gerenuk) around sa
 
 Watch a herd of [gemsbok](https://pmc.ncbi.nlm.nih.gov/articles/PMC6839429/) on a clear day. These southern oryx look for shade west of the canopy in the morning and east in the afternoon. They spread out under the branches and stop seeking shade at dusk. You can breed them with wheat.
 
-One gemsbok in 1,000 has [a golden coat](https://natshoot.s3.amazonaws.com/uploads/00-21-NEW/SUCo-SA/Species-Ecoogy/1648281039232-Species%2019%20-%20Gemsbok.pdf#page=6) with a copper mask. The odds are for the game. Name a wild animal or keep it leashed to save it.
+The golden gemsbok shown in the older artwork is retired. The current guide has one gemsbok appearance. Name a wild animal or keep it leashed to save it.
 
-[Gerenuk](art/0.38.0/gerenuk.png) · [Southern oryx](art/0.38.0/gemsbok.png) · [Golden oryx](art/0.38.0/gemsbok_golden.png)
+[Gerenuk](art/0.38.0/gerenuk.png) · [Southern oryx](art/0.38.0/gemsbok.png) · [Retired golden oryx](art/0.38.0/gemsbok_golden.png)
 
 ## Plains zebras and springbok in 0.37.0
 
@@ -539,9 +555,9 @@ Watch the open savanna from a crouch. Approach a zebra family upright and the fo
 
 A startled springbok springs straight up, lowering its head and raising a strip of white hair on its back. Watch the leap travel down the herd as each animal sees its neighbour rise. A low branch can stop a jump.
 
-Each animal has a 1 in 1,000 chance of a rare coat. Look for a [spotted zebra](https://www.nationalgeographic.com/animals/article/zebra-pseudo-melanism-kenya-masai) or a [black springbok](https://www.sciencedirect.com/science/article/pii/S1095643308011999) with a white blaze. These are game odds. To keep a wild animal, name it or keep it leashed before leaving. The coat stays the same as the animal grows and when you reload a saved animal. There are no particles.
+A new plains zebra has a 1 in 1,000 base chance of the [spotted pattern](https://www.smithsonianmag.com/smart-news/spotted-kenya-baby-zebra-polka-dots-180973180/). The black springbok is retired. To keep a wild animal, name it or keep it leashed before leaving. Its coat stays the same as it grows and when you reload the world.
 
-[Plains zebra](art/0.37.0/plains_zebra.png) · [Spotted zebra](art/0.37.0/plains_zebra_spotted.png) · [Springbok](art/0.37.0/springbok.png) · [Black springbok](art/0.37.0/springbok_black.png)
+[Plains zebra](art/0.37.0/plains_zebra.png) · [Spotted zebra](art/0.37.0/plains_zebra_spotted.png) · [Springbok](art/0.37.0/springbok.png) · [Retired black springbok](art/0.37.0/springbok_black.png)
 
 ## Chimpanzees and black-handed spider monkeys in 0.36.0
 
@@ -581,7 +597,7 @@ Look for a solitary **wolverine** on the cold uplands. Drop a couple of pieces o
 
 At dusk, search the woodland edge for a **Virginia opossum**. Rush toward a lone adult and it may roll onto its side and lie still. Walk away and give it time to recover. You can breed a pair with sweet berries. Young opossums climb onto a parent's back and ride until they grow up.
 
-One in 1,000 wolverines has a blond coat, and one in 1,000 opossums has a cinnamon coat. The colors draw on [US Forest Service accounts](https://www.fs.usda.gov/rm/pubs_rm/rm_gtr254.pdf#page=111) and [cinnamon opossums](https://www.suburbanwildlifecontrolil.com/opossums.html). The odds are for gameplay. Each coat stays with the animal and has no particle effect.
+Look for the [cinnamon coat](https://primarilypossums.org/wp-content/uploads/2022/12/1373658-1.pdf#page=4) on an opossum. Its base chance is 1 in 1,000. Wolverines can have a [pale mask and bib](https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/wolverine-2003.html) or [white toes](https://wolverinefoundation.org/general-characteristics). Both are ordinary markings. The blond wolverine is retired.
 
 [Wolverine](art/0.33.0/wolverine.png) · [Virginia opossum](art/0.33.0/opossum.png)
 

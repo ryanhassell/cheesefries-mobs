@@ -61,7 +61,7 @@ public final class ShinyCharm {
     // 0..3 on a Minecraft entity were the retired blanket coats. Only values 4..7
     // can represent a separate field roll, including 4 for a deliberate native result.
     private static final byte FIELD = 4;
-    // A saved miss and a hit on these two species live outside both historical
+    // A saved miss and a hit on fresh-only field slots live outside both historical
     // 0..3 and Minecraft's 4..7. Neither is a possible UUID fallback.
     static final byte FRESH_BASE = 8, FRESH_FIELD_A = 9;
     static final String COAT_KEY = "realistic_worldgen:wildlife_coat";
@@ -129,7 +129,8 @@ public final class ShinyCharm {
     }
 
     private static boolean freshField(Entity entity) {
-        return entity instanceof DwarfChameleon || entity instanceof RedPanda && WildlifeMorphs.hasRoll(entity);
+        return entity instanceof DwarfChameleon || entity instanceof Tiger
+                || (entity instanceof RedPanda || entity instanceof Seahorse || entity instanceof GardenEel) && WildlifeMorphs.hasRoll(entity);
     }
 
     static byte coat(Entity entity) {
@@ -138,12 +139,20 @@ public final class ShinyCharm {
 
     static byte coat(Entity entity, boolean legacy) {
         var value = stored(entity);
-        if (WildlifeMorphs.minecraft(entity)) return fieldResult(value);
+        if (WildlifeMorphs.minecraft(entity)) return atAge(entity, fieldResult(value));
         if (value != null && freshField(entity)) {
             if (value == FRESH_BASE) return 0;
             if (value == FRESH_FIELD_A) return FRESH_FIELD_A;
         }
         return value != null && value >= 0 && value <= SHINY ? value : natural(entity.getUUID(), legacy);
+    }
+
+    // Calves retain the existing rare draw. An ordinary win instead records a native
+    // miss at birth, so growing up cannot reveal a marking that was never visible.
+    private static byte atAge(Entity animal, byte choice) {
+        if (choice == 1 && (animal.getType() == EntityTypes.CAMEL || animal.getType() == EntityTypes.DOLPHIN)
+                && animal instanceof net.minecraft.world.entity.AgeableMob young && young.isBaby()) return 0;
+        return choice;
     }
 
     static byte fieldResult(Byte stored) {
@@ -252,12 +261,14 @@ public final class ShinyCharm {
                 && region.getCenter().equals(animal.chunkPosition())
                 && region.getChunk(region.getCenter().x(), region.getCenter().z()) instanceof ProtoChunk chunk
                 && !(chunk instanceof ImposterProtoChunk)) {
-            UUID id = animal.getUUID();
-            byte choice = generatedChoice(WildlifeMorphs.species(animal), id, WildlifeMorphs.eligible(animal));
-            appendGenerated(chunk.getEntities(), id, choice, insert);
+            appendGenerated(chunk.getEntities(), animal.getUUID(), generatedChoice(animal), insert);
             return;
         }
         insert.run();
+    }
+
+    static byte generatedChoice(Entity animal) {
+        return atAge(animal, generatedChoice(WildlifeMorphs.species(animal), animal.getUUID(), WildlifeMorphs.eligible(animal)));
     }
 
     static byte generatedChoice(String species, UUID id, boolean rareEnabled) {
@@ -302,21 +313,24 @@ public final class ShinyCharm {
 
     public static void onSpawn(ServerLevel level, Entity animal) {
         if (saved == null || !WildlifeMorphs.hasRoll(animal) || stored(animal) != null) return;
-        if (freshField(animal)) {
-            // One ordinary slot only. The charm affects rare slots exclusively.
+        boolean freshOnly = freshField(animal);
+        if (freshOnly) {
             boolean fresh = animal instanceof DwarfChameleon c ? c.claimFreshCoat()
+                    : animal instanceof Tiger tiger ? tiger.claimFreshCoat()
+                    : animal instanceof GardenEel eel ? eel.claimFreshCoat()
+                    : animal instanceof Seahorse fish ? fish.claimFreshCoat()
                     : ((RedPanda) animal).claimFreshCoat();
-            if (fresh && WildlifeMorphs.canRoll(animal)) {
-                remember(animal, freshFieldChoice(animal.getUUID()));
-            }
-            return;
+            if (!fresh) return;
         }
-        if (WildlifeMorphs.minecraft(animal)) {
+        if (freshOnly || WildlifeMorphs.minecraft(animal)) {
             if (!WildlifeMorphs.canRoll(animal)) return;
             long roll = roll(animal.getUUID(), false);
             boolean rare = WildlifeMorphs.eligible(animal)
                     && (roll == 0 || bonusCandidate(roll) && carrier(level, animal) != null);
-            remember(animal, rare ? SHINY : fieldOrdinary(WildlifeMorphs.species(animal), animal.getUUID()));
+            // Keep natural and charm-promoted jungle tigers ahead of the independent field draw.
+            if (rare) remember(animal, SHINY);
+            else remember(animal, freshOnly ? freshFieldChoice(animal.getUUID())
+                    : atAge(animal, fieldOrdinary(WildlifeMorphs.species(animal), animal.getUUID())));
             return;
         }
         // Most of our own creatures can keep their established deterministic UUID roll.
@@ -363,6 +377,13 @@ public final class ShinyCharm {
 
     public static void saveBucket(Mob mob, ItemStack stack) {
         if (saved == null || (!WildlifeMorphs.hasRoll(mob) && !(mob instanceof Canary))) return;
+        if (mob instanceof Seahorse) {
+            // Preserve the actual hit OR miss. Never manufacture a legacy UUID coat on capture.
+            Byte choice = stored(mob);
+            if (choice != null && (choice == FRESH_BASE || choice == FRESH_FIELD_A) && WildlifeMorphs.canRoll(mob))
+                CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, choice));
+            return;
+        }
         CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> {
             if (WildlifeMorphs.hasRoll(mob)) tag.putByte(STORED_COAT, encoded(mob, coat(mob)));
             if (mob instanceof Canary bird) tag.putBoolean("CanaryMale", bird.male());
@@ -372,6 +393,12 @@ public final class ShinyCharm {
     public static void loadBucket(Mob mob, CompoundTag tag) {
         if (saved != null && WildlifeMorphs.hasRoll(mob)) {
             byte value = tag.getByteOr(STORED_COAT, (byte) -1);
+            // The common hook precedes Seahorse.setVariant. Inspect the saved host, not constructor yellow.
+            if (mob instanceof Seahorse) {
+                if (tag.getIntOr("Variant", -1) == SeahorseRules.Variant.YELLOW.ordinal()
+                        && (value == FRESH_BASE || value == FRESH_FIELD_A)) remember(mob, value);
+                return;
+            }
             remember(mob, WildlifeMorphs.minecraft(mob) ? fieldResult(value) : value);
         }
         if (mob instanceof Canary bird) bird.setMale(tag.getBooleanOr("CanaryMale", bird.male()));

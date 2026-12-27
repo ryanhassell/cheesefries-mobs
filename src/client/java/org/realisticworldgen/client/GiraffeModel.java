@@ -205,6 +205,9 @@ public final class GiraffeModel extends EntityModel<GiraffeRenderState> {
                 // goes back on the hind legs and the neck leans away and the head comes up; the strike snaps the leg out and it drops back.
                 float lift=smooth(s.lift()),strike=s.strike();
                 float out=strike<=0F?0F:strike<.3F?smooth(strike/.3F):1F-smooth((strike-.3F)/.7F);
+                // The synced tell stays fully raised through the kick. Lower it with
+                // the retracting stroke so the next gait does not drop a raised hoof.
+                if(strike>.3F) lift=out;
                 ModelPart leg=ind<.5F?fl:fr;
                 leg.xRot=-(.85F*lift+.7F*out);
                 leg.y=legY0-1.5F*lift-1F*out;
