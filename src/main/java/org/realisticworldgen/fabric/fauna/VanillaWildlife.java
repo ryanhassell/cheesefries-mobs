@@ -260,7 +260,16 @@ public final class VanillaWildlife {
             int x=chunk.getMiddleBlockX(),z=chunk.getMiddleBlockZ();
             pos=new BlockPos(x,Heights.free(level,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,x,z),z);
         }
-        return biomeChoices(biome(level,pos),category,existing,generation,planet);
+        var habitat=biome(level,pos);
+        var choices=biomeChoices(habitat,category,existing,generation,planet);
+        // The dry savanna list deliberately omits crocodiles. At an actual river bank
+        // keep the registered entry for this roll only, outside the biome cache.
+        if(!planet&&!generation&&category==MobCategory.CREATURE&&"savanna".equals(habitat)&&choices!=existing) {
+            for(var row:existing.unwrap())if(row.value().type()==CrocodileContent.CROCODILE
+                    &&savannaBank(level,pos)&&!contains(choices,CrocodileContent.CROCODILE))
+                return WeightedList.<SpawnerData>builder().addAll(choices).add(row.value(),row.weight()).build();
+        }
+        return choices;
     }
 
     public static WeightedList<SpawnerData> biomeChoices(String biome,MobCategory category,
@@ -384,6 +393,8 @@ public final class VanillaWildlife {
             }
             return false;
         }
+        if(planet==null&&a.id.equals("crocodile")&&"savanna".equals(habitat))
+            return reason==EntitySpawnReason.NATURAL&&savannaBank(level,pos);
         if(!VanillaHabitats.accepts(a.id,habitat))return false;
         // A biome cell at a gas hollow's edge also includes safe ground above the gas.
         if(planet!=null&&habitat.equals("limnic_gas")
@@ -572,6 +583,31 @@ public final class VanillaWildlife {
             } else if(location(row,level,pos))return true;
         }
         return false;
+    }
+
+    // A Normal river can put the dry side of the seam in savanna. Follow only
+    // contiguous open surface water from the bank to a two-deep river column.
+    private static boolean savannaBank(ServerLevelAccessor level,BlockPos pos) {
+        int sea=level.getSeaLevel();
+        if(pos.getY()<sea||pos.getY()>sea+1||!level.hasChunkAt(pos))return false;
+        var bank=level.getBlockState(pos.below());
+        if(!(bank.is(BlockTags.SAND)||bank.is(Blocks.GRAVEL))||!level.getBlockState(pos).isAir()
+                ||level.getRawBrightness(pos,0)<=8||!level.canSeeSky(pos))return false;
+        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var edge=pos.atY(sea-1);
+            for(int i=0;i<CrocodileContent.DEEP_WITHIN;i++) {
+                edge=edge.relative(side);
+                if(!level.hasChunkAt(edge)||!level.getBlockState(edge.above()).isAir()
+                        ||!riverSource(level.getBlockState(edge)))break;
+                if(riverSource(level.getBlockState(edge.below()))
+                        &&level.getBiome(edge).is(net.minecraft.world.level.biome.Biomes.RIVER))return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean riverSource(BlockState state) {
+        return state.is(Blocks.WATER)&&state.getFluidState().isSource();
     }
 
     // MOTION_BLOCKING puts the duck in air above the pond. A dry bank may be

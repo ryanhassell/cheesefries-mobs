@@ -177,10 +177,15 @@ public final class FlamingoModel extends EntityModel<FlamingoRenderState> {
             handBeat=BirdAnimations.beat(ph-.06F,SWING,FOLD_AT);
         }
         float settle=still*BirdAnimations.ruffle(t*.0037F+own*2.2F);
+        // The folded arm rests outside the flank. As it opens, ease its hinge
+        // just inside the trunk (half-width 2.5) as the wrist swings out.
+        float wingScale=1-.5F*chick;
+        float shoulder=2.45F+.5F*wingScale*(1-MobAnimations.ease(2*open));
         for(int s2=0;s2<2;s2++) {
             int side=s2==0?1:-1;
             BirdAnimations.wing(wings[s2],side,FOLD,open,armBeat,handBeat,0,settle+.3F*flag*Math.max(0,sweep));
-            wings[s2].root().xScale=wings[s2].root().yScale=wings[s2].root().zScale=1-.5F*chick;
+            wings[s2].root().xScale=wings[s2].root().yScale=wings[s2].root().zScale=wingScale;
+            if(open>0)wings[s2].root().x=side*shoulder;
         }
 
         // ---- THE LEGS ----

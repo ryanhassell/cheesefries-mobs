@@ -87,6 +87,56 @@ class WildlifeMigrationTests {
         assertSame(known,WildlifeMigration.plan(common,rare,catalog,known,Set.of()).places());
     }
 
+    @Test void oldMuleSightingsNeverCountAsSpottedBlankets() throws Exception {
+        String base = "minecraft_mule.base", blanket = "minecraft_mule.real_a";
+        var old = Locations.EMPTY.first("minecraft_mule.pale", HOME).first("minecraft_mule.shiny", FAR);
+        var plan = WildlifeMigration.plan(loaded("field_guide", "minecraft_mule.pale", FIRST),
+                loaded("rare_sightings", "minecraft_mule", LATER), WildlifeMorphs.forms(), old,
+                WildlifeMigration.WITHHELD_RARE);
+        assertEquals(Set.of(base), plan.ordinary());
+        assertTrue(plan.rare().isEmpty());
+        assertEquals(HOME, plan.places().positions().get(base));
+        assertFalse(plan.places().positions().containsKey(blanket));
+        var book = loaded("field_guide_v2", base, FIRST);
+        assertTrue(book.getCriterion(base).isDone());
+        assertFalse(book.getCriterion(blanket).isDone());
+        assertTrue(loaded("field_guide_v2", base, FIRST, blanket, LATER).getCriterion(blanket).isDone());
+    }
+
+    @Test void nativeTurtleAndRetiredTintsGrantOnlyTheOriginalPage() throws Exception {
+        String base = "minecraft_turtle.base", shell = "minecraft_turtle.real_a";
+        var old = Locations.EMPTY.first("minecraft_turtle.warm", HOME).first("minecraft_turtle.shiny", FAR);
+        var plan = WildlifeMigration.plan(loaded("field_guide", "minecraft_turtle.warm", FIRST,
+                        "minecraft_turtle.pale", LATER), loaded("rare_sightings", "minecraft_turtle", LATER),
+                WildlifeMorphs.forms(), old, WildlifeMigration.WITHHELD_RARE);
+        assertEquals(Set.of(base), plan.ordinary());
+        assertTrue(plan.rare().isEmpty());
+        assertEquals(HOME, plan.places().positions().get(base));
+        assertFalse(plan.places().positions().containsKey(shell));
+        var book = loaded("field_guide_v2", base, FIRST);
+        assertTrue(book.getCriterion(base).isDone());
+        assertFalse(book.getCriterion(shell).isDone());
+        assertTrue(loaded("field_guide_v2", base, FIRST, shell, LATER).getCriterion(shell).isDone());
+    }
+
+    @Test void nativeFrogRecordsAndRetiredTintNeverCountAsTheMask() throws Exception {
+        String mask = "minecraft_frog.real_a";
+        for (String climate : List.of("temperate", "warm", "cold")) {
+            String key = "minecraft_frog." + climate;
+            var old = Locations.EMPTY.first(key, HOME).first("minecraft_frog.shiny", FAR);
+            var plan = WildlifeMigration.plan(loaded("field_guide", key, FIRST),
+                    loaded("rare_sightings", "minecraft_frog", LATER), WildlifeMorphs.forms(),
+                    old, WildlifeMigration.WITHHELD_RARE);
+            assertEquals(Set.of(key), plan.ordinary());
+            assertTrue(plan.rare().isEmpty());
+            assertEquals(old, plan.places());
+            var book = loaded("field_guide_v2", key, FIRST);
+            assertTrue(book.getCriterion(key).isDone());
+            assertFalse(book.getCriterion(mask).isDone());
+            assertTrue(loaded("field_guide_v2", key, FIRST, mask, LATER).getCriterion(mask).isDone());
+        }
+    }
+
     @Test void brownAndRetiredHorseTintDoNotDiscoverBayDun() throws Exception {
         String brown = "minecraft_horse.brown", dun = "minecraft_horse.real_a";
         var places = Locations.EMPTY.first(brown, HOME).first("minecraft_horse.shiny", FAR);

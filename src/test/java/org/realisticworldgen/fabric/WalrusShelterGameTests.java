@@ -9,6 +9,7 @@ import net.minecraft.world.entity.EntityProcessor;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -18,6 +19,46 @@ import net.minecraft.world.phys.Vec3;
 import java.util.UUID;
 
 public class WalrusShelterGameTests {
+    @GameTest
+    public void walrusFloeNeedsWaterBelowAndRoomAbove(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var feet=helper.absolutePos(new BlockPos(3,3,3));
+        var floor=feet.below();
+        var below=floor.below();
+        var oldWater=level.getBlockState(below);
+        var oldFloor=level.getBlockState(floor);
+        var oldFeet=level.getBlockState(feet);
+        var oldHead=level.getBlockState(feet.above());
+        var type=PackIceLife.WALRUS;
+        try {
+            level.setBlock(feet.above(),Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(feet,Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(floor,Blocks.ICE.defaultBlockState(),18);
+            level.setBlock(below,Blocks.WATER.defaultBlockState(),18);
+            helper.assertTrue(SpawnPlacements.isSpawnPositionOk(type,level,feet),"open sea ice over water");
+            level.setBlock(feet.above(),Blocks.STONE.defaultBlockState(),18);
+            helper.assertTrue(!SpawnPlacements.isSpawnPositionOk(type,level,feet),"no headroom");
+            level.setBlock(feet.above(),Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(feet,Blocks.WATER.defaultBlockState(),18);
+            helper.assertTrue(!SpawnPlacements.isSpawnPositionOk(type,level,feet),"submerged floe");
+            level.setBlock(feet,Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(floor,Blocks.BRITTLE_ICE.defaultBlockState(),18);
+            helper.assertTrue(!SpawnPlacements.isSpawnPositionOk(type,level,feet),"fragile lid");
+            level.setBlock(floor,Blocks.ICE.defaultBlockState(),18);
+            level.setBlock(below,Blocks.AIR.defaultBlockState(),18);
+            helper.assertTrue(!SpawnPlacements.isSpawnPositionOk(type,level,feet),"unsupported ice");
+            level.setBlock(floor,Blocks.GRAVEL.defaultBlockState(),18);
+            level.setBlock(below,Blocks.STONE.defaultBlockState(),18);
+            helper.assertTrue(SpawnPlacements.isSpawnPositionOk(type,level,feet),"ordinary beach");
+        } finally {
+            level.setBlock(below,oldWater,18);
+            level.setBlock(floor,oldFloor,18);
+            level.setBlock(feet,oldFeet,18);
+            level.setBlock(feet.above(),oldHead,18);
+        }
+        helper.succeed();
+    }
+
     private static final class Beach implements AutoCloseable {
         final GameTestHelper helper;
         final ServerLevel level;

@@ -201,6 +201,52 @@ class WingbeatTests {
         check(root,t->{s.ageInTicks=t;s.fly=1;s.beat=(t*.09F)%1;model.setupAnim(s);});
     }
 
+    // The solid trunk spans x +/-2.5, y -3..2, z -4..5 in body space.
+    // Check the arm itself, not the wrist or the tips crossing over the rump.
+    private static void checkFlamingoShoulders(ModelPart root,FlamingoRenderState s) {
+        for(String side:new String[]{"right","left"}) {
+            var wing=root.getChild("body").getChild("wing_"+side);
+            if(s.fly==0&&s.run==0) {
+                assertEquals(3.05F,Math.abs(wing.x),.0001F,"original folded offset");
+                continue;
+            }
+            var point=new Vector3f();
+            boolean[] inside={false};
+            wing.visit(new PoseStack(),(pose,path,index,box)->{
+                if(!path.equals("/arm_"+side))return;
+                for(var face:box.polygons)for(var vertex:face.vertices()) {
+                    pose.pose().transformPosition(vertex.worldX(),vertex.worldY(),vertex.worldZ(),point).mul(16);
+                    if(Math.abs(point.x)<2.499F&&point.y>-3&&point.y<2&&point.z>-4&&point.z<5)inside[0]=true;
+                }
+            });
+            assertTrue(inside[0],side+" arm detached at age "+s.ageInTicks+" beat "+s.beat);
+        }
+    }
+
+    @Test void flamingoWingsMeetTheTrunkAcrossTheGlideAndReturnToRest() {
+        var root=FlamingoModel.createBodyLayer().bakeRoot();
+        var model=new FlamingoModel(root);
+        var s=new FlamingoRenderState();
+        for(int i=0;i<96;i++) {
+            s.ageInTicks=80+i*.125F; // Includes the tick 88 glide at beat .92.
+            FlamingoRenderer.fill(s,true,0,0,0,0,0,false,false,false,false,s.ageInTicks,.25F);
+            model.setupAnim(s);
+            checkFlamingoShoulders(root,s);
+        }
+        // A direct nest flight opens from folded wings without a running stroke.
+        for(int i=0;i<=32;i++) {
+            s.ageInTicks=92+i*.125F;
+            FlamingoRenderer.fill(s,true,.25F+i/80F,0,0,0,0,false,false,false,false,s.ageInTicks,.25F);
+            model.setupAnim(s);
+            checkFlamingoShoulders(root,s);
+        }
+        for(boolean chick:new boolean[]{false,true}) {
+            FlamingoRenderer.fill(s,false,0,0,0,0,0,false,false,false,chick,s.ageInTicks,.25F);
+            model.setupAnim(s);
+            checkFlamingoShoulders(root,s);
+        }
+    }
+
     @Test void flamingoKeepsItsRunningStrokeUntilTheFlyingStrokeTakesOver() {
         var root=FlamingoModel.createBodyLayer().bakeRoot();
         var model=new FlamingoModel(root);
@@ -213,6 +259,7 @@ class WingbeatTests {
         s.ageInTicks=80;
         FlamingoRenderer.fill(s,false,0,0,0,0,0,false,false,true,false,80,.25F);
         model.setupAnim(s);
+        checkFlamingoShoulders(root,s);
         float start=height(left),min=100,max=-100;
         for(int tick=0;tick<4;tick++) {
             motion.tick(true,false,BirdFlight.Phase.CLIMB);
@@ -221,6 +268,7 @@ class WingbeatTests {
                 s.ageInTicks=80+tick+partial;
                 FlamingoRenderer.fill(s,true,motion.launch(partial),0,0,0,0,false,false,true,false,s.ageInTicks,.25F);
                 model.setupAnim(s);
+                checkFlamingoShoulders(root,s);
                 float a=height(left),b=height(right);
                 assertEquals(a,b,.001F);
                 if(tick==0&&i==0)assertEquals(start,a,.001F,"stroke at liftoff");
@@ -243,12 +291,14 @@ class WingbeatTests {
         s.ageInTicks=112;
         FlamingoRenderer.fill(s,true,0,motion.land(1),0,0,0,false,false,false,false,112,.25F);
         model.setupAnim(s);
+        checkFlamingoShoulders(root,s);
         float last=height(wing);
         for(int i=0;i<=12;i++) {
             motion.tick(false,true,BirdFlight.Phase.GROUNDED);
             s.ageInTicks=112+i;
             FlamingoRenderer.fill(s,false,0,motion.land(0),0,0,0,false,false,false,false,s.ageInTicks,.25F);
             model.setupAnim(s);
+            checkFlamingoShoulders(root,s);
             if(i==0)assertEquals(last,height(wing),.001F,"same instant either side of touchdown");
             if(i<12)assertEquals(s.ageInTicks*.09F%1,s.beat,.0001F);
         }

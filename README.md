@@ -1,10 +1,18 @@
-# Cheesefries’ Mobs 0.62.107
+# Cheesefries’ Mobs 0.62.108
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Look for a [masked common frog](https://www.froglife.org/info-advice/amphibians-and-reptiles/common-frog-2/) among new temperate frogs, a [radiating shell](https://www.nps.gov/pais/learn/nature/green.htm) on a new adult sea turtle and a [spotted blanket](https://cci-assets-production.s3.us-east-2.amazonaws.com/auctions/3965/ozpGnTmfdrBn34bWFz9ww9yin5uQtXMFQRaXlmPl.pdf#page=32) on a new mule or mule foal. Each pattern has a separate one in sixteen chance on a compatible new animal. Hatchlings keep their usual shell as they grow. The Shiny Charm only affects rare forms.
+
+Watch a dipper peck twice at the same shallow gravel bed or a cave woodrat investigate a sparkling wall. Look for walruses and grey seals at sea ice with a way back into the water. In normal Minecraft worlds, crocodiles can use riverbanks on the savanna side of the biome boundary. Flamingos keep their wings attached through takeoff, flight and landing.
+
+Fauna Minecraftia separates sightings from different worlds, even if a late packet arrives after reconnecting. The [illustrated guide](https://fauna-minecraftia.reliableion7.chatgpt.site/) shows each additional pattern beside its original.
+
+## Earlier changes in r123
 
 A new brown horse or foal has a one in sixteen chance to carry the ordinary Bay dun pattern. Look for dark leg bars and a stripe along its back. The foal keeps its markings as it grows. All seven original horse skins remain available, and existing horses keep their appearance. See the [University of Tennessee coat guide](https://solutions.tennessee.edu/?view_pub_pdf=485#page=4) and the [UC Davis description of dun markings](https://vgl.ucdavis.edu/test/dun-horse).
 
@@ -14,9 +22,9 @@ Place one layer of salt on clear, level ground and leave room for a bison to low
 
 Open Fauna Minecraftia and choose an animal or coat you’ve seen. Drag the model to turn it, press Space for a closer look and use Tab or Shift+Tab to compare markings from the same angle. Unknown species keep their silhouettes and unseen forms keep their question marks.
 
-The book covers 259 species, with 508 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
+The book covers 259 species, with 511 ordinary forms and 56 rare ones. Look for the white patches on a piebald beaver, river otter or moose. Real animals have field notes and references in the illustrated checklist. Fantasy creatures have their own lore.
 
-The 131 original Minecraft appearances keep their skins. Sixteen species can also roll one of 29 separately painted looks when they enter the world. Existing Minecraft pets keep their native appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
+The 131 original Minecraft appearances keep their skins. Nineteen species can also roll one of 32 separately painted looks when they enter the world. Existing Minecraft pets keep their native appearance. The revised journal imports matching discoveries and keeps the previous records in your save. Retired colors give no credit for newly documented markings.
 
 Build nests and hollows for local birds and look for the new sled journey advancements. Cave swiftlets check which flock owns a nest before returning and give up their claim if the supporting wall disappears.
 
@@ -126,9 +134,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.107 and World Generator 0.15.107. Biomes 0.6.107 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.108 and World Generator 0.15.108. Biomes 0.6.108 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.107.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.108.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -200,7 +208,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.107 · World Generator 0.15.107 · Biomes 0.6.107 · Mobs 0.62.107 · Weather & Effects 0.1.107
+Core 0.14.108 · World Generator 0.15.108 · Biomes 0.6.108 · Mobs 0.62.108 · Weather & Effects 0.1.108
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

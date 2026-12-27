@@ -100,6 +100,62 @@ public class StockGameTests {
     }
 
     @GameTest
+    public void savannaRiverBankKeepsItsRegisteredCrocodile(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
+        var savanna=level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.SAVANNA);
+        var settings=savanna.value().getAttributes().applyModifier(spawns,spawns.defaultValue());
+        checkSavannaBank(level,settings.getMobsToSpawn(MobCategory.CREATURE));
+        helper.succeed();
+    }
+
+    private static void checkSavannaBank(net.minecraft.server.level.ServerLevel level,
+                                         WeightedList<MobSpawnSettings.SpawnerData> base) {
+        var type=org.realisticworldgen.fabric.fauna.CrocodileContent.CROCODILE;
+        var entry=base.unwrap().stream().filter(e->e.value().type()==type).findFirst().orElseThrow();
+        var at=new BlockPos(12,63,7);
+        var deep=at.below().east(4);
+        var cells=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.Block>();
+        cells.put(at.below(),Blocks.SAND);
+        for(int i=1;i<=4;i++)cells.put(at.below().east(i),Blocks.WATER);
+        var loaded=new java.util.concurrent.atomic.AtomicBoolean(true);
+        var access=net.minecraft.world.level.ServerLevelAccessor.class;
+        var view=(net.minecraft.world.level.ServerLevelAccessor)java.lang.reflect.Proxy.newProxyInstance(
+                access.getClassLoader(),new Class<?>[]{access},(proxy,method,args)->switch(method.getName()) {
+                    case "getLevel" -> level;
+                    case "getSeaLevel" -> 63;
+                    case "getRawBrightness" -> 15;
+                    case "canSeeSky" -> true;
+                    case "hasChunkAt" -> loaded.get()||((BlockPos)args[0]).getX()<16;
+                    case "getBiome","getBlockState" -> {
+                        var p=(BlockPos)args[0];
+                        check(loaded.get()||p.getX()<16,"unloaded channel read");
+                        if(method.getName().equals("getBiome"))yield net.minecraft.core.Holder.Reference.createStandAlone(
+                                new net.minecraft.core.HolderOwner<net.minecraft.world.level.biome.Biome>(){},
+                                p.equals(deep)?Biomes.RIVER:Biomes.SAVANNA);
+                        yield cells.getOrDefault(p,Blocks.AIR).defaultBlockState();
+                    }
+                    default -> throw new AssertionError(method);
+                });
+        java.util.function.Consumer<Boolean> expect=wet->{
+            var rolls=VanillaWildlife.choices(view,at,MobCategory.CREATURE,base,false);
+            var rows=rolls.unwrap().stream().filter(e->e.value().type()==type).toList();
+            check(wet?rows.size()==1&&rows.getFirst().value()==entry.value()
+                    &&rows.getFirst().weight()==entry.weight():rows.isEmpty(),"bank picker wet="+wet);
+            check(VanillaWildlife.rules(type,view,EntitySpawnReason.NATURAL,at,level.getRandom(),()->false)==wet,
+                    "bank placement wet="+wet);
+        };
+        expect.accept(false);
+        cells.put(deep.below(),Blocks.WATER);
+        expect.accept(true);
+        loaded.set(false);
+        expect.accept(false);
+        loaded.set(true);
+        cells.put(at.below().east(),Blocks.STONE);
+        expect.accept(false);
+    }
+
+    @GameTest
     public void vanillaDuckRaftsUseWaterAndWetBanks(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=new BlockPos(15,63,7);

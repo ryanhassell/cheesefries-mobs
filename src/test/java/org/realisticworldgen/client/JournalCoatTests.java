@@ -74,6 +74,27 @@ class JournalCoatTests {
                 int pixel = art.getRGB(x,y);
                 if ((pixel >>> 24) == 0) emptySpace = true;
                 else hasPaint = true;
+                // FrogModel.croaking_body is a 7x2x3 box at (26,5), tongue a 4x0x7 plane at (17,13).
+                if ("minecraft_frog".equals(row[0]) && ((x >= 29 && x < 43 && y >= 5 && y < 8)
+                        || (x >= 26 && x < 46 && y >= 8 && y < 10)
+                        || (x >= 24 && x < 32 && y >= 13 && y < 20))) {
+                    assertEquals(0, pixel >>> 24, "throat or tongue painted at " + x + "," + y);
+                }
+                if ("minecraft_turtle".equals(row[0]) && (pixel >>> 24) != 0) {
+                    // AdultTurtleModel body.0 upper shell and rim only. Exclude the underside and egg belly.
+                    boolean rim = y >= 37 && y < 43 && x >= 13 && x < 51;
+                    boolean shell = y >= 43 && y < 63 && ((x >= 7 && x < 13) || (x >= 32 && x < 57));
+                    assertTrue(rim || shell, "Outside adult shell at " + x + "," + y);
+                }
+                if ("minecraft_mule".equals(row[0]) && (pixel >>> 24) != 0) {
+                    // Body top, sides and rump. Keep chest, tail, head, legs and underside native.
+                    boolean foal = src.getPath().endsWith("/mule_baby.png");
+                    boolean top = foal ? y >= 13 && y < 27 && x >= 14 && x < 22
+                            : y >= 32 && y < 54 && x >= 22 && x < 32;
+                    boolean walls = foal ? y >= 27 && y < 33 && (x < 14 || (x >= 22 && x < 44))
+                            : y >= 54 && y < 64 && (x < 22 || x >= 32);
+                    assertTrue(top || walls, "Outside mule body at " + x + "," + y);
+                }
                 int base = original.getRGB(x,y);
                 int result = overlay ? CoatPaint.stamp(base, base, pixel) : pixel;
                 if ((base >>> 24) != (result >>> 24)) fail("Cutout changed at " + x + "," + y + " in " + id);
@@ -83,6 +104,19 @@ class JournalCoatTests {
             if (overlay) assertTrue(emptySpace, line);
             assertTrue(changed, line);
         }
+
+        var muleSheets = sheets.stream().map(Identifier::getPath)
+                .filter(p -> p.startsWith("textures/coat/minecraft_mule.real_a/")).toList();
+        assertEquals(Set.of("textures/coat/minecraft_mule.real_a/mule.png",
+                "textures/coat/minecraft_mule.real_a/mule_baby.png"), Set.copyOf(muleSheets));
+
+        var turtleSheets = sheets.stream().map(Identifier::getPath)
+                .filter(p -> p.startsWith("textures/coat/minecraft_turtle.real_a/")).toList();
+        assertEquals(java.util.List.of("textures/coat/minecraft_turtle.real_a/turtle.png"), turtleSheets);
+
+        var frogSheets = sheets.stream().map(Identifier::getPath)
+                .filter(p -> p.startsWith("textures/coat/minecraft_frog.real_a/")).toList();
+        assertEquals(java.util.List.of("textures/coat/minecraft_frog.real_a/frog_temperate.png"), frogSheets);
 
         var horseSheets = sheets.stream().map(Identifier::getPath)
                 .filter(p -> p.startsWith("textures/coat/minecraft_horse.real_a/")).toList();
@@ -153,7 +187,8 @@ class JournalCoatTests {
     @Test void noVanillaEntityTexturesAreReplacedByTheMod() throws IOException {
         // Check every paint host plus native forms that must never be used as an underlay.
         var sourcesToCheck = new HashSet<String>();
-        for (String name : Set.of("cow/cow_warm", "wolf/wolf", "cow/cow_cold", "wolf/wolf_snowy")) {
+        for (String name : Set.of("cow/cow_warm", "wolf/wolf", "cow/cow_cold", "wolf/wolf_snowy",
+                "frog/frog_temperate", "frog/frog_warm", "frog/frog_cold", "turtle/turtle", "turtle/turtle_baby")) {
             sourcesToCheck.add("textures/entity/" + name + ".png");
         }
         for (String line : Files.readAllLines(TABLE)) {
@@ -163,6 +198,79 @@ class JournalCoatTests {
             String path = "assets/minecraft/" + name;
             var sources = JournalCoatTests.class.getClassLoader().getResources(path);
             assertEquals(1, java.util.Collections.list(sources).size(), path);
+        }
+    }
+
+    @Test void spottedBlanketUsesTheNativeMuleAndItsOwnFoalSheet() throws IOException {
+        var preview = new VanillaFaunaPreview();
+        String species = "minecraft_mule";
+        var choice = preview.select(species, "real_a");
+        assertEquals("Spotted blanket", WildlifeMorphs.label(species, "real_a"));
+        assertEquals("base", choice.variant());
+        assertEquals("minecraft_mule.real_a", choice.palette().design());
+        var state = new net.minecraft.client.renderer.entity.state.DonkeyRenderState();
+        assertTrue(VanillaFaunaPreview.populate(state, choice, null));
+        assertEquals(net.minecraft.world.entity.EntityTypes.MULE, state.entityType);
+        assertFalse(state.isBaby);
+        assertFalse(state.hasChest);
+        assertNull(preview.select(species, "base").palette());
+        assertNull(preview.select(species, "real_b"));
+        assertNull(preview.select(species, "shiny"));
+        for (var name : Set.of("mule.png", "mule_baby.png")) {
+            var source = Identifier.parse("minecraft:textures/entity/horse/" + name);
+            assertEquals(64, open(source).getWidth());
+            assertEquals(64, open(source).getHeight());
+            assertEquals("realistic_worldgen:textures/coat/minecraft_mule.real_a/" + name,
+                    MorphTextures.paintedId(source, choice.palette()).toString());
+        }
+    }
+
+    @Test void radiatingShellUsesOnlyTheAdultTurtleBody() throws IOException {
+        String species = "minecraft_turtle";
+        var preview = new VanillaFaunaPreview();
+        assertNull(preview.select(species, "base").palette());
+        assertNull(preview.select(species, "real_b"));
+        assertNull(preview.select(species, "shiny"));
+        var choice = preview.select(species, "real_a");
+        assertEquals("Radiating shell", WildlifeMorphs.label(species, "real_a"));
+        assertEquals("base", choice.variant());
+        var state = new net.minecraft.client.renderer.entity.state.TurtleRenderState();
+        assertTrue(VanillaFaunaPreview.populate(state, choice, null));
+        assertFalse(state.isBaby);
+        var adult = Identifier.parse("minecraft:textures/entity/turtle/turtle.png");
+        assertEquals(128, open(adult).getWidth());
+        assertEquals(64, open(adult).getHeight());
+        assertEquals("realistic_worldgen:textures/coat/minecraft_turtle.real_a/turtle.png",
+                MorphTextures.paintedId(adult, choice.palette()).toString());
+    }
+
+    @Test void maskedCommonFrogUsesTheTemperateBodyWithoutChangingNativePreviews() throws IOException {
+        String species = "minecraft_frog";
+        var preview = new VanillaFaunaPreview();
+        // Warm and cold spawn rules resolve biome tags. Rendering needs no placed biomes.
+        var lookup = new net.minecraft.core.RegistrySetBuilder()
+                .add(net.minecraft.core.registries.Registries.BIOME, biome -> {})
+                .add(net.minecraft.core.registries.Registries.FROG_VARIANT,
+                        net.minecraft.world.entity.animal.frog.FrogVariants::bootstrap)
+                .build(net.minecraft.core.RegistryAccess.EMPTY);
+        var mask = preview.select(species, "real_a");
+        assertEquals("Masked common frog", WildlifeMorphs.label(species, "real_a"));
+        assertEquals("temperate", mask.variant());
+        assertEquals("minecraft_frog.real_a", mask.palette().design());
+        assertNull(preview.select(species, "real_b"));
+        assertNull(preview.select(species, "shiny"));
+        var state = new net.minecraft.client.renderer.entity.state.FrogRenderState();
+        assertTrue(VanillaFaunaPreview.populate(state, mask, lookup));
+        assertEquals("minecraft:textures/entity/frog/frog_temperate.png", state.texture.toString());
+        assertEquals("realistic_worldgen:textures/coat/minecraft_frog.real_a/frog_temperate.png",
+                MorphTextures.paintedId(state.texture, mask.palette()).toString());
+        for (String climate : Set.of("cold", "warm", "temperate")) {
+            var nativeChoice = preview.select(species, climate);
+            assertNull(nativeChoice.palette());
+            assertTrue(VanillaFaunaPreview.populate(state, nativeChoice, lookup));
+            assertEquals("minecraft:textures/entity/frog/frog_" + climate + ".png", state.texture.toString());
+            assertEquals(48, open(state.texture).getWidth());
+            assertEquals(48, open(state.texture).getHeight());
         }
     }
 

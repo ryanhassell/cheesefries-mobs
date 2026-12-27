@@ -44,7 +44,7 @@ public final class WoodratDenTap extends Goal {
         double angle=Math.toRadians(yaw),reach=.493*scale;
         return at.add(-Math.sin(angle)*reach,0,Math.cos(angle)*reach);
     }
-    private static boolean stone(BlockState s) {
+    static boolean stone(BlockState s) {
         return s.is(Blocks.STONE)||s.is(Blocks.DEEPSLATE)||s.is(Blocks.TUFF)||s.is(Blocks.BASALT)
                 ||s.is(Blocks.SMOOTH_BASALT)||s.is(Blocks.BLACKSTONE)||s.is(Blocks.ANDESITE)
                 ||s.is(Blocks.GRANITE)||s.is(Blocks.DIORITE)||s.is(Blocks.CALCITE)||s.is(Blocks.DRIPSTONE_BLOCK);

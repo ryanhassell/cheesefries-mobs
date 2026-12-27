@@ -130,6 +130,7 @@ minecraft_fox	shiny	minecraft:textures/entity/fox/fox.png	48	32	all
 minecraft_fox	shiny	minecraft:textures/entity/fox/fox_baby.png	32	32	all
 minecraft_fox	shiny	minecraft:textures/entity/fox/fox_sleep.png	48	32	all
 minecraft_fox	shiny	minecraft:textures/entity/fox/fox_sleep_baby.png	32	32	all
+minecraft_frog	real_a	minecraft:textures/entity/frog/frog_temperate.png	48	48	all
 minecraft_goat	real_a	minecraft:textures/entity/goat/goat.png	64	64	all
 minecraft_goat	real_a	minecraft:textures/entity/goat/goat_baby.png	64	64	all
 minecraft_goat	real_b	minecraft:textures/entity/goat/goat.png	64	64	all
@@ -140,6 +141,8 @@ minecraft_llama	real_a	minecraft:textures/entity/llama/llama_creamy.png	128	64	a
 minecraft_llama	real_a	minecraft:textures/entity/llama/llama_creamy_baby.png	64	64	all
 minecraft_llama	real_b	minecraft:textures/entity/llama/llama_creamy.png	128	64	all
 minecraft_llama	real_b	minecraft:textures/entity/llama/llama_creamy_baby.png	64	64	all
+minecraft_mule	real_a	minecraft:textures/entity/horse/mule.png	64	64	selected
+minecraft_mule	real_a	minecraft:textures/entity/horse/mule_baby.png	64	64	selected
 minecraft_ocelot	real_a	minecraft:textures/entity/cat/ocelot.png	64	32	all
 minecraft_ocelot	real_a	minecraft:textures/entity/cat/ocelot_baby.png	32	32	all
 minecraft_ocelot	shiny	minecraft:textures/entity/cat/ocelot.png	64	32	all
@@ -160,6 +163,7 @@ minecraft_sheep	real_b	minecraft:textures/entity/sheep/sheep.png	64	32	all
 minecraft_sheep	real_b	minecraft:textures/entity/sheep/sheep_baby.png	64	32	all
 minecraft_sheep	real_b	minecraft:textures/entity/sheep/sheep_wool.png	64	32	all
 minecraft_sheep	real_b	minecraft:textures/entity/sheep/sheep_wool_baby.png	64	32	all
+minecraft_turtle	real_a	minecraft:textures/entity/turtle/turtle.png	128	64	selected
 minecraft_wolf	real_a	minecraft:textures/entity/wolf/wolf_woods.png	64	32	all
 minecraft_wolf	real_a	minecraft:textures/entity/wolf/wolf_woods_angry.png	64	32	all
 minecraft_wolf	real_a	minecraft:textures/entity/wolf/wolf_woods_angry_baby.png	32	32	all

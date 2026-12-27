@@ -88,11 +88,13 @@ minecraft_donkey.real_a	field	base	Barred gray dun	A dark cross marks the gray s
 minecraft_donkey.real_b	field	base	White-spotted donkey	Uneven white patches break up the coat, leaving islands of color along the sides.	https://vgl.vetmed.ucdavis.edu/test/dominant-white-donkey
 minecraft_fox.real_a	field	red	Cross fox	A dark bar across the shoulders meets the stripe down the back to form a cross.	https://www2.gov.bc.ca/assets/gov/sports-recreation-arts-and-culture/outdoor-recreation/fishing-and-hunting/hunting/trapping/red_fox.pdf#page=1
 minecraft_fox.shiny	field	red	Silver fox	Silver-tipped hairs brighten the back and upper flanks while the face and feet stay dark.	https://www.adfg.alaska.gov/index.cfm?adfg=redfox.printerfriendly
+minecraft_frog.real_a	field	temperate	Masked common frog	A dark mask extends back from each eye. Look for dark patches on the back and bars across the hind legs.	https://www.froglife.org/info-advice/amphibians-and-reptiles/common-frog-2/
 minecraft_goat.real_a	field	base	Valais Blackneck	The long coat changes sharply from black to white halfway between the shoulders and hips.	https://breeds.okstate.edu/goats/valais-blackneck-goats
 minecraft_goat.real_b	field	base	Chamoisee	A narrow black stripe follows the spine above warm brown flanks and black legs.	https://breeds.okstate.edu/goats/alpine-goats
 minecraft_horse.real_a	field	brown	Bay dun	A dark stripe runs along the back. Look for short bars on the legs and a dark mane and tail.	https://vgl.ucdavis.edu/test/dun-horse
 minecraft_llama.real_a	field	creamy	Tuxedo llama	A white blaze, broad white chest and four white socks stand out against deep brown fur.	https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6
 minecraft_llama.real_b	field	creamy	Appaloosa llama	Dark brown spots climb the long neck, with pale fawn fur showing between them.	https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6
+minecraft_mule.real_a	field	base	Spotted blanket	Brown spots break up a cream patch across the hips. Look for its uneven edge along the back.	https://cci-assets-production.s3.us-east-2.amazonaws.com/auctions/3965/ozpGnTmfdrBn34bWFz9ww9yin5uQtXMFQRaXlmPl.pdf#page=32
 minecraft_ocelot.real_a	field	base	Gray rosettes	Long, black-edged rosettes link into chains along the gray-beige flanks.	https://www.catsg.org/living-species-ocelot
 minecraft_ocelot.shiny	field	base	Black on white	A white ocelot photographed in the Paraguayan Chaco still bore bold black markings.	https://www.catsg.org/living-species-ocelot
 minecraft_pig.real_a	field	temperate	Hampshire	A white belt crosses the black pig’s shoulders and runs down both front legs to the feet.	https://breeds.okstate.edu/swine/hampshire-swine
@@ -101,6 +103,7 @@ minecraft_rabbit.real_a	field	brown	English Spot	Black rings frame the eyes, and
 minecraft_rabbit.real_b	field	brown	Japanese Harlequin	Orange and black divide the face down the middle and trade sides on the ears.	https://arba.net/harlequin/
 minecraft_sheep.real_a	field	white	Welsh Torddu	Black runs from under the jaw along the belly, drawing a clear line beneath the white fleece.	https://www.badgerfacesheep.co.uk/breed-standard
 minecraft_sheep.real_b	field	white	Jacob spotting	Irregular black islands break up the white fleece across the back and sides.	https://livestockconservancy.org/jacob-american-sheep/
+minecraft_turtle.real_a	field	base	Radiating shell	Dark, wavy streaks fan out across each brown shell plate above a pale yellow belly.	https://www.nps.gov/pais/learn/nature/green.htm
 minecraft_wolf.real_a	field	woods	Grizzled saddle	Black-tipped hairs form a dark saddle above pale tan flanks and a cream belly.	https://www.nps.gov/noca/learn/nature/wolf-description-and-biology.htm
 moose.shiny	field	*	Piebald	Small brown flecks dotted the broad white patches on a Newfoundland moose.	https://www.gov.nl.ca/hunting-trapping-guide/2026-27/hunting-seasons-and-zones/island/moose/
 musk_ox.warm	field	*	White-faced muskox	Cream hairs brighten the forehead below the horns, and a pale saddle breaks up the dark coat.	https://scholarworks.alaska.edu/bitstream/11122/9423/1/Groves_P_1995.pdf#page=23

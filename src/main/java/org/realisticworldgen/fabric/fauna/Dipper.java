@@ -3,12 +3,16 @@ package org.realisticworldgen.fabric.fauna;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
@@ -25,6 +29,8 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -43,10 +49,15 @@ import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.Spots;
+import org.realisticworldgen.planet.PanAction;
+import org.realisticworldgen.planet.RockFamily;
 
+import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 /** PF-W1B. THE DIPPER (design prospecting-fauna/dipper.md): a small dark bird with a white bib that bobs on a mid-stream stone, then walks under
  *  the water along the bed of the riffle, on {@link PerchBird} (the kingfisher's state-machine pattern; {@code Kingfisher} is final and the
@@ -99,7 +110,22 @@ public final class Dipper extends PerchBird implements SmallFauna {
     private boolean bedActive;
     private static final byte BED_PROBE=102;
     static final int PROBE_TICKS=12;
+    private static final int SECOND_DIP=PROBE_TICKS+4;
+    private static final Set<Identifier> FAMILY_GRAVEL=Arrays.stream(RockFamily.values())
+            .map(f->Identifier.fromNamespaceAndPath("realistic_worldgen",f.id()+"_gravel"))
+            .collect(Collectors.toUnmodifiableSet());
+    private static final TagKey<Block> PANNABLE=TagKey.create(Registries.BLOCK,Identifier.parse("realistic_worldgen:pannable"));
+    private static final Identifier GRAVEL=Identifier.withDefaultNamespace("gravel");
     private int probeAt=-1;
+
+    static boolean timeForPair(int left) {return left>=SECOND_DIP+PROBE_TICKS;}
+
+    // Loose pebbles get a second search after the bird lifts its bill.
+    // Only the exposed block under the feet matters.
+    static boolean shallowGravel(Identifier bed,int depth) {
+        return depth>=PanAction.MIN_WATER&&depth<=PanAction.MAX_WATER
+                &&(GRAVEL.equals(bed)||FAMILY_GRAVEL.contains(bed));
+    }
 
     /** Client only. A short final approach need not fill the landing signal, and
      *  leaving water need not arm a ground launch. Carry the actual wing opening
@@ -277,6 +303,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
         private Mode mode=Mode.FLY_IN;
         private BlockPos spot,home,landing;
         private int wait,left,top,probeUntil;
+        private BlockState gravel;
         private boolean over=true;
         BedWalkGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
 
@@ -295,7 +322,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
         @Override public boolean canContinueToUse() {return !over&&ready()&&(!flying()||approaching());}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
-            over=false;mode=Mode.FLY_IN;wait=probeUntil=0;home=blockPosition();
+            over=false;mode=Mode.FLY_IN;wait=probeUntil=0;gravel=null;home=blockPosition();
             spot=DipperForage.claim(Spots.Claims.of(level()),getUUID(),forage.columns(),position0(),random,level().getGameTime());
             if(spot==null||!level().hasChunkAt(spot)) {stop();return;}
             top=waterTop(level(),spot.getX(),spot.getY(),spot.getZ());
@@ -340,14 +367,20 @@ public final class Dipper extends PerchBird implements SmallFauna {
                     double dx=spot.getX()+.5-getX(),dz=spot.getZ()+.5-getZ();
                     boolean arrived=dx*dx+dz*dz<.12;
                     if(probeUntil>tickCount) {
-                        if(!arrived||!probeSite(now))stop();
+                        var bed=arrived?probeSite(now):null;
+                        if(bed==null||(gravel!=null&&bed!=gravel))stop();
+                        else if(gravel!=null&&probeUntil-tickCount==PROBE_TICKS) {
+                            if(shallowGravel(bed))level().broadcastEntityEvent(Dipper.this,BED_PROBE);
+                            else probeUntil=tickCount;
+                        }
                         return;
                     }
                     if(arrived) {
-                        // Spend part of the existing walk at one claimed patch of riverbed.
-                        // Re-selecting this same spot cannot keep the bird down or repeat the probe.
-                        if(probeUntil==0&&left>=PROBE_TICKS&&probeSite(now)) {
-                            probeUntil=tickCount+PROBE_TICKS;
+                        // One stop per walk, even when the next claim is this same patch.
+                        var bed=probeUntil==0&&left>=PROBE_TICKS?probeSite(now):null;
+                        if(bed!=null) {
+                            if(timeForPair(left)&&shallowGravel(bed))gravel=bed;
+                            probeUntil=tickCount+PROBE_TICKS+(gravel==null?0:SECOND_DIP);
                             level().broadcastEntityEvent(Dipper.this,BED_PROBE);
                         } else nextSpot(now);
                         return;
@@ -368,13 +401,20 @@ public final class Dipper extends PerchBird implements SmallFauna {
                 }
             }
         }
-        private boolean probeSite(long now) {
+        // Only at contact and at the follow-up. probeSite already checked the loaded, wet column.
+        private boolean shallowGravel(BlockState bed) {
+            if(!bed.is(PANNABLE))return false;
+            var floor=blockPosition().below();
+            return Dipper.shallowGravel(BuiltInRegistries.BLOCK.getKey(bed.getBlock()),PanAction.waterAbove(n->water(floor.above(n))));
+        }
+        private BlockState probeSite(long now) {
             var feet=blockPosition();
+            if(isNoAi()||getY()-feet.getY()>=.05||!level().hasChunkAt(feet)||!water(feet)
+                    ||!level().getBlockState(feet).getCollisionShape(level(),feet).isEmpty())return null;
             var floor=feet.below();
-            return !isNoAi()&&getY()-feet.getY()<.05&&water(feet)
-                    &&level().getBlockState(feet).getCollisionShape(level(),feet).isEmpty()
-                    &&level().getBlockState(floor).isFaceSturdy(level(),floor,Direction.UP)
-                    &&Spots.Claims.of(level()).refresh(spot,DipperForage.CLAIM,getUUID(),now);
+            var bed=level().getBlockState(floor);
+            return bed.isFaceSturdy(level(),floor,Direction.UP)
+                    &&Spots.Claims.of(level()).refresh(spot,DipperForage.CLAIM,getUUID(),now)?bed:null;
         }
         /** The next spot of the walk: another claim from the held columns; none free ends the walk. */
         private void nextSpot(long now) {
@@ -414,7 +454,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
             if(spot!=null) Spots.Claims.of(level()).release(spot,DipperForage.CLAIM,getUUID());
             if(bedActive) {bedActive=false;if(ready()&&!flying()) flight().flyTo(home);}
             sync(0F);
-            spot=home=landing=null;
+            spot=home=landing=null;gravel=null;
             restUntil=tickCount+restIn(random);
         }
     }

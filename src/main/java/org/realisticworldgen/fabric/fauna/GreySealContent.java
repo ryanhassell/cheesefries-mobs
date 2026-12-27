@@ -5,23 +5,30 @@ import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.mob.MobSpawns;
@@ -84,6 +91,35 @@ public final class GreySealContent {
         return sealCoastColumn(planet,pos.getX(),pos.getZ());
     }
 
+    // Vanilla ground placement bars seals from ordinary ice. Only admit a sea-ice
+    // landing with a direct slide into the two-deep water TakeToWaterGoal needs.
+    private static final SpawnPlacementType SEAL_GROUND=new SpawnPlacementType() {
+        @Override public BlockPos adjustSpawnPosition(LevelReader level,BlockPos pos) {
+            return SpawnPlacementTypes.ON_GROUND.adjustSpawnPosition(level,pos);
+        }
+        @Override public boolean isSpawnPositionOk(LevelReader level,BlockPos pos,EntityType<?> type) {
+            if(!level.hasChunkAt(pos))return false;
+            if(SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level,pos,type))return true;
+            int sea=level.getSeaLevel();
+            if(type!=GREY_SEAL||pos.getY()<sea||pos.getY()>sea+1||!level.getWorldBorder().isWithinBounds(pos)
+                    ||!level.getBlockState(pos.below()).is(Blocks.ICE)||!source(level.getBlockState(pos.below(2)))
+                    ||!level.getBlockState(pos).isAir()||!level.getBlockState(pos.above()).isAir())return false;
+            for(var side:Direction.Plane.HORIZONTAL) {
+                var edge=pos.relative(side);
+                // At SPAWN even a visible neighbouring chunk is outside the generation read area.
+                if(!(level instanceof ServerLevel)&&ChunkPos.pack(edge)!=ChunkPos.pack(pos))continue;
+                if(level.hasChunkAt(edge)&&level.getWorldBorder().isWithinBounds(edge)
+                        &&level.getBlockState(edge).isAir()&&source(level.getBlockState(edge.below()))
+                        &&source(level.getBlockState(edge.below(2))))return true;
+            }
+            return false;
+        }
+    };
+
+    private static boolean source(BlockState state) {
+        return state.is(Blocks.WATER)&&state.getFluidState().isSource();
+    }
+
     // ---------------------------------------------------------------- registration
 
     /** Called from {@link BigFaunaContent#register()}. */
@@ -92,7 +128,7 @@ public final class GreySealContent {
         if(BuiltInRegistries.ENTITY_TYPE.containsKey(id("grey_seal"))) return;
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("grey_seal"),GREY_SEAL);
         Registry.register(BuiltInRegistries.ITEM,id("grey_seal_spawn_egg"),GREY_SEAL_SPAWN_EGG);
-        SpawnPlacements.register(GREY_SEAL,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,GreySeal::checkSpawnRules);
+        SpawnPlacements.register(GREY_SEAL,SEAL_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,GreySeal::checkSpawnRules);
         CreativeModeTabEvents.modifyOutputEvent(CreativeModeTabs.SPAWN_EGGS).register(entries->entries.accept(GREY_SEAL_SPAWN_EGG));
         // One BIG pool: the land stock's seals, at most STOCK_MOST of them near one player.
     }

@@ -55,10 +55,11 @@ public final class WildlifeMorphs {
         }
 
         boolean accepts(Entity animal) {
-            // White seal pups and striped cassowary chicks have separate sheets. Their
-            // inherited adult pattern becomes observable only when it appears.
+            // These young use separate sheets. In particular a native turtle hatches
+            // before the fresh roll, so it must never draw or reveal the adult shell.
             if (animal instanceof net.minecraft.world.entity.AgeableMob young && young.isBaby()
-                    && (species.equals("grey_seal") || species.equals("southern_cassowary"))) return false;
+                    && (species.equals("grey_seal") || species.equals("southern_cassowary")
+                    || species.equals("minecraft_turtle"))) return false;
             if (hosts.isEmpty() || hosts.contains("*")) return !hosts.isEmpty();
             if (animal.hasCustomName()) {
                 var name = animal.getCustomName();

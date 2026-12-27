@@ -128,7 +128,7 @@ minecraft_cow	temperate,warm,cold,real_a,real_b	shiny	ink	ink	standard
 minecraft_dolphin	base	shiny	-	-	standard
 minecraft_donkey	base,real_a,real_b	-	ink	ink	-
 minecraft_fox	red,snow,real_a	shiny	ink	-	standard
-minecraft_frog	temperate,warm,cold	-	-	-	-
+minecraft_frog	temperate,warm,cold,real_a	-	ink	-	-
 minecraft_glow_squid	base	-	-	-	-
 minecraft_goat	base,real_a,real_b	-	ink	ink	-
 minecraft_happy_ghast	base	-	-	-	-
@@ -136,7 +136,7 @@ minecraft_horse	white,creamy,chestnut,brown,black,gray,dark_brown,real_a	-	ink	-
 minecraft_iron_golem	base	-	-	-	-
 minecraft_llama	creamy,white,brown,gray,real_a,real_b	-	ink	ink	-
 minecraft_mooshroom	red,brown	-	-	-	-
-minecraft_mule	base	-	-	-	-
+minecraft_mule	base,real_a	-	ink	-	-
 minecraft_nautilus	base	-	-	-	-
 minecraft_ocelot	base,real_a	shiny	ink	-	standard
 minecraft_panda	normal,lazy,worried,playful,brown,weak,aggressive	-	-	-	-
@@ -156,7 +156,7 @@ minecraft_sulfur_cube	base	-	-	-	-
 minecraft_tadpole	base	-	-	-	-
 minecraft_trader_llama	creamy,white,brown,gray	-	-	-	-
 minecraft_tropical_fish	kob,sunstreak,snooper,dasher,brinely,spotty,flopper,stripey,glitter,blockfish,betty,clayfish	-	-	-	-
-minecraft_turtle	base	-	-	-	-
+minecraft_turtle	base,real_a	-	ink	-	-
 minecraft_wolf	pale,spotted,snowy,black,ashen,rusty,woods,chestnut,striped,real_a	-	ink	-	-
 minnow	base	-	-	-	-
 mole	base	-	-	-	-

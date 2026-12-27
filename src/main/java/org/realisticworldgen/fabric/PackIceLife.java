@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.biome.v1.BiomeModifications;
 import net.fabricmc.fabric.api.biome.v1.BiomeSelectors;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -11,13 +12,16 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.entity.SpawnPlacementType;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.SpawnEggItem;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** R363, R364. The two animals of the frozen sea, and the one block one of them leaves behind.
@@ -66,12 +70,29 @@ public final class PackIceLife {
     static final int WALRUS_WEIGHT=8,WALRUS_LEAST=2,WALRUS_MOST=4;
     static final int NARWHAL_WEIGHT=6,NARWHAL_LEAST=3,NARWHAL_MOST=6;
 
+    // Ordinary ice limits vanilla ground spawns to polar bears. R363 also allows a walrus
+    // on a floe. Require actual water under the ice, never a brittle roof or a dry drop.
+    private static final SpawnPlacementType WALRUS_GROUND=new SpawnPlacementType() {
+        @Override public BlockPos adjustSpawnPosition(LevelReader level,BlockPos pos) {
+            return SpawnPlacementTypes.ON_GROUND.adjustSpawnPosition(level,pos);
+        }
+        @Override public boolean isSpawnPositionOk(LevelReader level,BlockPos pos,EntityType<?> type) {
+            if(!level.hasChunkAt(pos)) return false;
+            if(SpawnPlacementTypes.ON_GROUND.isSpawnPositionOk(level,pos,type)) return true;
+            if(type!=WALRUS||!level.getWorldBorder().isWithinBounds(pos)
+                    ||!level.getBlockState(pos.below()).is(Blocks.ICE)
+                    ||!level.getBlockState(pos).isAir()||!level.getBlockState(pos.above()).isAir()) return false;
+            var water=level.getBlockState(pos.below(2));
+            return water.is(Blocks.WATER)&&water.getFluidState().isSource();
+        }
+    };
+
     static void register() {
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("walrus"),WALRUS);
         Registry.register(BuiltInRegistries.ENTITY_TYPE,id("narwhal"),NARWHAL);
         Registry.register(BuiltInRegistries.ITEM,id("walrus_spawn_egg"),WALRUS_SPAWN_EGG);
         Registry.register(BuiltInRegistries.ITEM,id("narwhal_spawn_egg"),NARWHAL_SPAWN_EGG);
-        SpawnPlacements.register(WALRUS,SpawnPlacementTypes.ON_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+        SpawnPlacements.register(WALRUS,WALRUS_GROUND,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Walrus::checkSpawnRules);
         SpawnPlacements.register(NARWHAL,SpawnPlacementTypes.IN_WATER,Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
                 Narwhal::checkSpawnRules);

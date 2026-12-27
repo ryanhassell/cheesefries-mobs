@@ -94,6 +94,50 @@ public class HabitatGameTests {
     }
 
     @GameTest
+    public void greySealFloeRequiresOpenSwimmingWater(GameTestHelper helper) {
+        // Normal 847 frozen ocean. The landing is one cell east of open water.
+        var feet=new BlockPos(-1591,63,897);
+        var edge=feet.west();
+        var cells=new HashMap<BlockPos,Block>();
+        var missing=new HashSet<BlockPos>();
+        var border=helper.getLevel().getWorldBorder();
+        var view=(LevelReader)Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
+                new Class<?>[]{LevelReader.class},(proxy,method,args)->switch(method.getName()) {
+                    case "getWorldBorder" -> border;
+                    case "getSeaLevel" -> 63;
+                    case "hasChunkAt" -> !missing.contains(args[0]);
+                    case "getBlockState" -> {
+                        var p=(BlockPos)args[0];
+                        if(missing.contains(p))throw new AssertionError("unloaded seal exit "+p);
+                        yield cells.getOrDefault(p,Blocks.AIR).defaultBlockState();
+                    }
+                    default -> throw new AssertionError(method);
+                });
+        java.util.function.BooleanSupplier canLand=()->SpawnPlacements.isSpawnPositionOk(GreySealContent.GREY_SEAL,view,feet);
+        cells.put(feet.below(),Blocks.ICE);
+        cells.put(feet.below(2),Blocks.WATER);
+        cells.put(edge.below(),Blocks.WATER);
+        helper.assertFalse(canLand.getAsBoolean(),"shallow opening");
+        cells.put(edge.below(2),Blocks.WATER);
+        helper.assertTrue(canLand.getAsBoolean(),"grey seal at open floe edge");
+        missing.add(edge);
+        missing.add(edge.below());
+        helper.assertFalse(canLand.getAsBoolean(),"unloaded opening");
+        missing.clear();
+        cells.put(edge,Blocks.STONE);
+        helper.assertFalse(canLand.getAsBoolean(),"blocked slide");
+        cells.remove(edge);
+        cells.put(feet.below(2),Blocks.AIR);
+        helper.assertFalse(canLand.getAsBoolean(),"unsupported lid");
+        cells.put(feet.below(2),Blocks.WATER);
+        cells.put(feet.below(),Blocks.BRITTLE_ICE);
+        helper.assertFalse(canLand.getAsBoolean(),"fragile ice");
+        cells.put(feet.below(),Blocks.GRAVEL);
+        helper.assertTrue(canLand.getAsBoolean(),"ordinary shore");
+        helper.succeed();
+    }
+
+    @GameTest
     public void dependentSpawnsCheckTheirOwnFootprint(GameTestHelper helper) {
         var level=helper.getLevel();
         var parent=LynxContent.LYNX.create(level,EntitySpawnReason.NATURAL);

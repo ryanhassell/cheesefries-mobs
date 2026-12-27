@@ -5,13 +5,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.equine.Mule;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
@@ -383,6 +388,167 @@ public class FormLifecycleGameTests {
             }
         }
         helper.succeed();
+    }
+
+    @GameTest
+    public void muleBlanketIsVisibleFromBirthAndPersistsWithEquipment(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(h));
+        for (int low : new int[]{36, 10}) {
+            var id = new UUID(0x6d756c65L, low);
+            boolean spotted = low == 36;
+            // Fix only the UUID before vanilla sets age and inserts its actual offspring.
+            var horse = new Horse(EntityTypes.HORSE, level) {
+                @Override public AgeableMob getBreedOffspring(ServerLevel world, AgeableMob mate) {
+                    var child = super.getBreedOffspring(world, mate);
+                    h.assertTrue(child instanceof Mule, "horse and donkey produce a mule");
+                    child.setUUID(id);
+                    return child;
+                }
+            };
+            var donkey = EntityTypes.DONKEY.create(level, EntitySpawnReason.COMMAND);
+            for (var parent : java.util.List.of(horse, donkey)) {
+                parent.snapTo(center(h), 0, 0);
+                parent.setTamed(true);
+                parent.setHealth(parent.getMaxHealth());
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.GOLDEN_CARROT));
+                parent.mobInteract(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(parent.isInLove() && player.getMainHandItem().isEmpty(), "golden carrot accepted");
+            }
+            h.assertTrue(horse.canMate(donkey) && donkey.canMate(horse), "compatible parents");
+            horse.spawnChildFromBreeding(level, donkey);
+            var child = (Mule) level.getEntity(id);
+            h.assertTrue(child != null && child.isBaby(), "vanilla inserted a foal");
+            try {
+                h.assertTrue(WildlifeJournal.observable(child), "visible foal can be recorded");
+                checkMule(h, child, spotted);
+                var grown = (Mule) reload(h, child);
+                grown.setTamed(true);
+                h.assertTrue(grown.isBaby() && !grown.canUseSlot(EquipmentSlot.SADDLE), "saved foal");
+                checkMule(h, grown, spotted);
+                grown.setAge(0);
+                checkMule(h, grown, spotted);
+                h.assertTrue(grown.canUseSlot(EquipmentSlot.SADDLE), "tame adult accepts saddle");
+                grown.setItemSlot(EquipmentSlot.SADDLE, new ItemStack(Items.SADDLE));
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.CHEST));
+                grown.mobInteract(player, InteractionHand.MAIN_HAND);
+                h.assertTrue(grown.hasChest() && player.getMainHandItem().isEmpty(), "chest equipped");
+                h.assertTrue(grown.getSlot(500).set(new ItemStack(Items.APPLE, 2)), "first storage slot");
+                var loaded = (Mule) reload(h, grown);
+                var moved = EntityTypes.MULE.create(level, EntitySpawnReason.DIMENSION_TRAVEL);
+                moved.restoreFrom(loaded);
+                for (var adult : java.util.List.of(grown, loaded, moved)) {
+                    h.assertTrue(id.equals(adult.getUUID()) && !adult.isBaby() && adult.isTamed()
+                            && adult.hasChest() && adult.getItemBySlot(EquipmentSlot.SADDLE).is(Items.SADDLE)
+                            && adult.getSlot(500).get().is(Items.APPLE) && adult.getSlot(500).get().getCount() == 2,
+                            "adult identity, saddle and chest contents");
+                    checkMule(h, adult, spotted);
+                }
+                if (spotted) {
+                    for (int old = -1; old <= 3; old++) {
+                        checkMule(h, (Mule) reload(h, withOldCoat(h, child, old)), false);
+                    }
+                    // A stored native decision wins even with a UUID that would now draw A.
+                    var nativeMule = (Mule) withOldCoat(h, grown, 4);
+                    ShinyCharm.onSpawn(level, nativeMule);
+                    checkMule(h, nativeMule, false);
+                }
+            } finally {
+                child.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    private static void checkMule(GameTestHelper h, Mule mule, boolean spotted) {
+        var palette = WildlifeMorphs.skinPalette(mule);
+        h.assertTrue(WildlifeMorphs.canRoll(mule) && !WildlifeMorphs.eligible(mule)
+                && !RareCoat.present(mule) && ShinyCharm.coat(mule) == (spotted ? 1 : 0)
+                && (spotted ? "real_a" : "base").equals(WildlifeJournal.form("minecraft_mule", mule))
+                && (spotted ? palette != null && "minecraft_mule.real_a".equals(palette.design()) : palette == null),
+                "mule journal and visible coat agree, baby=" + mule.isBaby() + " spotted=" + spotted);
+    }
+
+    @GameTest
+    public void onlyFreshAdultTurtlesRollTheRadiatingShell(GameTestHelper h) {
+        var level = h.getLevel();
+        String species = "minecraft_turtle";
+        var turtle = EntityTypes.TURTLE.create(level, EntitySpawnReason.COMMAND);
+        turtle.snapTo(center(h), 0, 0);
+        turtle.setUUID(new UUID(0x7123, 9));
+        h.assertTrue(ShinyCharm.fieldOrdinary(species, turtle.getUUID()) == 1, "A draw control");
+        turtle.setAge(-24000);
+        h.assertTrue(!WildlifeMorphs.canRoll(turtle), "hatchling cannot roll");
+        ShinyCharm.onSpawn(level, turtle);
+        var grown = (net.minecraft.world.entity.animal.turtle.Turtle) reload(h, turtle);
+        h.assertTrue(ShinyCharm.coat(grown) == 0 && grown.isBaby(), "no hidden draw on hatch");
+        for (var baby : java.util.List.of(grown, withOldCoat(h, turtle, 5))) {
+            h.assertTrue(WildlifeMorphs.skinPalette(baby) == null
+                    && "base".equals(WildlifeJournal.form(species, baby)), "no hatchling shell credit");
+        }
+        grown.setAge(0);
+        var after = reload(h, grown);
+        h.assertTrue(WildlifeMorphs.canRoll(after) && ShinyCharm.coat(after) == 0
+                && WildlifeMorphs.skinPalette(after) == null && "base".equals(WildlifeJournal.form(species, after)),
+                "growth and reload leave the hatchling native");
+        for (int old = -1; old <= 3; old++) {
+            var legacy = reload(h, withOldCoat(h, grown, old));
+            h.assertTrue(WildlifeMorphs.skinPalette(legacy) == null
+                    && "base".equals(WildlifeJournal.form(species, legacy)), "legacy turtle " + old);
+        }
+        var adult = EntityTypes.TURTLE.create(level, EntitySpawnReason.COMMAND);
+        adult.snapTo(center(h), 0, 0);
+        adult.setUUID(turtle.getUUID());
+        h.assertTrue(!WildlifeMorphs.eligible(adult), "no rare turtle slot");
+        ShinyCharm.onSpawn(level, adult);
+        var seen = reload(h, adult);
+        h.assertTrue(ShinyCharm.coat(seen) == 1 && WildlifeMorphs.skinPalette(seen) != null
+                && "real_a".equals(WildlifeJournal.form(species, seen)), "same draw on a fresh adult");
+        h.succeed();
+    }
+
+    @GameTest
+    public void freshFrogMaskKeepsNativeClimateAndNeverImportsOldTints(GameTestHelper h) {
+        var level = h.getLevel();
+        var registry = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.FROG_VARIANT);
+        String species = "minecraft_frog";
+        // Three A draws (including a rare-roll zero) and one unused B draw.
+        record Case(String climate, int low, boolean mask) {}
+        for (var c : java.util.List.of(new Case("temperate", 16000, true), new Case("warm", 1006, false),
+                new Case("cold", 1026, false), new Case("temperate", 1031, false))) {
+            var climate = registry.getOrThrow(net.minecraft.resources.ResourceKey.create(
+                    net.minecraft.core.registries.Registries.FROG_VARIANT,
+                    net.minecraft.resources.Identifier.withDefaultNamespace(c.climate())));
+            var frog = EntityTypes.FROG.create(level, EntitySpawnReason.COMMAND);
+            frog.setComponent(DataComponents.FROG_VARIANT, climate);
+            frog.setUUID(new UUID(0xf409, c.low()));
+            frog.snapTo(center(h), 0, 0);
+            h.assertTrue(WildlifeMorphs.canRoll(frog) == c.climate().equals("temperate"), "host " + c);
+            if (c.mask()) {
+                for (int old = -1; old <= 3; old++) {
+                    var loaded = reload(h, withOldCoat(h, frog, old));
+                    h.assertTrue(ShinyCharm.coat(loaded) == 0 && WildlifeMorphs.skinPalette(loaded) == null
+                            && "temperate".equals(WildlifeJournal.form(species, loaded)), "old frog " + old);
+                }
+            } else if (!c.climate().equals("temperate")) {
+                var wrongHost = withOldCoat(h, frog, 5);
+                h.assertTrue(WildlifeMorphs.skinPalette(wrongHost) == null
+                        && c.climate().equals(WildlifeJournal.form(species, wrongHost)), "incompatible A " + c);
+            }
+            h.assertTrue(level.addFreshEntity(frog), "insert " + c);
+            try {
+                for (var seen : java.util.List.of(frog, reload(h, frog))) {
+                    h.assertTrue(climate.equals(seen.get(DataComponents.FROG_VARIANT))
+                            && (c.mask() ? "real_a" : c.climate()).equals(WildlifeJournal.form(species, seen))
+                            && (WildlifeMorphs.skinPalette(seen) != null) == c.mask()
+                            && !RareCoat.present(seen), "saved frog appearance and froglight climate " + c);
+                }
+            } finally {
+                frog.discard();
+            }
+        }
+        h.succeed();
     }
 
     @GameTest

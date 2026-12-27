@@ -111,6 +111,7 @@ public final class CaveWoodrat extends PathfinderMob implements TradeRatGoal.Tra
         // By day it is at home; at night it goes about, with a stride, a range and a rest of its own.
         goalSelector.addGoal(3,new HomeRestGoal(this,this::home,()->!awake(),this::individualD,.9));
         goalSelector.addGoal(3,new WoodratDenTap(this));
+        goalSelector.addGoal(3,new WoodratGlintGoal(this));
         float own=individual();
         goalSelector.addGoal(4,new RoamGoal(this,.85+.2*own,4+(int)(own*4),10+(int)(own*8),24+(int)(own*16),this::home,
                 60+(int)(own*140),this::awake));
