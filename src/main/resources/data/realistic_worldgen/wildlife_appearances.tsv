@@ -25,6 +25,7 @@ bighorn_sheep.warm	field	*	Slate desert bighorn	White patches around the eyes an
 blind_cave_fish.warm	field	*	Brown flecks	A few brown flecks mark the pale body behind the eyeless head.	https://journals.plos.org/plosgenetics/article?id=10.1371%2Fjournal.pgen.1000326
 brook_trout.shiny	field	*	Aurora trout	A band of steel blue separates the unmarked olive back from the silver sides.	https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/eligibility-aurora-trout-2011.html
 brown_bear.shiny	field	*	Tibetan collar	Look for a broken straw-colored collar and a thin pale streak along the flank.	https://www.cambridge.org/core/journals/oryx/article/tibetan-brown-bear-recorded-in-changthang-ladakh-india/D3D9542E9EBA16EF018D63205ED352E3
+burrowing_owl.field_a	field	base	White spotting	Bright white spots stand out against the adult’s brown back and folded wings.	https://www.allaboutbirds.org/guide/burrowing_owl/id
 canyon_wren.warm	field	*	Mexican plateau	This Mexican plateau wren has a deep brown crown above a clean white throat.	https://repository.si.edu/server/api/core/bitstreams/e0c4a478-731b-42f7-b7c4-279f0a4ba3e1/content#page=1
 capybara.warm	field	*	Gray-brown	A gray-brown coat runs from the head over the shoulders, with warmer brown showing through.	https://sib.gob.ar/especies/hydrochoerus-hydrochaeris-subsp.-dabbenei
 capybara.pale	field	*	Yellow-brown	The coarse yellow-brown coat contrasts with dark eyelids and a dark nose.	https://sib.gob.ar/especies/hydrochoerus-hydrochaeris-subsp.-dabbenei
@@ -138,11 +139,13 @@ pike.shiny	field	*	Silver pike	Fine gold flecks dot the silver sides where rows 
 plains_zebra.warm	field	*	Shadow stripes	Faint brown stripes run between the bold black ones on the flanks and rump.	https://ielc.libguides.com/sdzg/factsheets/plains_zebra/characteristics
 plains_zebra.field_a	field	*	Forked flank stripes	Two dark stripes meet in a fork on each flank. One branch curves toward the rump.	https://commons.wikimedia.org/wiki/File:Plains_Zebra_Equus_quagga.jpg
 plains_zebra.shiny	field	*	Spotted	White spots cover the dark flanks. Stripes still run down the legs.	https://www.smithsonianmag.com/smart-news/spotted-kenya-baby-zebra-polka-dots-180973180/
+ptarmigan.field_a	field	base	Dark mottling	In summer, look for broken buff bars on a dark brown back between white wings.	https://www.allaboutbirds.org/guide/Rock_Ptarmigan/id/
 pyre_wisp.warm	lore	*	Cinder	Two red sparks flank the flame like embers lifted from a dying fire.	-
 pyre_wisp.pale	lore	*	Brimstone	A pale yellow flame marks a wisp born at a sulfur vent.	-
 pyre_wisp.shiny	lore	*	Ghost flame	A cold flame from a long-abandoned pyre moves without smoke.	-
 raccoon.shiny	field	*	Erythristic	The russet coat has a deeper red-brown mask and matching tail rings.	https://buckrail.com/rare-orange-raccoon-spotted-on-natl-elk-refuge/
 red_deer.shiny	field	*	White blaze	A broad white blaze runs between the eyes.	https://www.deer-management.co.uk/the-bald-white-or-blaze-faced-red-deer-of-breadalbane-and-south-perthshire/
+red_deer.field_a	field	*	Broken dorsal stripe	A dark stripe follows the back of the adult's neck and reappears over the hips.	https://www.doc.govt.nz/parks-and-recreation/things-to-do/hunting/what-to-hunt/deer/red-deer/
 red_panda.field_a	field	base	Triangular cheek marks	A russet wedge points into each cream cheek. A pale strip separates it from the stripe below the eye.	https://cza.nic.in/uploads/documents/publications/hindi/IZYB_2025.pdf#page=115
 reef_shark.shiny	field	*	Piebald	Irregular white patches break up the dark back and sides.	https://boa.unimib.it/retrieve/46ab09b0-9957-45b4-b77d-87fcb698c136/Whitehead%20et%20al-2025-Ecology%20and%20Evolution-VoR.pdf#page=5
 reindeer.field_a	field	base	White nose	A patch of white fur crosses the top of the nose and wraps around the sides of the muzzle.	https://septentrio.uit.no/index.php/rangifer/article/download/2039/1899/7666#page=3
@@ -158,6 +161,7 @@ robin.pale	field	*	Western robin	This robin has a light gray back and barely a t
 robin.shiny	field	*	Pied robin	The head is white, with more white feathers breaking up the red breast.	https://ourfinefeatheredfriends.com/2017/06/04/readers-report-on-robin-purple-martin-that-stand-out-from-other-members-of-their-flocksalbino/
 rock_dove.warm	field	*	White rump	A white patch interrupts the blue-gray back just where the tail begins.	https://academic.oup.com/mbe/article/40/11/msad243/7405376
 rock_hyrax.warm	field	*	Reddish brown	A small black patch sits high on the reddish brown back above lighter flanks.	https://the-eis.com/elibrary/sites/default/files/downloads/literature/Recent%20Hyracoidea%20of%20southern%20Africa.pdf#page=14
+sable.field_a	field	*	Buff with dark stripe	A dark stripe runs between buff flanks, and a golden patch sits under the chin.	https://www.dnazoo.org/post/martes_zibellina
 sable.shiny	field	*	Silver-tipped	Silver tips on the long outer hairs give the dark brown coat a speckled look.	https://sayanzapoved.ru/sobol-shustryj-i-lovkij.htm
 sea_otter.warm	field	*	Reddish brown	Reddish brown fur covers the body and legs, setting off the pale face and dark nose.	https://marine-mammals.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=58491
 seahorse.field_a	field	yellow	Unbanded	Yellow runs down the curved body without the dark bands that cross other yellow seahorses.	https://www.scielo.br/j/ni/a/mfHWgyKpcYq6XW6vjZWLD7C/?lang=en

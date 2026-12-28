@@ -40,6 +40,33 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void sableKeepsTheExistingSilverTipsAndTheirWholeCharmWindow() {
+        String id = "sable";
+        assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertFalse(WildlifeMorphs.legacyRoll(id));
+        assertEquals("*", FieldMarks.get(id, "field_a").host());
+        assertEquals("Buff with dark stripe", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("Silver-tipped", WildlifeMorphs.label(id, "shiny"));
+        assertEquals("sable.field_a", WildlifeMorphs.skinPalette(id, "field_a").design());
+        assertEquals("sable", WildlifeMorphs.skinPalette(id, "shiny").design());
+        for (int raw = -1; raw <= 13; raw++)
+            assertEquals(raw == 9 ? "field_a" : raw == 3 ? "shiny" : "base",
+                    WildlifeMorphs.rolledForm(id, (byte) raw), "slot " + raw);
+
+        // Each protected UUID would win the separate field draw.
+        for (int low : new int[]{18000, 11001, 17002, 20003}) {
+            var uuid = new UUID(0x714752, low);
+            assertEquals(9, ShinyCharm.freshFieldChoice(uuid));
+            assertFalse(ShinyCharm.sableFieldCandidate(uuid));
+        }
+        for (int low : new int[]{4, 29, 97}) {
+            var uuid = new UUID(0x714752, low);
+            assertTrue(ShinyCharm.sableFieldCandidate(uuid));
+            assertEquals("base", WildlifeMorphs.rolledForm(id, ShinyCharm.natural(uuid, false)));
+            assertEquals(low == 4 ? 8 : 9, ShinyCharm.freshFieldChoice(uuid));
+        }
+    }
+
     @Test void splitStripesHaveTheirOwnNonLegacySlotAndAnIndependentDraw() {
         String id = "tiger";
         assertEquals(List.of("taiga", "jungle", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
@@ -341,6 +368,31 @@ class ShinyCharmTests {
         try (var stream = getClass().getResourceAsStream(path)) {
             assertNotNull(stream);
             return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).toString();
+        }
+    }
+
+    @Test void brokenStripeIsIndependentAndNeverReplacesTheWhiteBlaze() {
+        String id = "red_deer";
+        assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertFalse(WildlifeMorphs.legacyRoll(id));
+        assertEquals("Broken dorsal stripe", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("White blaze", WildlifeMorphs.label(id, "shiny"));
+        assertEquals("*", FieldMarks.get(id, "field_a").host());
+        assertEquals("red_deer", WildlifeMorphs.skinPalette(id, "shiny").design());
+        for (int slot = -1; slot <= 12; slot++)
+            assertEquals(slot == 3 ? "shiny" : slot == 9 ? "field_a" : "base",
+                    WildlifeMorphs.rolledForm(id, (byte) slot), "slot " + slot);
+        // Same standard rare draws 0..5 with both outcomes of the independent field draw.
+        int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
+        for (int i = 0; i < hits.length; i++) {
+            var hit = new UUID(0x44454552, hits[i]);
+            var miss = new UUID(0x44454552, i == 1 ? 1001 : i);
+            assertEquals(i, ShinyCharm.roll(hit, false));
+            assertEquals(i, ShinyCharm.roll(miss, false));
+            assertEquals(i == 0 ? 3 : 9, ShinyCharm.generatedFieldChoice(hit, true));
+            assertEquals(i == 0 ? 3 : 8, ShinyCharm.generatedFieldChoice(miss, true));
+            assertEquals(9, ShinyCharm.generatedFieldChoice(hit, false));
+            assertEquals(8, ShinyCharm.generatedFieldChoice(miss, false));
         }
     }
 

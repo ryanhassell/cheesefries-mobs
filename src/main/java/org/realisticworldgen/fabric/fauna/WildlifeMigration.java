@@ -42,7 +42,8 @@ final class WildlifeMigration {
     static final Set<String> WITHHELD_ORDINARY = Set.of(
             "african_wild_dog.pale", "african_wild_dog.warm", "american_pika.warm", "anaconda.warm",
             "australian_lungfish.warm", "badger.warm", "barn_owl.pale", "barn_owl.warm", "beaver.pale",
-            "bighorn_sheep.warm", "blind_cave_fish.warm", "canyon_wren.warm", "capybara.pale", "capybara.warm",
+            "bighorn_sheep.warm", "blind_cave_fish.warm", "burrowing_owl.pale", "burrowing_owl.warm",
+            "canyon_wren.warm", "capybara.pale", "capybara.warm",
             "chimpanzee.pale", "chimpanzee.warm", "crocodile.warm", "dipper.warm", "dung_beetle.warm",
             "dwarf_chameleon.pale", "dwarf_chameleon.warm",
             "fennec.pale", "fennec.warm", "fishing_cat.warm", "garter_snake.pale", "garter_snake.warm",
@@ -54,6 +55,7 @@ final class WildlifeMigration {
             "ocean_sunfish.pale", "ocean_sunfish.warm",
             "opossum.warm", "orca.pale", "orca.warm", "ostrich.warm", "painted_turtle.pale",
             "painted_turtle.warm", "pike.warm", "plains_zebra.warm", "rhinoceros_hornbill.warm",
+            "ptarmigan.pale", "ptarmigan.warm",
             "red_panda.pale", "red_panda.warm",
             "reindeer.pale", "reindeer.warm",
             "river_otter.warm", "robin.pale", "robin.warm", "rock_dove.warm", "sidewinder.pale",
@@ -203,8 +205,8 @@ final class WildlifeMigration {
     // The previous journal recognized only one base for these species. New independent
     // marks cannot invalidate that credit or tell us which mark was seen.
     private static boolean singleFieldBase(String species, List<String> forms) {
-        return (species.equals("hippo") || species.equals("reindeer")
-                || species.equals("dwarf_chameleon") || species.equals("red_panda")
+        return (species.equals("burrowing_owl") || species.equals("hippo") || species.equals("reindeer")
+                || species.equals("ptarmigan") || species.equals("dwarf_chameleon") || species.equals("red_panda")
                 || species.equals("spotted_garden_eel") || species.equals("ocean_sunfish")
                 || species.equals("gharial") || species.equals("snowy_owl") || species.equals("stoat"))
                 && forms.stream().allMatch(form -> switch (form) {

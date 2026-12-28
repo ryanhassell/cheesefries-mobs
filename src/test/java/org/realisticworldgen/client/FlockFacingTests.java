@@ -5,9 +5,12 @@ import com.mojang.math.Axis;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.Direction;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.fabric.fauna.BirdFlock.Mode;
+import org.realisticworldgen.fabric.fauna.BuntingFlock;
+import org.realisticworldgen.fabric.fauna.BuntingPlan;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -115,6 +118,41 @@ class FlockFacingTests {
 
     private static Vector3f shoulder(PoseStack pose,ModelPart wing) {
         return pose.last().pose().transformPosition(wing.x/16,wing.y/16,wing.z/16,new Vector3f());
+    }
+
+    @Test void buntingsFaceTheirOwnLandingAsThePatchRollsAndStops() {
+        var model=new BuntingFlockModel(BuntingFlockModel.createBodyLayer().bakeRoot());
+        var start=new BuntingFlock.Roll(137,Vec3.ZERO);
+        var step=BuntingPlan.ROLL_SPEED;
+        // All 20 birds are in their second hop here. The short glide stops at tick 22.
+        for(int k=0;k<8;k++)for(int stop:new int[]{22,40}) {
+            double x=Math.cos(k*Math.PI/4),z=Math.sin(k*Math.PI/4);
+            FlockRenderer.fill(state,Mode.FEED,20,847,5,Direction.UP,179,0,stop==22?0:(float)step);
+            var before=new Vec3[state.count];
+            int moving=0;
+            for(float t:new float[]{23.375F,23.625F}) {
+                state.ageInTicks=start.tick()+t;
+                state.x=x*step*Math.min(t,stop);
+                state.z=z*step*Math.min(t,stop);
+                BuntingFlockModel.roll(state,start);
+                model.setupAnim(state);
+                for(int i=0;i<state.count;i++) {
+                    var g=model.root().getChild("m"+i);
+                    assertTrue(g.y<23);
+                    var at=new Vec3(state.x+g.x/16,0,state.z-g.z/16);
+                    if(before[i]==null)before[i]=at;
+                    else {
+                        var travel=at.subtract(before[i]);
+                        if(travel.length()<.0025)continue;
+                        var facing=bill(g);
+                        double dot=(facing.x*travel.x+facing.z*travel.z)/travel.length();
+                        assertTrue(dot>.6,"landing bird "+i+" heading "+k+" stop "+stop+" dot "+dot);
+                        moving++;
+                    }
+                }
+            }
+            assertTrue(moving>0);
+        }
     }
 
     @Test void buntingsHopTowardsTheNextFeedingSpot() {

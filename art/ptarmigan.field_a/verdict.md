@@ -1,0 +1,8 @@
+PASS
+JUDGE: ptarmigan_judge
+SHEETS: mottling-r01-1-context.png, mottling-r01-1-context-2.png, mottling-r01-2-detail.png, model.png, mottling.png, textures/coat/ptarmigan.field_a/ptarmigan.png, art:53b768e4
+TEXTURE: The detail sheet shows two offset buff runs set into deep brown saddle feathers, with honey and walnut turning their edges. The upper breast reverses the light and dark patches across its two rows. In model.png the marks follow the back and rump in flight and at rest. The small shifts in shade resolve into feather groups without visible static or a repeating stripe.
+READ AT SIZE: The broken light marks remain distinct in the 1× and greyscale strips on context page 2. In model.png the dark saddle between the white wings and the divided breast distinguish this adult from the standard summer bird at a glance.
+BROKEN: The twelve grids in mottling.art match the native brushes. The baked skin and all four adult views in model.png show continuous coverage across the intended surfaces, with intact wing edges, belly, feet, face and tail.
+SOURCE: The right and three-quarter sources on context page 1 match the compact body, red comb, dark bill, white wing panels and feathered legs in model.png. The new dark summer markings retain those features. The accepted flat pages calibrated the shading and clustered highlights. No flat creature gold exists.
+FROZEN: All rows of saddle.top, saddle.west, saddle.east, saddle.back, breast.top, breast.front, breast.west, breast.east, rump.top, rump.west, rump.east and rump.back. Preserve the base palette, transparent cells and all native skins.

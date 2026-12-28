@@ -29,7 +29,7 @@ bobbit_worm	base	-	-	-	-
 brine_shrimp_swarm	base	-	-	-	-
 brook_trout	base	shiny	-	-	standard
 brown_bear	coat_0,coat_1,coat_2	shiny	-	-	legacy
-burrowing_owl	base	-	-	-	-
+burrowing_owl	base,field_a	-	ink	-	-
 canary	base	-	-	-	-
 canyon_wren	base,warm	-	ink	-	-
 capybara	base,warm,pale	-	ink	ink	-
@@ -184,14 +184,14 @@ plains_zebra	base,warm,field_a	shiny	ink	ink	legacy
 platypus	base	-	-	-	-
 pocket_gopher	base	-	-	-	-
 pond_snail	shell_0,shell_1	-	-	-	-
-ptarmigan	base	-	-	-	-
+ptarmigan	base,field_a	-	ink	-	-
 puddling_butterflies	base	-	-	-	-
 pupfish	base	-	-	-	-
 pyre_wisp	base,warm,pale	shiny	ember	sulfur	legacy
 quicksilver_lurker	base	-	-	-	-
 raccoon	base	shiny	-	-	standard
 red_crowned_crane	base	-	-	-	-
-red_deer	base	shiny	-	-	standard
+red_deer	base,field_a	shiny	ink	-	standard
 red_kangaroo	base	-	-	-	-
 red_panda	base,field_a	-	ink	-	-
 reef_shark	base	shiny	-	-	standard
@@ -203,7 +203,7 @@ river_otter	base,warm	shiny	ink	-	standard
 robin	base,warm,pale	shiny	ink	ink	standard
 rock_dove	base,warm	-	ink	-	-
 rock_hyrax	base,warm	-	ink	-	-
-sable	base	shiny	-	-	standard
+sable	base,field_a	shiny	ink	-	standard
 saiga	base	-	-	-	-
 sailfish	base	-	-	-	-
 satin_bowerbird	base	-	-	-	-

@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.114
+# Cheesefries’ Mobs 0.62.115
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,9 +6,17 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
+Look for white spots on adult burrowing owls, a broken stripe over the neck and hips of red deer, and buff sables with a dark stripe and golden bib. In summer, watch for ptarmigans with dark mottling between their white wings. You’ll need to see the summer plumage to record that pattern.
+
+The four markings bring **Fauna Minecraftia** to 537 ordinary and 56 rare forms across 259 species. Existing animals keep their coats. Select a discovered marking that shows **Local note [N]** and click the label or press **N** to jump to its habitat tips.
+
+Snow buntings now turn toward the spot where they land when the flock shuffles between feeding sites.
+
+## Earlier changes in r130
+
 Watch for **barred snowy owls**, **plains zebras with forked flank stripes** and **chestnut stoats**. Stoats born on snow or where precipitation falls as snow usually have white winter fur. In milder places the chestnut coat is more common. Both have a black tail tip. The new patterns are ordinary discoveries. Existing animals keep their coats and shiny odds stay the same.
 
-Dark pikas are more common on basalt. Look for slate bighorns in badlands and slot canyons. After you spot a local marking, hover over its name in **Fauna Minecraftia** or press **N** and scroll to **Field marks**. The hints follow your discoveries, even when someone lends you a book. The guide covers 533 ordinary and 56 rare forms across 259 species.
+Dark pikas are more common on basalt. Look for slate bighorns in badlands and slot canyons. After you spot a local marking, hover over its name in **Fauna Minecraftia** or press **N** and scroll to **Field marks**. The hints follow your discoveries, even when someone lends you a book. The guide covers 537 ordinary and 56 rare forms across 259 species.
 
 Companions wait for saved leads to reconnect before they try to follow. Reloading a shoulder companion no longer reserves a shoulder on a returning player while the animal is waiting to land.
 
@@ -34,7 +42,7 @@ Look along the tail of a gharial for dark blotches, just above a hippo’s nails
 
 Look under trees for white-spotted African Wild Dogs. Open savanna favors tan patches. The ground under a Sidewinder or Texas Horned Lizard can favor reddish or gray markings. Taiga favors Alpine black squirrels, and the Fynbos pattern is twice as common on Cape Dwarf Chameleons in the Fynbos biome. [Local markings](https://fauna-minecraftia.reliableion7.chatgpt.site/#habitat) shows where to look for all eight. The location matters once, when an animal first appears. Shiny odds stay the same.
 
-Enlarge a discovered real-world shiny in the book and hover over its name. Each of the [45 field records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) explains where the marking was observed or studied. Undiscovered entries stay hidden. The collection now covers 530 ordinary and 56 rare forms across 259 species.
+Enlarge a discovered real-world shiny in the book and hover over its name. Each of the [45 field records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) explains where the marking was observed or studied. Undiscovered entries stay hidden. The collection now covers 536 ordinary and 56 rare forms across 259 species.
 
 The rare Blacktip Reef Shark and Catfish have new markings based on sightings. The squirrel’s rare pattern is now called White tail. Existing animals and sightings keep their place in the collection.
 
@@ -72,7 +80,7 @@ These five ordinary patterns first appeared in [Fauna Minecraftia](https://fauna
 
 * Watch an adult bee leave a newly generated tree nest. [Yellow side spots](https://www.mdpi.com/2075-4450/15/4/213) leave a gap across the back. The same bee keeps its spots when it returns to the hive.
 * On red and blue parrots, watch for [green tips](https://parrots.org/encyclopedia/scarlet-macaw/) between the yellow and blue wing feathers. You can still see them when the bird sits on a shoulder.
-* A new adult nautilus can have [short shell bands](https://doi.org/10.3897/zookeys.1143.84427) that stop halfway down the shell. Calves keep their original markings as they grow.
+* A new adult nautilus can have [short shell bands](https://doi.org/10.3897/zookeys.1153.84427) that stop halfway down the shell. Calves keep their original markings as they grow.
 * Look along a Cape dwarf chameleon’s flank. The [Fynbos pattern](https://opus.sanbi.org/sanbiserver/api/core/bitstreams/fd60b487-796e-49a3-a067-e2e4a6a245d8/content#page=2) lacks the bright stripe and stays recognizable as the chameleon changes color.
 * Check a red panda’s cheeks for [triangular russet marks](https://cza.nic.in/uploads/documents/publications/hindi/IZYB_2025.pdf#page=115). Cubs keep their pattern into adulthood.
 
@@ -210,9 +218,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.114 and World Generator 0.15.114. Biomes 0.6.114 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.115 and World Generator 0.15.115. Biomes 0.6.115 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.114.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.115.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -284,7 +292,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.114 · World Generator 0.15.114 · Biomes 0.6.114 · Mobs 0.62.114 · Weather & Effects 0.1.114
+Core 0.14.115 · World Generator 0.15.115 · Biomes 0.6.115 · Mobs 0.62.115 · Weather & Effects 0.1.115
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

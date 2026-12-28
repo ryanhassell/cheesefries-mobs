@@ -34,6 +34,7 @@
   "gui.realistic_worldgen.fauna.sources": "Trade with a Naturalist or search ruins for a field page.",
   "gui.realistic_worldgen.fauna.all_species": "All animals",
   "gui.realistic_worldgen.fauna.notes": "Field notes",
+  "gui.realistic_worldgen.fauna.local_note": "Local note [N]",
   "gui.realistic_worldgen.fauna.habit": "Habitat",
   "gui.realistic_worldgen.fauna.tip": "In the field",
   "gui.realistic_worldgen.fauna.bound_note": "Bound field page",

@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 589 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 593 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 533 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 537 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -107,6 +107,10 @@ Look for broken brown bars below a Snowy Owl’s white face and across its wings
 The black tail tip marks a [stoat](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/stoat) in both coats. Winter ermine is more common on snowy ground and in places cold enough for snow. Look for a chestnut back and cream belly in milder taiga. Both are ordinary entries. Each stoat keeps its first coat when it moves or the weather changes.
 
 Study the [side of a gharial’s tail](https://onlinelibrary.wiley.com/doi/10.1111/j.1365-2664.2012.02189.x). A wide dark blotch near the body and a smaller one toward the tip distinguish this pattern in the book. Both the gharial and trader llama markings are ordinary discoveries.
+
+Check an adult Burrowing Owl’s back and folded wings for **White spotting**. [Some Burrowing Owls have whiter spots](https://www.allaboutbirds.org/guide/burrowing_owl/id) than others. Each new owl has a 1 in 16 chance of getting this ordinary plumage. [Chicks have plainer down](https://www.fws.gov/species/burrowing-owl-athene-cunicularia) and count toward the standard entry. Look again when the owl grows up to record its spots. Existing owls keep their appearance.
+
+Look between a Ptarmigan’s white wings for broken buff bars across a dark brown back. **Dark mottling** draws on [summer plumage in Rock Ptarmigan](https://www.allaboutbirds.org/guide/Rock_Ptarmigan/id/). A new bird has a 1 in 16 chance of this ordinary pattern, which returns each time it wears its adult summer coat. Chicks and adults in moulting or winter plumage count only toward the standard entry. If seasons are off, adults wear summer plumage. Existing birds keep their original coats.
 
 Look for an orange and white clownfish with a [broad middle bar](https://www.science.nus.edu.sg/wp-content/uploads/sites/11/2024/07/42rbz927-930.pdf#page=2). The band stays wide up to the back. This ordinary marking can appear on new orange and white Kob fish. Catching one in a bucket preserves its markings.
 
@@ -242,6 +246,8 @@ With World Generator installed, build near trees where you already see birds. Tr
 **Sugar gliders.** When your tamed glider settles on your shoulder, stand still with a brush in either hand. After half a second it chirps and washes its face with its paws. Just hold the brush. It keeps its durability. Moving or putting it away ends the wash. To cue another wash, put the brush away and show it again after five seconds.
 
 **A night garden.** Plant two flowers next to each other. After dusk, let a hungry sugar glider forage off your shoulder with its stay order off. Crouch nearby so it won't climb back on. A glider carrying pollen turns to a different blossom within reach. Look for three drops of nectar over the receiving flower. Both halves of a rose bush count as one plant.
+
+**Sable coats.** Look for a [dark stripe down a buff back](https://www.dnazoo.org/post/martes_zibellina) and a [golden throat patch](https://academic.oup.com/mspecies/article-pdf/43/876/75/8269139/43-876-75.pdf#page=3). Kits keep their coats as they grow. The standard and striped coats both count toward the ordinary collection.
 
 **A sable’s nose.** Feed an adult sable four times, at least two seconds apart, to win its trust. While it follows you, crouch still within three blocks and hold sweet berries in either hand. If the sable can see a ripe bush close by, it rises on its hind legs, turns toward the fruit and sniffs twice. You keep the sample and can pick the berries yourself.
 

@@ -48,6 +48,7 @@ import java.util.List;
 import java.util.UUID;
 import org.realisticworldgen.fabric.RiverObservation;
 import org.realisticworldgen.fabric.WorldgenContent;
+import org.realisticworldgen.planet.season.SeasonCoat.Coat;
 
 public class WildlifeJournalGameTests {
     private static Identifier id(String key) {return Identifier.fromNamespaceAndPath("realistic_worldgen",key);}
@@ -599,6 +600,58 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void mottledPtarmiganNeedAnAdultSummerSighting(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var book = registry.get(id("wildlife/field_guide_v2"));
+        var guide = journal.getOrStartProgress(book);
+        var base = guide.getCriterion("ptarmigan.base");
+        var mottled = guide.getCriterion("ptarmigan.field_a");
+        long entries = book.value().criteria().keySet().stream().filter(key -> key.startsWith("ptarmigan.")).count();
+        h.assertTrue(entries == 2 && base != null && mottled != null, "only two ordinary ptarmigan entries");
+        h.assertFalse(registry.get(id("wildlife/rare_sightings_v2")).value().criteria().containsKey("ptarmigan"),
+                "no rare ptarmigan entry");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        var bird = PerchersContent.PTARMIGAN.create(level, EntitySpawnReason.BREEDING);
+        bird.setAge(-24000);
+        bird.setUUID(new UUID(0x50544152, 66000));
+        bird.snapTo(origin.add(0, player.getEyeHeight() - .12, 3));
+        bird.wearCoat(Coat.SUMMER);
+        try {
+            h.assertTrue(level.addFreshEntity(bird), "admit summer ptarmigan chick");
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(base.isDone() && !mottled.isDone(), "chick reveals only the base entry");
+            bird.setAge(0);
+            for (var season : List.of(Coat.WINTER, Coat.MOULT)) {
+                bird.wearCoat(season);
+                WildlifeJournal.observe(level, player);
+                h.assertFalse(mottled.isDone(), "hidden summer plumage in " + season);
+            }
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            bird.wearCoat(Coat.SUMMER);
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(mottled.isDone(), "season changes behind a wall earn nothing");
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(base.isDone() && mottled.isDone(), "adult summer plumage adds its field entry");
+            h.assertFalse(journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone(),
+                    "summer mottling is ordinary");
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+            bird.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void snowHidesARareFoxUntilItsSightlineClears(GameTestHelper helper) {
         var level=helper.getLevel();
         var player=helper.makeMockServerPlayerInLevel();
@@ -775,6 +828,49 @@ public class WildlifeJournalGameTests {
             level.setBlockAndUpdate(wall, before);
             if (!panda.isRemoved()) panda.discard();
             cub.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void burrowingOwlWhiteSpottingNeedsAVisibleAdult(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var guide = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = guide.getCriterion("burrowing_owl.base");
+        var spots = guide.getCriterion("burrowing_owl.field_a");
+        h.assertTrue(base != null && spots != null && !registry.get(id("wildlife/rare_sightings_v2"))
+                .value().criteria().containsKey("burrowing_owl"), "two ordinary owl entries");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        var owl = FaunaTwoContent.BURROWING_OWL.create(level, EntitySpawnReason.BREEDING);
+        owl.setAge(-24000);
+        owl.setUUID(new UUID(0x42555252, 32000));
+        owl.snapTo(origin.add(0, player.getEyeHeight() - .12, 3));
+        try {
+            h.assertTrue(level.addFreshEntity(owl), "admit spotted chick");
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(base.isDone() && !spots.isDone(), "the chick reveals only the base entry");
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            owl.setAge(0);
+            h.assertTrue("field_a".equals(WildlifeJournal.form("burrowing_owl", owl)), "adult has white spots");
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(spots.isDone(), "growth behind a wall earns no sighting");
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(base.isDone() && spots.isDone(), "seeing the adult adds its own field entry");
+            h.assertFalse(journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone(),
+                    "white spotting is ordinary");
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+            owl.discard();
         }
         h.succeed();
     }

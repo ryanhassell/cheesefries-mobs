@@ -80,6 +80,26 @@ class WildlifeMigrationTests {
         }
     }
 
+    @Test void aSableFieldMarkNeedsItsOwnSighting() throws IOException {
+        String id = "sable", stripe = "sable.field_a";
+        var rare = loaded("rare_sightings_v2", id, LATER);
+        var guide = loaded("field_guide_v2", "sable.base", FIRST);
+        var places = Locations.EMPTY.first("sable.base", HOME).first("sable.shiny", FAR);
+        assertTrue(guide.getCriterion("sable.base").isDone());
+        assertFalse(guide.getCriterion(stripe).isDone());
+        assertTrue(guide.grantProgress(stripe));
+        assertTrue(rare.getCriterion(id).isDone());
+        var oldForms = new java.util.HashMap<>(WildlifeMorphs.forms());
+        oldForms.put(id, List.of("base", "shiny"));
+        var common = loaded("field_guide", "sable.warm", FIRST, "sable.pale", LATER);
+        var prior = loaded("rare_sightings", id, FIRST);
+        var oldPlan = WildlifeMigration.plan(common, prior, oldForms, places, WildlifeMigration.WITHHELD_RARE);
+        var plan = WildlifeMigration.plan(common, prior, WildlifeMorphs.forms(), places, WildlifeMigration.WITHHELD_RARE);
+        assertEquals(oldPlan, plan);
+        assertFalse(plan.ordinary().contains(stripe));
+        assertFalse(plan.places().positions().containsKey(stripe));
+    }
+
     @Test void addingTraderSpotsCannotImportAnotherMarkOrItsPin() throws Exception {
         String id = "minecraft_trader_llama", brown = id + ".brown", mask = id + ".real_a", spots = id + ".real_b";
         String domestic = "minecraft_llama.real_b";
@@ -106,6 +126,22 @@ class WildlifeMigrationTests {
         var discovered = places.first(spots, HOME);
         assertEquals(HOME, discovered.positions().get(spots));
         assertEquals(FAR, discovered.positions().get(domestic));
+    }
+
+    @Test void retiredDeerTintsCannotAwardOrPinTheNewStripe() throws Exception {
+        String stripe = "red_deer.field_a", base = "red_deer.base";
+        for (String old : java.util.List.of("red_deer.warm", "red_deer.pale")) {
+            var plan = WildlifeMigration.plan(loaded("field_guide", old, FIRST),
+                    loaded("rare_sightings"), WildlifeMorphs.forms(), Locations.EMPTY.first(old, HOME),
+                    WildlifeMigration.WITHHELD_RARE);
+            assertEquals(Set.of(base), plan.ordinary());
+            assertEquals(HOME, plan.places().positions().get(base));
+            assertFalse(plan.places().positions().containsKey(stripe));
+        }
+        var current = loaded("field_guide_v2", base, FIRST);
+        assertTrue(current.getCriterion(base).isDone());
+        assertFalse(current.getCriterion(stripe).isDone());
+        assertTrue(loaded("rare_sightings_v2", "red_deer", FIRST).getCriterion("red_deer").isDone());
     }
 
     @Test void priorCalfAndAdultRecordsDoNotSupplyNewFieldCriteria() throws IOException {
@@ -443,7 +479,7 @@ class WildlifeMigrationTests {
     }
 
     @Test void freshFieldEntriesKeepTheFormerShinySightingAtBaseOnly() throws Exception {
-        for (String id : List.of("dwarf_chameleon", "red_panda", "spotted_garden_eel", "ocean_sunfish", "gharial", "snowy_owl", "stoat")) checkFreshEntry(id);
+        for (String id : List.of("dwarf_chameleon", "red_panda", "spotted_garden_eel", "ocean_sunfish", "gharial", "snowy_owl", "stoat", "burrowing_owl", "ptarmigan")) checkFreshEntry(id);
     }
 
     @Test void hippoAndReindeerKeepRetiredCriteriaAndPlacesSeparate() throws Exception {
@@ -506,7 +542,7 @@ class WildlifeMigrationTests {
     }
 
     @Test void retiredSlotsCannotDonateAnAwardOrPinToFreshFieldEntries() throws Exception {
-        for (String id : List.of("dwarf_chameleon", "red_panda", "ocean_sunfish", "gharial", "snowy_owl", "stoat")) checkRetiredSlots(id);
+        for (String id : List.of("dwarf_chameleon", "red_panda", "ocean_sunfish", "gharial", "snowy_owl", "stoat", "burrowing_owl", "ptarmigan")) checkRetiredSlots(id);
     }
 
     private static void checkRetiredSlots(String id) throws Exception {

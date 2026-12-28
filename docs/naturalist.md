@@ -4,7 +4,7 @@ Open **Fauna Minecraftia**, select an animal you’ve seen, and choose **Field n
 
 ## Read local markings
 
-After you spot a local marking, hover over its name in the list or below the enlarged model. A green line tells you where that look is more common. Press **N** and scroll down to **Field marks** to compare the local markings you’ve seen on that species.
+Select a marking you’ve seen. **Local note [N]** beside the count means there’s a tip about where that look is more common. Click the label or press **N** to jump straight to **Field marks**. You can also hover over the name in the list or below the enlarged model.
 
 For example, a pika born on basalt has a better chance of growing the dark lava-field coat. Moving a pika onto basalt later won’t change its fur. These hints stay with the reader when a book changes hands.
 

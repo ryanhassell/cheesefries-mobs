@@ -1,0 +1,68 @@
+@art 1
+@name mottling
+@kind flat
+@size 64x64
+@palette-limit 6-9
+[palette base]
+1 = e6c78f buff
+2 = c9a56a ochre
+3 = a57e4f honey
+4 = 765036 walnut
+5 = 593d32 mantle.base
+6 = 46312b mantle.shade
+7 = 322321 mantle.overlap
+8 = 211a19 mantle.deep
+
+[saddle.top 6x5 @ 5,0]
+655443
+221566
+677763
+875322
+554776
+
+[saddle.west 5x3 @ 0,5]
+45577
+27332
+667.5
+
+[saddle.east 5x3 @ 11,5]
+77533
+63156
+5.776
+
+[saddle.back 6x3 @ 16,5]
+564446
+778655
+552677
+
+[breast.top 5x3 @ 27,0]
+45764
+67235
+55276
+
+[breast.front 5x2 @ 27,3]
+76632
+22176
+
+[breast.west 3x2 @ 24,3]
+457
+623
+
+[breast.east 3x2 @ 32,3]
+234
+764
+
+[rump.top 5x2 @ 43,1]
+76677
+85322
+
+[rump.west 3x2 @ 40,3]
+.74
+776
+
+[rump.east 3x2 @ 48,3]
+25.
+567
+
+[rump.back 5x1 @ 51,4]
+76558

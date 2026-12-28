@@ -36,6 +36,7 @@ final class FaunaMinecraftiaScreen extends Screen {
     private static final Box PREV_FORM = new Box(165,150,24,11), NEXT_FORM = new Box(265,150,24,11);
     private static final Box MODEL = new Box(165,32,124,72), DETAIL = new Box(165,32,124,134);
     private static final Box NOTE_MODEL = new Box(165,37,124,48), NOTE_DETAIL = new Box(165,37,124,130);
+    private static final Box LOCAL_NOTE = new Box(197,23,74,9);
     private static final Box TOGGLE = new Box(273,20,15,11);
     private static final Box PREVIOUS = new Box(165,169,15,13), FOLLOWING = new Box(274,169,15,13);
     private static final Box NOTES = new Box(165,186,60,16), PIN = new Box(229,186,60,16);
@@ -47,6 +48,7 @@ final class FaunaMinecraftiaScreen extends Screen {
     private int sheet;
     private Animal layoutAnimal;
     private FieldNoteLayout layout;
+    private int marksSheet=-1;
     private final FaunaPortraits portraits = new FaunaPortraits();
     private final String[] faces = new String[FaunaIndex.PAGE];
     private final FaunaStudyView study = new FaunaStudyView();
@@ -243,12 +245,19 @@ final class FaunaMinecraftiaScreen extends Screen {
         var animal = index.animal();
         var current = index.entry();
         center(g,name(animal),219,13,MOSS,105);
-        g.fill(166,27,196,28,RULE);
-        g.fill(244,27,269,28,RULE);
-        var lineage = FieldMarks.get(animal.species(), "warm");
         String count = animal.seen()+" / "+animal.forms().size();
-        boolean lore = animal.seen() > 0 && lineage != null && lineage.lore();
-        center(g,lore ? tr("lore_count",count) : count,220,24,FADED,48);
+        // Keep the full name width in both views. The count line has room above the model.
+        if (!LocalMarkings.hint(current).isEmpty()) {
+            center(g,count,181,23,FADED,30);
+            center(g,tr("local_note"),LOCAL_NOTE.x+LOCAL_NOTE.w/2,LOCAL_NOTE.y,
+                    over(LOCAL_NOTE) ? RUST : MOSS,LOCAL_NOTE.w-2);
+        } else {
+            g.fill(166,27,196,28,RULE);
+            g.fill(244,27,269,28,RULE);
+            var lineage = FieldMarks.get(animal.species(), "warm");
+            boolean lore = animal.seen() > 0 && lineage != null && lineage.lore();
+            center(g,lore ? tr("lore_count",count) : count,220,24,FADED,48);
+        }
         if (current.seen()) {
             companionNote(g,animal.species());
             if (over(TOGGLE)) TOGGLE.fill(g,RUST);
@@ -334,7 +343,16 @@ final class FaunaMinecraftiaScreen extends Screen {
         return name.isEmpty() ? tr("standard") : Character.toUpperCase(name.charAt(0))+name.substring(1);
     }
 
-    private void drawNotes(GuiGraphicsExtractor g) {
+    private void toggleLocalNote() {
+        boolean jump = !reading() && !index.empty() && !LocalMarkings.hint(index.entry()).isEmpty();
+        flipNotes();
+        if (jump && reading()) {
+            prepareNotes();
+            sheet = Math.max(0, marksSheet);
+        }
+    }
+
+    private void prepareNotes() {
         var animal=index.animal();
         String key=animal.species();
         // The index replaces its immutable animal on a new sighting, even on the same page.
@@ -345,9 +363,14 @@ final class FaunaMinecraftiaScreen extends Screen {
             layout.add(tr("habit"),FaunaNotes.habitat(key));
             layout.add(tr("companion"),FaunaNotes.treats(key));
             layout.add(tr("tip"),FaunaNotes.tip(key));
-            layout.add(tr("field_marks"),LocalMarkings.notes(animal));
+            marksSheet=layout.add(tr("field_marks"),LocalMarkings.notes(animal));
             sheet=samePage?Math.min(sheet,layout.count()-1):0;
         }
+    }
+
+    private void drawNotes(GuiGraphicsExtractor g) {
+        prepareNotes();
+        var animal=index.animal();
         center(g,name(animal),219,13,MOSS,101);
         if (over(TOGGLE)) TOGGLE.fill(g,RUST);
         g.blit(GuiPipeline.TEXTURED,LOUPES,TOGGLE.x,TOGGLE.y,enlarged ? 16 : 0,2,TOGGLE.w,TOGGLE.h,32,16);
@@ -460,6 +483,10 @@ final class FaunaMinecraftiaScreen extends Screen {
     }
     private static Box row(int slot) { return new Box(165,ROWS_Y+slot*ROW,124,ROW); }
 
+    static boolean localNoteAt(Entry entry, double x, double y) {
+        return LOCAL_NOTE.contains(x,y) && !LocalMarkings.hint(entry).isEmpty();
+    }
+
     private void openMap() {
         if (!index.empty() && FaunaIndex.onMap(index.entry(),dimension()) && WildlifeAtlas.canOpen())
             WildlifeAtlas.open(index.entry());
@@ -498,6 +525,7 @@ final class FaunaMinecraftiaScreen extends Screen {
         else if (reading() && MAP.contains(x,y)) flipNotes();
         else if (!reading() && enlarged && MAP.contains(x,y)) enlarged = false;
         else if (!reading() && !enlarged && index.animal().discovered() && NOTES.contains(x,y)) flipNotes();
+        else if (!reading() && localNoteAt(index.entry(),x,y)) toggleLocalNote();
         else if (!reading() && !enlarged && PIN.contains(x,y)) openMap();
         else if (!reading() && HEART.contains(x,y) && index.entry().seen()
                 && !FaunaNotes.treats(index.animal().species()).isEmpty()) flipNotes();
@@ -570,7 +598,7 @@ final class FaunaMinecraftiaScreen extends Screen {
     @Override public boolean keyPressed(KeyEvent event) {
         if(!event.hasControlDown() && !event.hasAltDown()) {
             if(event.key()==InputConstants.KEY_B) { filter(); return true; }
-            if(event.key()==InputConstants.KEY_N) { flipNotes(); return true; }
+            if(event.key()==InputConstants.KEY_N) { toggleLocalNote(); return true; }
             if(reading() && enlarged) {
                 switch (event.key()) {
                     case InputConstants.KEY_ESCAPE, InputConstants.KEY_SPACE, InputConstants.KEY_RETURN -> { enlarged=false; return true; }

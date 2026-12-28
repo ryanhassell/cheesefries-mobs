@@ -73,7 +73,7 @@ import java.util.UUID;
  *  Nest: a feather-lined scrape on tundra ground, four blotched buff eggs; the hen sits tight; PRECOCIAL chicks follow her in slots
  *  ({@link Brood.FollowGoal}) and crouch when she freezes. Eats: nothing in the mod (browse). Drops: feather 0-2, raw chicken 1.
  *  Contract: {@code skin}, {@code crouched} (the base's crouch flag: a freeze, a sit), {@code roost}, {@code male}. */
-public final class Ptarmigan extends PerchBird implements SmallFauna {
+public final class Ptarmigan extends PerchBird implements SmallFauna, ShinyCharm.FreshFieldHost {
     /** BN 2.2: a scrape on the ground, four buff blotched eggs, PRECOCIAL chicks; the male's display is the flight. */
     public static final BirdBehaviour.Kind NESTING=new BirdBehaviour.Kind(BirdNestBlock.Kind.SCRAPE,BirdBehaviour.ALONE,4,4,220,4200,6000,4,6,
             BirdEggs.Species.PTARMIGAN,false)
@@ -95,6 +95,7 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     private static final EntityDataAccessor<Byte> SKIN=SkinStates.define(Ptarmigan.class);
     private static final EntityDataAccessor<Byte> ROOST=SynchedEntityData.defineId(Ptarmigan.class,net.minecraft.network.syncher.EntityDataSerializers.BYTE);
 
+    private boolean freshCoat=true;
     private boolean roosting,freezing,displayHeld,stocked;
     private BlockPos bathAt;
     private int bathTicks,lastActTicks;
@@ -172,6 +173,15 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
     }
     /** The coat it wears (a discrete skin state; the renderer swaps the whole skin). */
     public SeasonCoat.Coat coat() {return SkinStates.get(entityData,SKIN,SeasonCoat.Coat.values());}
+    /** One independent lifetime draw. The synced native coat still controls when it shows. */
+    boolean summerAdult() {return !isBaby()&&coat()==SeasonCoat.Coat.SUMMER;}
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     /** The coat for a local phase, the cell's coldest daily mean and a bird's identity bits: the rabbit's rule with a moult band. */
     public static SeasonCoat.Coat coatNow(double localPhase,double coldestDailyMeanC,long identityBits) {
         return SeasonCoat.coatFor(localPhase,coldestDailyMeanC,identityBits);
@@ -343,6 +353,8 @@ public final class Ptarmigan extends PerchBird implements SmallFauna {
         life.save(output);
     }
     @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        // Also protect residents saved before an ordinary field draw existed.
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         life.load(input);
     }

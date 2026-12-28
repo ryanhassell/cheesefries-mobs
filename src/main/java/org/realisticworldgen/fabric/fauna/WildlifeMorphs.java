@@ -55,6 +55,15 @@ public final class WildlifeMorphs {
             };
         }
 
+        // The original birth draw survives growth and reloads. Chicks and
+        // spotted calves reveal their ordinary field marks only as adults.
+        byte visibleCoat(Entity animal) {
+            byte coat = ShinyCharm.coat(animal, legacySlots);
+            if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
+                    || animal instanceof RedDeer deer && deer.isBaby())) return 0;
+            return coat;
+        }
+
         boolean accepts(Entity animal) {
             // These markings are restricted to adults at both admission and observation.
             if (animal instanceof net.minecraft.world.entity.AgeableMob young && young.isBaby()
@@ -80,7 +89,10 @@ public final class WildlifeMorphs {
                 var ordinary = List.of(row[1].split(","));
                 boolean vanilla = row[0].startsWith(VANILLA);
                 boolean ungulateField = row[0].equals("hippo") || row[0].equals("reindeer");
-                boolean freshField = (ungulateField || row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
+                boolean sableField = row[0].equals("sable");
+                boolean freshField = (ungulateField || sableField || row[0].equals("red_deer") || row[0].equals("burrowing_owl")
+                        || row[0].equals("ptarmigan")
+                        || row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
                         || row[0].equals("spotted_garden_eel") || row[0].equals("ocean_sunfish")
                         || row[0].equals("gharial") || row[0].equals("snowy_owl") || row[0].equals("stoat"))
                         && ordinary.equals(List.of("base", "field_a"));
@@ -95,9 +107,10 @@ public final class WildlifeMorphs {
                         && row[2].equals("shiny") && row[3].equals("ink")
                         && row[4].equals("ink") && row[5].equals("legacy");
                 boolean independent = freshField || tigerField || yellowField;
+                boolean standardRare = tigerField || freshField && (sableField || row[0].equals("red_deer"));
                 if (ordinary.contains("field_a") && !zebraField && (!independent
-                        || !row[2].equals(tigerField ? "shiny" : "-") || !row[3].equals("ink")
-                        || !row[4].equals("-") || !row[5].equals(tigerField ? "standard" : "-"))) {
+                        || !row[2].equals(standardRare ? "shiny" : "-") || !row[3].equals("ink")
+                        || !row[4].equals("-") || !row[5].equals(standardRare ? "standard" : "-"))) {
                     throw new IllegalStateException("Invalid fresh field slot: " + row[0]);
                 }
                 boolean generated = zebraField || freshField || !vanilla && ordinary.getFirst().equals("base")
@@ -161,6 +174,12 @@ public final class WildlifeMorphs {
                     throw new IllegalStateException("Pale flank clusters require the original ocean sunfish");
                 if (row[0].equals("gharial") && freshField && !"base".equals(host))
                     throw new IllegalStateException("Tail blotches require the original gharial");
+                if (row[0].equals("burrowing_owl") && freshField && !"base".equals(host))
+                    throw new IllegalStateException("White spotting requires the original burrowing owl");
+                if (row[0].equals("ptarmigan") && freshField && !"base".equals(host))
+                    throw new IllegalStateException("Dark mottling requires the original ptarmigan");
+                if (sableField && freshField && !"*".equals(host))
+                    throw new IllegalStateException("Both sable coats use the original sable body");
                 if (yellowField && !"yellow".equals(host))
                     throw new IllegalStateException("Unbanded requires a yellow seahorse");
                 PROFILES.put(row[0], new Profile(row[0], eligible, generated, vanilla,
@@ -258,7 +277,8 @@ public final class WildlifeMorphs {
     public static Palette skinPalette(Entity entity) {
         var p = profile(entity);
         if (p == null || (p.drawings.isEmpty() && p.shiny == null)) return null;
-        byte coat = ShinyCharm.coat(entity, p.legacySlots);
+        if (entity instanceof Ptarmigan bird && !bird.summerAdult()) return null;
+        byte coat = p.visibleCoat(entity);
         return coat == 0 || !p.accepts(entity) ? null : p.palette(coat);
     }
 
@@ -299,10 +319,12 @@ public final class WildlifeMorphs {
         var profile = PROFILES.get(species);
         if (profile == null) return "base";
         if (mob instanceof SkeletonHorse horse && !ShinyCharm.rescued(horse)) return "unlisted";
+        // Visibility follows the local coat. Never close the birth draw for a winter chick.
+        if (mob instanceof Ptarmigan bird && !bird.summerAdult()) return "base";
         var forms = FORMS.get(species);
         if (forms.size() == 1 && forms.getFirst().equals("base")) return "base";
         if (profile.accepts(mob)) {
-            String extra = rolledForm(species, ShinyCharm.coat(mob, profile.legacySlots));
+            String extra = rolledForm(species, profile.visibleCoat(mob));
             if (!extra.equals("base")) return extra;
         }
         // Both ordinary chevron pups use the same sheet. Their A/B belly marks

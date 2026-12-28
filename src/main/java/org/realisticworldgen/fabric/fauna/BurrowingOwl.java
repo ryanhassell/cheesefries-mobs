@@ -75,7 +75,7 @@ import java.util.UUID;
  *
  *  Render contract (2.11): {@link #bob} (0..1, a deep head-bob), {@link #hover} (from {@link PerchBird}), {@link #drop} (0..1) and
  *  {@link #inBurrow()}, and from {@link PerchBird} {@link #flightPhase}, {@link #perchAct}, {@link #baby}, {@link #crouching}. */
-public final class BurrowingOwl extends PerchBird implements SmallFauna {
+public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCharm.FreshFieldHost {
     /** The hunt and guard machine's stage. */
     private enum Task {IDLE,GO,HOVER,DROP,RETURN,HOME,GUARD}
 
@@ -101,6 +101,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
             4,4,280,4200,9000,4,6,BirdEggs.Species.BURROWING_OWL,false,false,NestSites.Finder.GROUND_BURROW)
             .lived(new BirdRoutine.Routine(2,1,1,4,1.5,2,0,1,1.5,1.5,1),Courtship.Display.BOW,8,BirdBehaviour.Young.ALTRICIAL);
 
+    private boolean freshCoat=true;
     private boolean stocked;
     private final BirdLife life=new BirdLife(getUUID());
     private Task task=Task.IDLE;
@@ -703,7 +704,15 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna {
         if(carryingFood()) output.putFloat("CatchWorth",lastWorth);
         life.save(output);
     }
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // This also closes the draw for a resident saved before white spotting existed.
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         lastWorth=input.getFloatOr("CatchWorth",.1F);
         life.load(input);

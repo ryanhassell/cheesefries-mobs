@@ -341,6 +341,19 @@ public class ShinyCharmGameTests {
                 h.assertTrue(RareCoat.present(restored) == expected, "saved pair result " + mask + " roll " + roll);
                 mob.discard();
             }
+            for (int low : new int[]{7000, 1, 19002, 2003, 12004}) {
+                var deer = RedDeerContent.RED_DEER.create(level, EntitySpawnReason.NATURAL);
+                deer.snapTo(pos, 0, 0);
+                deer.setUUID(new UUID(0x44454552, low));
+                ShinyCharm.onSpawn(level, deer);
+                int roll = low % 1000;
+                boolean rare = roll == 0 || mask != 0 && roll < 4;
+                var restored = FormLifecycleGameTests.reload(h, deer);
+                h.assertTrue(RareCoat.present(restored) == rare
+                        && WildlifeJournal.form("red_deer", restored).equals(rare ? "shiny" : "field_a"),
+                        "deer carrier mask " + mask + " roll " + roll);
+            }
+
             // These tigers all win the ordinary draw. Only the existing rare decision may supersede it.
             for (int low : new int[]{18000, 11001, 17002, 20003, 7004}) {
                 var tiger = TigerContent.TYPE.create(level, EntitySpawnReason.NATURAL);

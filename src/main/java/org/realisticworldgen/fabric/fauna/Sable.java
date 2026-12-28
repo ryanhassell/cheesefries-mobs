@@ -83,7 +83,15 @@ import java.util.UUID;
  *  {@code tailPuff} (0..1) and {@code flee} (0..1); {@link #isBaby()} is {@code kit}; {@link #individual()} (2.3) and the
  *  {@link #climbingNow()} / {@link #headDownNow()} flags. Sounds are HOOK methods (2.0.7) that return vanilla events until SF-22. */
 public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy,MobBehaviour.Keeps,MobBehaviour.Alarmable,
-        MobBehaviour.Activity {
+        MobBehaviour.Activity,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     private static final EntityDataAccessor<Byte> DOING=SynchedEntityData.defineId(Sable.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> PHASE=SynchedEntityData.defineId(Sable.class,EntityDataSerializers.FLOAT);
     /** Climbing, head down, standing, curled, alarmed and scenting a larder. */
@@ -453,6 +461,8 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
         }
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        // A saved sable without a coat tag still owns its original UUID result.
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         mind().load(input);
         lastHunt=input.getLongOr("LastHunt",-SableGoals.Hunt.EVERY);

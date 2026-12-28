@@ -32,6 +32,19 @@ class FaunaIndexTests {
         }
     }
 
+    @Test void aBoundBurrowingOwlPageDoesNotRevealWhiteSpotting() {
+        var index = new FaunaIndex(java.util.Set.of("burrowing_owl"));
+        var standard = new Entry("burrowing_owl", "base", false, "", 0, 0);
+        var hidden = new Entry("burrowing_owl", "field_a", false, "", 0, 0);
+        index.refresh(List.of(hidden, standard), WORLD);
+        assertEquals("base", index.portrait(index.animal()));
+        assertEquals(0, index.formsFound());
+        var spotted = new Entry("burrowing_owl", "field_a", true, WORLD, 14, 7);
+        index.refresh(List.of(spotted, standard), WORLD);
+        assertEquals("field_a", index.portrait(index.animal()));
+        assertEquals(1, index.formsFound());
+    }
+
     private static List<Entry> publishedForms() throws IOException {
         var records = new ArrayList<Entry>();
         for (var key : read("advancement/wildlife/field_guide_v2").getAsJsonObject("criteria").keySet()) {
@@ -461,7 +474,14 @@ class FaunaIndexTests {
             layout.add("Habitat", FaunaNotes.habitat(id));
             layout.add("Favorite treats", FaunaNotes.treats(id));
             layout.add("In the field", FaunaNotes.tip(id));
-            layout.add("Field marks", hints);
+            int marks = layout.add("Field marks", hints);
+            assertTrue(marks >= 0 && marks < layout.count(), id);
+            var heading = new StringBuilder();
+            for (var line : layout.page(marks)) {
+                if (line.title()) line.ink().accept((j,style,cp) -> { heading.appendCodePoint(cp); return true; });
+            }
+            assertTrue(heading.toString().endsWith("Field marks"), id);
+            assertEquals(-1, layout.add("Hidden", ""), id);
             assertTrue(layout.count() <= 3, id);
             var content = new StringBuilder();
             for (int page = 0; page < layout.count(); page++) {
@@ -477,6 +497,35 @@ class FaunaIndexTests {
             assertTrue(content.toString().replace(" ","").endsWith(hints.replace(" ","")), id);
         }
         assertEquals(expected, found);
+    }
+
+    @Test void localNoteTargetFollowsTheSelectedDiscoveryAndClearsTheModelAndLoupe() throws IOException {
+        for (var e : publishedForms()) {
+            boolean marked = !LocalMarkings.hint(e).isEmpty();
+            assertEquals(marked, FaunaMinecraftiaScreen.localNoteAt(e,234,27), e::toString);
+            var hidden = new Entry(e.species(),e.form(),false,WORLD,3,8);
+            assertFalse(FaunaMinecraftiaScreen.localNoteAt(hidden,234,27), e::toString);
+        }
+        for (String species : List.of("american_pika","bighorn_sheep")) {
+            var journal = new FaunaIndex(java.util.Set.of(species));
+            var base = new Entry(species,"base",true,WORLD,3,8);
+            var coat = new Entry(species,"warm",true,"",0,0);
+            var hidden = new Entry(species,"warm",false,"",0,0);
+            journal.refresh(List.of(base,coat),WORLD);
+            journal.toggleBound();
+            assertFalse(FaunaMinecraftiaScreen.localNoteAt(journal.entry(),234,27));
+            journal.cycleKnown(1);
+            assertEquals(coat,journal.entry());
+            assertTrue(FaunaMinecraftiaScreen.localNoteAt(coat,197,23));
+            assertTrue(FaunaMinecraftiaScreen.localNoteAt(coat,270.5,31.5));
+            assertFalse(FaunaMinecraftiaScreen.localNoteAt(coat,181,27)); // count
+            assertFalse(FaunaMinecraftiaScreen.localNoteAt(coat,234,22)); // title
+            assertFalse(FaunaMinecraftiaScreen.localNoteAt(coat,234,32)); // model
+            assertFalse(FaunaMinecraftiaScreen.localNoteAt(coat,273,27)); // loupe
+            journal.refresh(List.of(base,hidden),WORLD);
+            assertEquals(hidden,journal.entry());
+            assertFalse(FaunaMinecraftiaScreen.localNoteAt(journal.entry(),234,27));
+        }
     }
 
     @Test void sharingAPageNeverSharesItsReadersLocalMarkings() {
@@ -535,6 +584,19 @@ class FaunaIndexTests {
         assertEquals(0, journal.formsFound());
         var sighted = new Entry("snowy_owl", "field_a", true, WORLD, 14, 7);
         journal.refresh(List.of(sighted, original), WORLD);
+        assertEquals("field_a", journal.portrait(journal.animal()));
+        assertEquals(1, journal.formsFound());
+    }
+
+    @Test void aBoundPtarmiganPageCannotShowDarkMottlingBeforeASighting() {
+        var journal = new FaunaIndex(java.util.Set.of("ptarmigan"));
+        var original = new Entry("ptarmigan", "base", false, "", 0, 0);
+        var hidden = new Entry("ptarmigan", "field_a", false, "", 0, 0);
+        journal.refresh(List.of(hidden, original), WORLD);
+        assertEquals("base", journal.portrait(journal.animal()));
+        assertEquals(0, journal.formsFound());
+        var known = new Entry("ptarmigan", "field_a", true, WORLD, 8, 12);
+        journal.refresh(List.of(known, original), WORLD);
         assertEquals("field_a", journal.portrait(journal.animal()));
         assertEquals(1, journal.formsFound());
     }

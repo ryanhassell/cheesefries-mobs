@@ -84,18 +84,38 @@ public final class BuntingFlockModel extends EntityModel<FlockRenderState> {
         float phase=flapPhase(s.seed,i)/Mth.TWO_PI;
         boolean rear=along<0;
         float first=rear?Math.clamp((t-4*phase)/11,0F,1F):0;
-        float last=Math.clamp((t-(rear?18:12)-3*phase)/(rear?11:15),0F,1F);
+        float delay=rear?18:12,duration=rear?11:15;
+        float elapsed=t-delay-3*phase;
+        float last=Math.clamp(elapsed/duration,0F,1F);
         float bound=4*first*(1-first),hop=4*last*(1-last);
         float advance=first*(1.1F+.23F*s.patchSide+.3F*phase-along)-s.rollDistance;
-        out[X]=Mth.lerp(last,out[X]+advance*s.rollX,end[X]);
-        out[Z]=Mth.lerp(last,out[Z]+advance*s.rollZ,end[Z]);
+        float fromX=out[X]+advance*s.rollX,fromZ=out[Z]+advance*s.rollZ;
+        out[X]=Mth.lerp(last,fromX,end[X]);
+        out[Z]=Mth.lerp(last,fromZ,end[Z]);
         float up=1-Math.clamp(t/4,0F,1F),down=Math.clamp((t-29)/3,0F,1F);
         out[Y]=out[Y]*up+end[Y]*down+.84F*bound+.45F*hop;
         out[PECK]=out[PECK]*up+end[PECK]*down;
         out[FLY]=Math.max(Math.max(out[FLY]*up,end[FLY]*down),.64F*(bound+hop));
         float face=s.rollFacing;
-        if(up>0)face+=up*SwiftletFlockModel.turn(out[YAW]-face);
-        else if(down>0)face+=down*SwiftletFlockModel.turn(end[YAW]-face);
+        // The rear turns before its staggered takeoff. Keep the waiting front's turn.
+        float takeoff=rear?Math.max(1F,4*phase):4;
+        if(t<takeoff)face+=(1-t/takeoff)*SwiftletFlockModel.turn(out[YAW]-face);
+        if(elapsed>-3) {
+            // The second hop can run back or across the roll. Its world velocity, scaled by
+            // the hop duration, includes the moving target's share of the centre's glide.
+            // While waiting, aim at the expected takeoff heading.
+            float drift=Math.min(Math.abs(elapsed),duration)*s.speed;
+            float dx=end[X]-fromX+drift*s.rollX,dz=end[Z]-fromZ+drift*s.rollZ;
+            if(dx*dx+dz*dz>1e-6F) {
+                // A straight reversal must always turn the same way despite float roundoff.
+                float across=dx*s.rollZ-dz*s.rollX;
+                float turn=(float)Math.atan2(Math.abs(across)<1e-5F?0:across,dx*s.rollX+dz*s.rollZ);
+                face+=Math.min(1F,1+elapsed/3)*turn;
+            }
+            // Turn on the ground when possible. Leave at least one tick to resume feeding.
+            float rest=Math.clamp(ROLL_TICKS-delay-3*phase-duration,1F,3F);
+            if(t>ROLL_TICKS-rest)face+=(1-(ROLL_TICKS-t)/rest)*SwiftletFlockModel.turn(end[YAW]-face);
+        }
         out[YAW]=face;
     }
 

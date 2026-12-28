@@ -1,0 +1,8 @@
+PASS
+JUDGE: burrow_judge2
+SHEETS: adult-r02-1-context.png, adult-r02-1-context-2.png, adult-r02-2-detail.png, adult-r02-3-old-new.png, model.png, art:08576b0b
+TEXTURE: The detail and old-new sheets show both corrections. The left outer wing now carries a lengthwise pale pair against a dark trailing edge. The left leading edge draws its white pair inward beneath the shoulder. In model.png the spread wings have distinct markings, and the two shades of white follow the folds against warm brown feathers.
+READ AT SIZE: On context page 2 the pale clusters remain legible on all three grounds and in grayscale. The profile and back in model.png distinguish the spotted adult from the standard adult at a glance. The two flat gold pages calibrate shading and contrast. There is no flat creature gold page, so I compared the assembled silhouette with both project sources.
+BROKEN: The old-new sheet shows the same UV footprint. The folded and spread views in model.png show complete wings with intact dark tips. The chick looks identical in both rows. A direct comparison of the two art files confirms that every frozen grid and the palette stayed byte-identical.
+SOURCE: Context page 1 and model.png show the original pale brow, yellow eyes, brown crown, buff breast and long legs. The new markings sit on the folded shoulder and outer flight feathers seen in the two sources, with offset spots continuing across the back.
+FROZEN: All grids and the palette in round 2 adult.art, including adult.hand_left.top at columns 19–21, rows 29–31 and adult.arm_left.front at columns 3–7, row 32. Preserve the UV layout and original chick.

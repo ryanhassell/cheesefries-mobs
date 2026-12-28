@@ -311,7 +311,15 @@ public final class ShinyCharm {
         return draw != 0 && !bonusCandidate(draw) && ExtraCoats.ordinary(id) != 1;
     }
 
+    // The existing natural and charm draws must still use the old path, including
+    // generated packs where a nearby charm cannot be checked until admission.
+    static boolean sableFieldCandidate(UUID id) {
+        long draw = roll(id, false);
+        return draw != 0 && !bonusCandidate(draw);
+    }
+
     private static boolean admitsField(Entity animal) {
+        if (animal instanceof Sable) return sableFieldCandidate(animal.getUUID());
         return !(animal instanceof PlainsZebra) || zebraFieldCandidate(animal.getUUID());
     }
 
@@ -331,7 +339,7 @@ public final class ShinyCharm {
                     generated, animal.blockPosition(), world.getSeaLevel());
             return stoatChoice(animal.getUUID(), snow);
         }
-        return freshFieldChoice(animal.getUUID());
+        return generatedFieldChoice(animal.getUUID(), generated != null && animal instanceof RedDeer);
     }
 
     static byte dwarfChoice(UUID id, boolean fynbos) {
@@ -398,6 +406,11 @@ public final class ShinyCharm {
             return;
         }
         insert.run();
+    }
+
+    // Keep the natural white blaze ahead of the ordinary deer draw in proto chunks.
+    static byte generatedFieldChoice(UUID id, boolean rareEnabled) {
+        return rareEnabled && roll(id, false) == 0 ? SHINY : freshFieldChoice(id);
     }
 
     static byte generatedChoice(Entity animal) {

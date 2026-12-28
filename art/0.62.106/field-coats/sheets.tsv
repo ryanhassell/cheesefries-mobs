@@ -201,6 +201,14 @@ pyre_wisp	pale	realistic_worldgen:textures/entity/outer_fauna/pyre_wisp.png	64	3
 pyre_wisp	shiny	realistic_worldgen:textures/entity/outer_fauna/pyre_wisp.png	64	32	all
 raccoon	shiny	realistic_worldgen:textures/entity/raccoon/raccoon.png	64	32	all
 raccoon	shiny	realistic_worldgen:textures/entity/raccoon/raccoon_kit.png	64	32	all
+red_deer	field_a	realistic_worldgen:textures/entity/red_deer/red_deer_hind_summer.png	128	64	selected
+red_deer	field_a	realistic_worldgen:textures/entity/red_deer/red_deer_hind_winter.png	128	64	selected
+red_deer	field_a	realistic_worldgen:textures/entity/red_deer/red_deer_stag_summer_bud.png	128	64	selected
+red_deer	field_a	realistic_worldgen:textures/entity/red_deer/red_deer_stag_summer_hard.png	128	64	selected
+red_deer	field_a	realistic_worldgen:textures/entity/red_deer/red_deer_stag_summer_velvet.png	128	64	selected
+red_deer	field_a	realistic_worldgen:textures/entity/red_deer/red_deer_stag_winter_bud.png	128	64	selected
+red_deer	field_a	realistic_worldgen:textures/entity/red_deer/red_deer_stag_winter_hard.png	128	64	selected
+red_deer	field_a	realistic_worldgen:textures/entity/red_deer/red_deer_stag_winter_velvet.png	128	64	selected
 red_deer	shiny	realistic_worldgen:textures/entity/red_deer/red_deer_calf.png	64	32	selected
 red_deer	shiny	realistic_worldgen:textures/entity/red_deer/red_deer_hind_summer.png	128	64	all
 red_deer	shiny	realistic_worldgen:textures/entity/red_deer/red_deer_hind_winter.png	128	64	all
@@ -319,3 +327,6 @@ hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo_young.png	64	64	sel
 snowy_owl	field_a	realistic_worldgen:textures/entity/snowy_owl.png	64	64	selected
 plains_zebra	field_a	realistic_worldgen:textures/entity/plains_zebra.png	128	64	selected
 stoat	field_a	realistic_worldgen:textures/entity/stoat.png	64	32	selected
+burrowing_owl	field_a	realistic_worldgen:textures/entity/burrowing_owl/adult.png	64	64	selected
+ptarmigan	field_a	realistic_worldgen:textures/entity/ptarmigan/ptarmigan.png	64	64	selected
+sable	field_a	realistic_worldgen:textures/entity/sable/sable.png	64	32	selected

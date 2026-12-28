@@ -72,7 +72,14 @@ import java.util.UUID;
  *  <p>The render contract is {@link #work()}, {@link #rack()}, {@link #castsLeftFirst()}, {@link #male()}, {@link #winter()},
  *  {@link #clashBeat()}, {@link #phase()} and {@link #individual()}; the client reads them in {@code RedDeerRenderState}. */
 public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehaviour.Alarmable,MobBehaviour.Busy,
-        ClashGoal.ClashPartner,FollowLeaderGoal.Follower {
+        ClashGoal.ClashPartner,FollowLeaderGoal.Follower,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     /** Every state the server decides (walk, trot and gallop are read from the speed on the client). */
     public enum Work {IDLE,GRAZE,ALERT,LIE,ROAR,CLASH,CAST,SWIM,LICK}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(RedDeer.class,EntityDataSerializers.BYTE);
@@ -469,6 +476,7 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
         if(motherId!=null) output.putString("Mother",motherId.toString());
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         if(stroll!=null)stroll.quitSalt();
         super.readAdditionalSaveData(input);
         boolean stag=input.getBooleanOr("Stag",false);

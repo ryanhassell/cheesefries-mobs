@@ -198,7 +198,11 @@ class JournalCoatTests {
             boolean rare = form.equals("shiny");
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
+                    || key.equals("burrowing_owl.field_a")
+                    || key.equals("red_deer.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
+                    || key.equals("ptarmigan.field_a")
+                    || key.equals("sable.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
                     || key.equals("plains_zebra.field_a") || key.equals("stoat.field_a")
                     || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
@@ -251,6 +255,80 @@ class JournalCoatTests {
         }
         assertEquals(BESPOKE.keySet(), direct);
         assertEquals(designs, selectedDesigns);
+    }
+
+    @Test void darkMottlingFitsOnlyTheAdultSummerPtarmigansUpperBody() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("ptarmigan", "field_a");
+        var summer = PtarmiganRenderer.textureFor(0, false);
+        assertEquals("Dark mottling", WildlifeMorphs.label("ptarmigan", "field_a"));
+        assertEquals(summer, FaunaStudies.body("ptarmigan", "base").texture());
+        assertEquals(summer, FaunaStudies.body("ptarmigan", "field_a").texture());
+        var drawing = MorphTextures.paintedId(summer, ink);
+        assertEquals("realistic_worldgen:textures/coat/ptarmigan.field_a/ptarmigan.png", drawing.toString());
+        for (var other : Set.of(PtarmiganRenderer.textureFor(1, false), PtarmiganRenderer.textureFor(2, false),
+                PtarmiganRenderer.textureFor(0, true))) {
+            assertNotEquals(summer, other);
+            assertNotNull(open(other));
+            assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/ptarmigan.field_a/"
+                    + other.getPath().substring(other.getPath().lastIndexOf('/') + 1)));
+        }
+        var original = open(summer);
+        var changed = open(drawing);
+        // Top and upper walls only, in the order saddle, breast and rump. No wings, head, feet or tail.
+        int[][] faces = {{5,0,6,5}, {0,5,5,3}, {11,5,5,3}, {16,5,6,3}, {27,0,5,3}, {27,3,5,2},
+                {24,3,3,2}, {32,3,3,2}, {43,1,5,2}, {40,3,3,2}, {48,3,3,2}, {51,4,5,1}};
+        int[] marks = new int[faces.length];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int before = original.getRGB(x,y), after = changed.getRGB(x,y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            boolean inside = false;
+            for (int i = 0; i < faces.length; i++) {
+                var area = faces[i];
+                if (x >= area[0] && x < area[0]+area[2] && y >= area[1] && y < area[1]+area[3]) {
+                    marks[i]++;
+                    inside = true;
+                }
+            }
+            assertTrue(inside, "outside adult summer plumage at " + x + "," + y);
+        }
+        for (int face : marks) assertTrue(face > 0);
+        assertEquals(original.getRGB(3,7), changed.getRGB(3,7), "left wing line");
+        assertEquals(original.getRGB(12,7), changed.getRGB(12,7), "right wing line");
+    }
+
+    @Test void stripedSableKeepsBothEyesAndItsDistinctJournalSheet() throws IOException {
+        var source = FaunaStudies.body("sable", "base").texture();
+        assertEquals(SableRenderer.TEXTURE, source);
+        assertEquals(source, FaunaStudies.body("sable", "field_a").texture());
+        assertEquals(source, FaunaStudies.body("sable", "shiny").texture());
+        var ink = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette("sable", "field_a"));
+        assertEquals("realistic_worldgen:textures/coat/sable.field_a/sable.png", ink.toString());
+        assertEquals("textures/coat/sable/sable.png",
+                MorphTextures.paintedId(source, WildlifeMorphs.skinPalette("sable", "shiny")).getPath());
+        var base = open(source);
+        var buff = open(ink);
+        int opaque = 0;
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) {
+            int original = base.getRGB(x, y), pixel = buff.getRGB(x, y);
+            assertEquals(original >>> 24, pixel >>> 24);
+            if ((pixel >>> 24) != 0) opaque++;
+            if ((original >>> 24) != 0 && Math.max(original >> 16 & 255,
+                    Math.max(original >> 8 & 255, original & 255)) <= 24) assertEquals(original, pixel);
+        }
+        assertEquals(700, opaque);
+        for (int x : new int[]{37, 38, 42, 43}) {
+            assertEquals(base.getRGB(x, 5), buff.getRGB(x, 5));
+            assertEquals(base.getRGB(x, 6), buff.getRGB(x, 6));
+            assertTrue((buff.getRGB(x, 7) >> 16 & 255) > 180);
+        }
+        for (int y = 0; y < 10; y++) {
+            int spine = buff.getRGB(14, y) >> 16 & 255;
+            for (int side : new int[]{12, 16}) assertTrue(spine < (buff.getRGB(side, y) >> 16 & 255));
+        }
+        assertEquals(0xffe5ab51, buff.getRGB(19, 10));
+        assertEquals(0xffd7b984, buff.getRGB(3, 13));
     }
 
     @Test void splitStripesUseOnlyTheJungleBody() throws IOException {
@@ -786,6 +864,39 @@ class JournalCoatTests {
         }
     }
 
+    @Test void brokenStripeFollowsBothAdultDeerBodiesThroughoutTheYear() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("red_deer", "field_a");
+        assertEquals("red_deer.field_a", ink.design());
+        var study = FaunaStudies.body("red_deer", "field_a").texture();
+        assertEquals(RedDeerRenderer.skin("stag_summer_hard"), study);
+        assertEquals(FaunaStudies.body("red_deer", "base").texture(), study);
+        var checked = new HashSet<Identifier>();
+        for (var sex : RedDeerRenderState.Sex.values())
+            for (var season : RedDeerRenderState.Coat.values())
+                for (var rack : org.realisticworldgen.fabric.fauna.AntlerYear.Stage.values()) {
+                    var src = RedDeerRenderer.skin(RedDeerRenderer.skinName(false, sex, season, rack));
+                    if (!checked.add(src)) continue;
+                    var base = open(src);
+                    var marked = open(MorphTextures.paintedId(src, ink));
+                    int hip = 0, neck = 0, right = 0, left = 0;
+                    for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+                        int pixel = marked.getRGB(x, y);
+                        if (pixel == base.getRGB(x, y)) continue;
+                        assertEquals(base.getRGB(x, y) >>> 24, pixel >>> 24);
+                        if (x >= 20 && x <= 26 && y < 8) hip++;
+                        else if (x >= 20 && x <= 26 && y >= 13 && y < 20) neck++;
+                        else if (x >= 69 && x <= 73 && y >= 6 && y < 15) neck++;
+                        else if (y >= 8 && y < 14 && (x == 54 || x == 55 || x == 67 || x == 68)) neck++;
+                        else if (y >= 20 && y < 23 && (x < 6 || x >= 14 && x < 19)) right++;
+                        else if (y >= 20 && y < 23 && (x >= 28 && x < 33 || x >= 41 && x < 47)) left++;
+                        else fail(src + " changed outside the broken stripe at " + x + "," + y);
+                    }
+                    assertTrue(hip > 24 && neck > 53 && right > 9 && left > 9, src.toString());
+                }
+        assertEquals(8, checked.size());
+        assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/red_deer.field_a/red_deer_calf.png"));
+    }
+
     @Test void hippoAndReindeerHaveTheirOwnAdultAndCalfMarks() throws IOException {
         for (String species : java.util.List.of("hippo", "reindeer")) {
             var field = WildlifeMorphs.skinPalette(species, "field_a");
@@ -917,6 +1028,38 @@ class JournalCoatTests {
             else fail("Outside gharial tail windows at "+x+","+y);
         }
         assertArrayEquals(new int[]{13,17,12,10}, counts);
+    }
+
+    @Test void whiteSpotsFollowTheAdultOwlsBackAndFoldedAndOpenWings() throws IOException {
+        var body = FaunaStudies.body("burrowing_owl", "base").texture();
+        assertEquals(BurrowingOwlRenderer.texture(false), body);
+        assertEquals(body, FaunaStudies.body("burrowing_owl", "field_a").texture());
+        var ink = WildlifeMorphs.skinPalette("burrowing_owl", "field_a");
+        var drawing = MorphTextures.paintedId(body, ink);
+        assertEquals("realistic_worldgen:textures/coat/burrowing_owl.field_a/adult.png", drawing.toString());
+        assertEquals("White spotting", WildlifeMorphs.label("burrowing_owl", "field_a"));
+        var base = open(body);
+        var spotted = open(drawing);
+        // Upper and lower back, two arm tops and their folded edges, then both outer wings.
+        int[][] feathers = {{12,4,4,3}, {27,4,3,2}, {3,24,5,4}, {11,27,5,1},
+                {3,29,5,4}, {11,32,5,1}, {19,24,3,3}, {19,29,3,3}};
+        boolean[] hasSpot = new boolean[feathers.length];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int old = base.getRGB(x,y), fresh = spotted.getRGB(x,y);
+            if (old == fresh) continue;
+            assertEquals(255, old >>> 24);
+            assertEquals(255, fresh >>> 24);
+            boolean allowed = false;
+            for (int i = 0; i < feathers.length; i++) {
+                int[] rect = feathers[i];
+                if (x >= rect[0] && x < rect[0]+rect[2] && y >= rect[1] && y < rect[1]+rect[3]) {
+                    allowed = true;
+                    hasSpot[i] |= fresh == 0xfffffdf4 || fresh == 0xffe6e3d5;
+                }
+            }
+            assertTrue(allowed, "outside dorsal feathers at " + x + "," + y);
+        }
+        for (boolean painted : hasSpot) assertTrue(painted);
     }
 
     @Test void sunfishPaleClustersStayOnOppositeFlanks() throws IOException {
