@@ -53,6 +53,7 @@ public final class WildCompanions {
                 .persistent(Trust.CODEC).syncWith(StreamCodec.composite(
                         UUIDUtil.STREAM_CODEC,Trust::friend,ByteBufCodecs.VAR_INT,Trust::meals,
                         ByteBufCodecs.BOOL,Trust::waitHere,Trust::new),AttachmentSyncPredicate.all()));
+        CompanionShoulder.install();
         meal=clock("last_treat");
         changed=clock("changed_posture");
         UseEntityCallback.EVENT.register((player,level,hand,e,hit)->offer(player,hand,e));
@@ -121,6 +122,10 @@ public final class WildCompanions {
             return likes(mob,food)||WildlifeDiet.accepts(WildlifeCourtship.species(mob),food)
                     ?InteractionResult.FAIL:InteractionResult.PASS;
         }
+        if(CompanionShoulder.riding(mob))return InteractionResult.FAIL;
+        if(id!=null&&player.isShiftKeyDown()&&hand==InteractionHand.MAIN_HAND&&food.isEmpty()
+                &&player.getOffhandItem().isEmpty()&&CompanionShoulder.supports(WildlifeCourtship.species(mob)))
+            return CompanionShoulder.board(mob,player);
         if(player.isSecondaryUseActive()) {
             // Reject blocked meals here too, before a vanilla Animal can enter a separate love timer.
             if(id!=null&&likes(mob,food)&&(staying(mob)||eating(mob)
@@ -225,7 +230,7 @@ public final class WildCompanions {
 
     /** Try a loaded, dry landing spot. Never take a pet across dimensions or out of a lead. */
     public static boolean catchUp(Mob mob,Player friend) {
-        if(!(mob.level() instanceof ServerLevel level)||friend.level()!=level||!friend.isAlive()||friend.isSpectator()
+        if(CompanionShoulder.riding(mob)||!(mob.level() instanceof ServerLevel level)||friend.level()!=level||!friend.isAlive()||friend.isSpectator()
                 ||!friend.getUUID().equals(ownerId(mob))||staying(mob)||mob.isLeashed()||mob.isPassenger()
                 ||mob.isVehicle()||mob.distanceToSqr(friend)<144)return false;
         BlockPos origin=friend.blockPosition();

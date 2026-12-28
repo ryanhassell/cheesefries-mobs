@@ -2,7 +2,9 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 586 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 586 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+
+Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
 Click an animal on the left and a form on the right. Drag sideways to turn the model. Drag up and down or use **W** and **S** to tilt the animal. Press **R** or right-click the model to reset the angle. Click the preview or press **Space** to enlarge it. In close-up, use the left and right arrows to rotate. Press **Tab** or **Shift+Tab** to compare known coats without moving the model. **Esc** returns to the list. Flat creatures stay face-on.
 

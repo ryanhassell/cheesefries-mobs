@@ -32,6 +32,16 @@ final class FaunaIndex {
 
     boolean bound(Animal animal) { return pages.contains(animal.species()); }
     boolean readable(Animal animal) { return animal.discovered() || bound(animal); }
+    // A field page teaches the normal appearance, never the location or a hidden coat.
+    // Registry order carries the native default (alphabetical book order need not).
+    String portrait(Animal animal) {
+        if (!readable(animal)) return null;
+        if (animal == animal() && entry().seen()) return entry().form();
+        if (animal.discovered()) return animal.forms().get(animal.preferred(dimension)).form();
+        var forms = WildlifeMorphs.forms().get(animal.species());
+        return forms == null || forms.isEmpty() ? null : forms.getFirst();
+    }
+
     boolean boundOnly() { return boundOnly; }
     int boundCount() { return pages.size(); }
     boolean selectSpecies(String key) {

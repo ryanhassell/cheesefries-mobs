@@ -36,10 +36,17 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
     }
     @Override public State createRenderState() {return new State();}
     @Override public Identifier getTextureLocation(State state) {return state.special?SPECIAL:STANDARD;}
+    @Override public boolean shouldRender(Pika entity,net.minecraft.client.renderer.culling.Frustum frustum,
+                                          double x,double y,double z,float partial) {
+        return !CompanionMotion.hidden(entity)&&super.shouldRender(entity,frustum,x,y,z,partial);
+    }
+    @Override protected float getShadowRadius(State state) {
+        return state.companion.carried?0:super.getShadowRadius(state);
+    }
     @Override public void extractRenderState(Pika e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
-        s.companion.read(e,partial);
+        s.companion.readSeat(e,s,partial);
         s.nibble=Mth.lerp(partial,e.nibbleO,e.nibble);
         s.sort=e.sprig().isAir()?Mth.lerp(partial,e.sortO,e.sort):0;
         s.special=e.black();
@@ -51,6 +58,11 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
         }
         ((net.fabricmc.fabric.api.client.rendering.v1.FabricRenderState)s).setData(HeldMeat.KEY,plant);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
+        if(s.companion.carried) {
+            s.grounded=true;
+            s.scale*=.82F;
+            s.nibble=s.sort=0;
+        }
     }
     static final class Model extends EntityModel<State> {
         private final CanopyRenderer contact=new CanopyRenderer();

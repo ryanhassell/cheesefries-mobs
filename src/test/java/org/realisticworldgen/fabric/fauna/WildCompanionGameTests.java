@@ -44,6 +44,106 @@ public class WildCompanionGameTests {
     }
 
     @GameTest
+    public void bothShouldersKeepOrdersAndReleaseOnTheNextCrouch(GameTestHelper h) {
+        var player=h.makeMockPlayer(GameType.SURVIVAL);
+        var use=net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker();
+        for(int x=0;x<=7;x++)for(int z=0;z<=7;z++)h.setBlock(new BlockPos(x,2,z),Blocks.STONE);
+        var barn=create(h,"barn_owl");
+        var squirrel=create(h,"squirrel");
+        var spare=create(h,"stoat");
+        player.snapTo(barn.position());
+        for(var pet:java.util.List.of(barn,squirrel,spare)) {
+            WildCompanions.bond(pet,player);
+            h.getLevel().addFreshEntity(pet);
+        }
+        use.interact(player,h.getLevel(),MAIN_HAND,barn,null);
+        h.assertTrue(WildCompanions.staying(barn),"ordinary right-click stays");
+        player.setShiftKeyDown(true);
+        for(var pet:java.util.List.of(barn,squirrel,spare)) use.interact(player,h.getLevel(),MAIN_HAND,pet,null);
+        h.assertTrue(CompanionShoulder.occupies(barn,player,true)&&CompanionShoulder.occupies(squirrel,player,false),
+                "the owl and squirrel get separate shoulders");
+        h.assertFalse(CompanionShoulder.riding(spare),"a third pet cannot evict either rider");
+        barn.aiStep();
+        squirrel.aiStep();
+        h.assertTrue(barn.noPhysics&&squirrel.noPhysics&&barn.distanceToSqr(squirrel)>.5,"pickup crouch is safe");
+        player.setShiftKeyDown(false);
+        player.yBodyRot=90;
+        player.setPos(player.position().add(1,0,0));
+        barn.aiStep();
+        squirrel.aiStep();
+        h.assertTrue(barn.position().equals(CompanionShoulder.position(barn,player,1))
+                &&squirrel.position().equals(CompanionShoulder.position(squirrel,player,1)),"follow a turn");
+        player.setShiftKeyDown(true);
+        barn.aiStep();
+        squirrel.aiStep();
+        h.assertTrue(!barn.noPhysics&&!squirrel.noPhysics&&!CompanionShoulder.riding(barn)
+                &&!CompanionShoulder.riding(squirrel)&&!barn.blockPosition().equals(squirrel.blockPosition()),
+                "second crouch puts both down on separate blocks");
+        h.assertTrue(WildCompanions.staying(barn)&&!WildCompanions.staying(squirrel),"retain separate orders");
+        h.succeed();
+    }
+
+    @GameTest
+    public void smallCompanionsRideOnlyForTheirOwnerAndLandAfterReload(GameTestHelper h) {
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        var guest=h.makeMockPlayer(GameType.SURVIVAL);
+        guest.setUUID(UUID.randomUUID());
+        owner.setShiftKeyDown(true);
+        guest.setShiftKeyDown(true);
+        h.setBlock(new BlockPos(3,2,3),Blocks.STONE);
+        for(String id:java.util.List.of("barn_owl","snowy_owl","squirrel","sable","stoat","american_pika",
+                "lesser_egyptian_jerboa","red_panda","snowshoe_hare")) {
+            var pet=create(h,id);
+            owner.snapTo(pet.position());
+            guest.snapTo(pet.position());
+            WildCompanions.bond(pet,owner);
+            WildCompanions.offer(guest,MAIN_HAND,pet);
+            h.assertFalse(CompanionShoulder.riding(pet),id+" ignores guests");
+            owner.setItemInHand(OFF_HAND,new ItemStack(Items.LEAD));
+            WildCompanions.offer(owner,MAIN_HAND,pet);
+            h.assertFalse(CompanionShoulder.riding(pet),id+" respects offhand");
+            owner.setItemInHand(OFF_HAND,ItemStack.EMPTY);
+            WildCompanions.offer(owner,MAIN_HAND,pet);
+            if(id.equals("red_panda")||id.equals("snowshoe_hare")) {
+                h.assertFalse(CompanionShoulder.riding(pet),id+" stays on the ground");
+                continue;
+            }
+            pet.aiStep();
+            h.assertTrue(CompanionShoulder.riding(pet)&&!pet.isPickable()&&!pet.isPushable()
+                    &&!pet.canBeLeashed()&&!pet.canUsePortal(false),id+" rides without blocking the player");
+            var restored=reload(h,pet);
+            h.assertTrue(CompanionShoulder.riding(restored),id+" saved pending dismount");
+            restored.aiStep();
+            h.assertTrue(!CompanionShoulder.riding(restored)&&!restored.noPhysics&&restored.isPickable()
+                    &&owner.getUUID().equals(WildCompanions.ownerId(restored))&&restored.getY()==owner.getY(),
+                    id+" safely back on the floor after a reload");
+            owner.setPos(owner.position().add(100,0,0));
+            pet.aiStep();
+            h.assertTrue(!CompanionShoulder.riding(pet)&&pet.distanceToSqr(owner)>6400,id+" lands locally");
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void leashedOwlWaitsAndDisconnectReleasesIt(GameTestHelper h) {
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        var owl=create(h,"barn_owl");
+        owner.snapTo(owl.position());
+        WildCompanions.bond(owl,owner);
+        owner.setShiftKeyDown(true);
+        owl.setLeashedTo(owner,false);
+        WildCompanions.offer(owner,MAIN_HAND,owl);
+        h.assertFalse(CompanionShoulder.riding(owl),"lead remains intact");
+        owl.removeLeash();
+        WildCompanions.offer(owner,MAIN_HAND,owl);
+        h.assertTrue(CompanionShoulder.riding(owl),"can board after unleashing");
+        owner.discard();
+        owl.aiStep();
+        h.assertTrue(!CompanionShoulder.riding(owl)&&!owl.noPhysics&&WildCompanions.bonded(owl),"lands on logout");
+        h.succeed();
+    }
+
+    @GameTest
     public void threeMealsRememberOnlyTheirFeederAcrossSaves(GameTestHelper h) {
         var player=h.makeMockPlayer(GameType.SURVIVAL);
         var other=h.makeMockPlayer(GameType.SURVIVAL);

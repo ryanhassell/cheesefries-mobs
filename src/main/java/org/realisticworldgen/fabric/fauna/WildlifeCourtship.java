@@ -207,7 +207,8 @@ public final class WildlifeCourtship {
     }
 
     private static boolean carried(Entity animal) {
-        return animal instanceof Hedgehog hog&&hog.onShoulder()
+        return animal instanceof Mob pet&&CompanionShoulder.riding(pet)
+                ||animal instanceof Hedgehog hog&&hog.onShoulder()
                 ||animal instanceof SugarGlider glider&&glider.onShoulder();
     }
 

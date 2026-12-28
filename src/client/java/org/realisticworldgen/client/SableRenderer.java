@@ -44,15 +44,25 @@ public final class SableRenderer extends MobRenderer<Sable,SableRenderState,Sabl
     @Override protected void scale(SableRenderState state,PoseStack poseStack) {
         if(state.kit) poseStack.scale(KIT,KIT,KIT);
     }
-    @Override protected float getShadowRadius(SableRenderState state) {return super.getShadowRadius(state)*(state.kit?KIT:1F);}
+    @Override protected float getShadowRadius(SableRenderState state) {return state.companion.carried?0:super.getShadowRadius(state)*(state.kit?KIT:1F);}
+    @Override public boolean shouldRender(Sable entity,net.minecraft.client.renderer.culling.Frustum frustum,
+                                          double x,double y,double z,float partial) {
+        return !CompanionMotion.hidden(entity)&&super.shouldRender(entity,frustum,x,y,z,partial);
+    }
     @Override public void extractRenderState(Sable entity,SableRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
-        state.companion.read(entity,partialTicks);
+        state.companion.readSeat(entity,state,partialTicks);
         state.scent=Mth.lerp(partialTicks,entity.scentO,entity.scent);
         fill(state,Mth.lerp(partialTicks,entity.standO,entity.stand),Mth.lerp(partialTicks,entity.climbO,entity.climb),
                 Mth.lerp(partialTicks,entity.downO,entity.down),Mth.lerp(partialTicks,entity.curlO,entity.curl),
                 Mth.lerp(partialTicks,entity.chaseO,entity.chase),Mth.lerp(partialTicks,entity.eatO,entity.eat),
                 Mth.lerp(partialTicks,entity.tailPuffO,entity.tailPuff),entity.phase(),entity.isBaby(),
                 MobAnimations.individual(entity.getUUID()));
+        if(state.companion.carried) {
+            state.scale*=.73F;
+            state.companion.rest=0;
+            state.stand=.25F;
+            state.climb=state.descend=state.curl=state.chase=state.eat=state.scent=0;
+        }
     }
 }

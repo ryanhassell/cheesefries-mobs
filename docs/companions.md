@@ -15,6 +15,10 @@ Approach slowly with a favorite food in hand. Right-click once and wait for the 
 | Snowshoe hare | Carrot or dandelion | Alternating ear flicks and a twitching nose. |
 | Lesser Egyptian jerboa | Wheat seeds | A nose wipe and a flick of the tail tuft. |
 
+## Shoulder rides
+
+Barn owls, snowy owls, squirrels, sables, stoats, American pikas and lesser Egyptian jerboas can ride on either shoulder. Remove any lead and let them finish eating first. On dry ground, empty both hands, sneak and right-click your companion. To carry a second one, keep sneaking and right-click it too. Stand up, then sneak again to put them down. They remember whether you asked them to stay or follow.
+
 ## After taming
 
 - Right-click with an empty hand to have your companion stay. Repeat to have it follow. Empty both hands if the offhand holds a treat, lead or name tag.

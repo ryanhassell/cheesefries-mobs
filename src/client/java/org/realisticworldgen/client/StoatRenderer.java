@@ -32,13 +32,26 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
     }
     @Override public State createRenderState() {return new State();}
     @Override public Identifier getTextureLocation(State s) {return s.brown?BROWN:WHITE;}
+    @Override public boolean shouldRender(Stoat entity,net.minecraft.client.renderer.culling.Frustum frustum,
+                                          double x,double y,double z,float partial) {
+        return !CompanionMotion.hidden(entity)&&super.shouldRender(entity,frustum,x,y,z,partial);
+    }
+    @Override protected float getShadowRadius(State state) {
+        return state.companion.carried?0:super.getShadowRadius(state);
+    }
     @Override public void extractRenderState(Stoat e,State s,float partial) {
         super.extractRenderState(e,s,partial);
-        s.companion.read(e,partial);
+        s.companion.readSeat(e,s,partial);
         s.brown=RareCoat.present(e);
         s.activity=e.activity();
         s.alert=e.alert(partial);
         s.pounce=Math.clamp(1.5F-(float)e.getDeltaMovement().y*4F,0F,3F);
+        if(s.companion.carried) {
+            s.scale*=.81F;
+            s.companion.rest=.26F;
+            s.activity=Stoat.Activity.FORAGE;
+            s.alert=s.pounce=0;
+        }
     }
 
     static final class Model extends GlacierCritterModel<State> {

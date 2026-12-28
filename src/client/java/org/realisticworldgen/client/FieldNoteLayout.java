@@ -7,7 +7,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 /** Wrap once using the book's actual glyphs. A heading always has a line beneath it. */
 final class FieldNoteLayout {
-    static final int WIDTH=121, ROWS=12;
+    static final int WIDTH=121, ROWS=7;
     record Line(FormattedCharSequence ink,boolean title) {}
     private final Font font;
     private final List<List<Line>> sheets = new ArrayList<>();

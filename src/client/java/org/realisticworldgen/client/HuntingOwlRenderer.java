@@ -37,6 +37,13 @@ public final class HuntingOwlRenderer extends MobRenderer<HuntingOwl,HuntingOwlM
     }
     @Override public Identifier getTextureLocation(HuntingOwlModel.State state) {return skin;}
     @Override public HuntingOwlModel.State createRenderState() {return new HuntingOwlModel.State();}
+    @Override public boolean shouldRender(HuntingOwl entity,net.minecraft.client.renderer.culling.Frustum frustum,
+                                          double x,double y,double z,float partial) {
+        return !CompanionMotion.hidden(entity)&&super.shouldRender(entity,frustum,x,y,z,partial);
+    }
+    @Override protected float getShadowRadius(HuntingOwlModel.State state) {
+        return state.carried?0:super.getShadowRadius(state);
+    }
     @Override public void extractRenderState(HuntingOwl owl,HuntingOwlModel.State s,float partial) {
         super.extractRenderState(owl,s,partial);
         s.launch=owl.motion.launch(partial);
@@ -50,6 +57,14 @@ public final class HuntingOwlRenderer extends MobRenderer<HuntingOwl,HuntingOwlM
         s.rest=settled?WildCompanions.rest(owl,partial):0;
         s.act=owl.perchAct();
         s.progress=s.act.ticks==0?0:Math.clamp((owl.actTicks()+partial)/s.act.ticks,0,1);
+        s.carried=CompanionMotion.seat(owl,s,partial);
+        if(s.carried) {
+            s.launch=s.land=s.fly=s.listening=s.treat=s.progress=0;
+            s.act=org.realisticworldgen.fabric.fauna.PerchBird.Act.NONE;
+            // A perched owl balances upright and looks around instead of tucking into a sleep pose.
+            s.rest=.12F;
+            s.scale*=owl.snowy()?.64F:.72F;
+        }
     }
     @Override protected void scale(HuntingOwlModel.State state,PoseStack pose) {
         super.scale(state,pose);

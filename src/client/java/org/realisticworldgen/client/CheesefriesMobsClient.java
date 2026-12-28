@@ -15,6 +15,7 @@ public final class CheesefriesMobsClient implements ClientModInitializer {
         WildlifeDiscoveries.install();
         WildlifeAtlas.install();
         NaturalistScreen.register();
+        FaunaPortraits.register();
         org.realisticworldgen.fabric.fauna.FaunaMinecraftia.open = book -> {
             var client = net.minecraft.client.Minecraft.getInstance();
             if (client.player != null && client.gui.screen() == null) client.gui.setScreen(new FaunaMinecraftiaScreen(book));

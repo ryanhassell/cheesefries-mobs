@@ -472,6 +472,42 @@ class FaunaIndexTests {
         assertFalse(journal.readable(journal.animal()));
     }
 
+    @Test void portraitsRespectBindingsAndPersonalDiscoveries() {
+        var forms = WildlifeMorphs.forms();
+        var journal = new FaunaIndex(java.util.Set.of("sable","minecraft_wolf"));
+        var rows = new ArrayList<Entry>();
+        for (var name : List.of("sable","minecraft_wolf","beaver","red_panda"))
+            for (var form : forms.get(name)) rows.add(new Entry(name,form,
+                    name.equals("beaver") && (form.equals("base") || form.equals("shiny")), "",0,0));
+        journal.refresh(rows,WORLD);
+        for (var name : List.of("sable","minecraft_wolf")) {
+            assertTrue(journal.selectSpecies(name));
+            assertEquals(forms.get(name).getFirst(),journal.portrait(journal.animal()));
+            assertFalse(journal.entry().seen());
+        }
+        assertTrue(journal.selectSpecies("red_panda"));
+        assertNull(journal.portrait(journal.animal()));
+        assertTrue(journal.selectSpecies("beaver"));
+        assertEquals("base",journal.portrait(journal.animal()));
+        journal.cycleKnown(1);
+        assertEquals("shiny",journal.portrait(journal.animal()));
+        assertEquals(1,journal.found());
+        assertEquals(2,journal.formsFound());
+    }
+
+    @Test void thumbnailsFitAtInventorySize() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        for (var animal : WildlifeMorphs.forms().entrySet()) {
+            if (VanillaFaunaPreview.usesRenderer(animal.getKey())) continue;
+            for (String form : animal.getValue()) {
+                var frame = new FaunaStudyView.Frame(animal.getKey(),form);
+                frame.portrait(-54,19,19);
+                FaunaTiltTests.assertFrameFits(frame,19,19);
+            }
+        }
+    }
+
     @Test void fullCatalogueNotesFitWithTheirHeadings() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();

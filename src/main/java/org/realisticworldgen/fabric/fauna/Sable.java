@@ -331,7 +331,15 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
 
     // ---------------------------------------------------------------- the tick
 
+    @Override public boolean isPickable() {return !CompanionShoulder.riding(this)&&super.isPickable();}
+    @Override public boolean canBeLeashed() {return !CompanionShoulder.riding(this)&&super.canBeLeashed();}
+    @Override public boolean canUsePortal(boolean passengers) {
+        return !CompanionShoulder.riding(this)&&super.canUsePortal(passengers);
+    }
+    @Override public boolean isPushable() {return !CompanionShoulder.riding(this)&&super.isPushable();}
+
     @Override public void aiStep() {
+        if(CompanionShoulder.tick(this))return;
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         serverTick();

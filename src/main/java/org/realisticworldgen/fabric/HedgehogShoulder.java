@@ -7,6 +7,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import org.realisticworldgen.fabric.fauna.CompanionShoulder;
+import org.realisticworldgen.fabric.fauna.WildCompanions;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
@@ -41,11 +44,13 @@ public final class HedgehogShoulder {
 
     /** Check once on boarding. A previous pet may still be at the wearer's last position. */
     public static boolean occupied(Player player,boolean left) {
-        return !player.level().getEntitiesOfClass(TamableAnimal.class,player.getBoundingBox().inflate(RANGE),
-                pet->pet.isAlive()&&pet.isOwnedBy(player)&&inRange(pet.distanceToSqr(player))
+        return !player.level().getEntitiesOfClass(Mob.class,player.getBoundingBox().inflate(RANGE),
+                pet->pet.isAlive()&&inRange(pet.distanceToSqr(player))
+                        &&(CompanionShoulder.occupies(pet,player,left)
+                        ||pet instanceof TamableAnimal tame&&tame.isOwnedBy(player)
                         &&(pet instanceof SugarGlider g&&g.onShoulder()&&g.leftShoulder()==left
                         ||left&&pet instanceof BrownBear b&&b.onShoulder()
-                        ||!left&&pet instanceof Hedgehog h&&h.onShoulder())).isEmpty();
+                        ||!left&&pet instanceof Hedgehog h&&h.onShoulder()))).isEmpty();
     }
 
     public static Vec3 position(Player player,float partialTicks) {
@@ -107,7 +112,10 @@ public final class HedgehogShoulder {
 
     /** Search only loaded, nearby terrain. Never follow an owner across a portal or a long teleport. */
     public static Landing landingSite(TamableAnimal pet) {
-        var owner=pet.getOwner();
+        return landingSite(pet,pet.getOwner());
+    }
+
+    public static Landing landingSite(Mob pet,LivingEntity owner) {
         var anchor=owner!=null&&owner.level()==pet.level()&&pet.distanceToSqr(owner)<16?owner:pet;
         var level=pet.level();
         var origin=anchor.blockPosition();
@@ -139,7 +147,7 @@ public final class HedgehogShoulder {
         return new Landing(fallback(pet,origin),false);
     }
 
-    private static Vec3 fallback(TamableAnimal pet,BlockPos origin) {
+    private static Vec3 fallback(Mob pet,BlockPos origin) {
         var level=pet.level();
         var size=pet.getDimensions(pet.getPose());
         // Collision alone also accepts lava. Prefer the surface of nearby water to unsupported air.
@@ -219,11 +227,12 @@ public final class HedgehogShoulder {
 
     // Vanilla dismount checks cover blocks and the border. Prefer a free spot for the second pet.
     static boolean otherPetAt(LivingEntity pet,AABB box) {
-        return !pet.level().getEntitiesOfClass(TamableAnimal.class,box,
-                other->other!=pet&&other.isAlive()&&other.isTame()&&!other.noPhysics).isEmpty();
+        return !pet.level().getEntitiesOfClass(Mob.class,box,
+                other->other!=pet&&other.isAlive()&&!other.noPhysics
+                        &&(other instanceof TamableAnimal tame&&tame.isTame()||WildCompanions.bonded(other))).isEmpty();
     }
 
-    private static boolean fallbackClear(TamableAnimal pet,AABB box) {
+    private static boolean fallbackClear(Mob pet,AABB box) {
         return DismountHelper.canDismountTo(pet.level(),pet,box)
                 &&pet.level().getBlockStates(box.deflate(1.0E-6)).noneMatch(state->
                         state.is(BlockTags.PORTALS)||pet.getType().isBlockDangerous(state));

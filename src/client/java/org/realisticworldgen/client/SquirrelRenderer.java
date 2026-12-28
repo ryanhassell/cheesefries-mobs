@@ -44,9 +44,13 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
     }
     @Override public Identifier getTextureLocation(SquirrelRenderState state) {return COATS.get(state.coat,state.isBaby);}
     @Override public SquirrelRenderState createRenderState() {return new SquirrelRenderState();}
+    @Override public boolean shouldRender(Squirrel entity,net.minecraft.client.renderer.culling.Frustum frustum,
+                                          double x,double y,double z,float partial) {
+        return !CompanionMotion.hidden(entity)&&super.shouldRender(entity,frustum,x,y,z,partial);
+    }
     @Override public void extractRenderState(Squirrel entity,SquirrelRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
-        state.companion.read(entity,partialTicks);
+        state.companion.readSeat(entity,state,partialTicks);
         state.coat=ExtraCoats.variant(SPECIES,entity);
         state.bark=Mth.lerp(partialTicks,entity.barkO,entity.bark);
         state.headDown=Mth.lerp(partialTicks,entity.headDownO,entity.headDown);
@@ -69,9 +73,15 @@ public final class SquirrelRenderer extends MobRenderer<Squirrel,SquirrelRenderS
                     ItemDisplayContext.FIXED,entity);
         }
         state.individual=MobAnimations.individual(entity.getUUID());
+        if(state.companion.carried) {
+            state.bark=state.headDown=state.offer=state.leap=state.leaping=state.dig=0;
+            state.chew=state.den=state.scold=state.climb=0;
+            state.scale*=.86F;
+            state.sit=1;
+        }
     }
     @Override protected float getShadowRadius(SquirrelRenderState state) {
         // Minecraft resolves the ground shadow after extractRenderState.
-        return state.bark>.5F||state.den>.5F?0:super.getShadowRadius(state);
+        return state.companion.carried||state.bark>.5F||state.den>.5F?0:super.getShadowRadius(state);
     }
 }

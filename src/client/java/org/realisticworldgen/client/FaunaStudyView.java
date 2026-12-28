@@ -4,6 +4,8 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.renderer.state.gui.pip.GuiSkinRenderState;
+import net.minecraft.client.renderer.state.gui.pip.PictureInPictureRenderState;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.resources.Identifier;
@@ -58,20 +60,29 @@ final class FaunaStudyView {
     }
 
     boolean draw(GuiGraphicsExtractor g, String animal, String variant, int x, int y, int w, int h, float yaw, float pitch) {
-        if (VanillaFaunaPreview.usesRenderer(animal)) return vanilla.draw(g,animal,variant,x,y,w,h,yaw,pitch);
+        var picture = picture(g,animal,variant,x,y,w,h,yaw,pitch,false);
+        if (picture == null) return false;
+        g.guiRenderState.addPicturesInPictureState(picture);
+        return true;
+    }
+
+    PictureInPictureRenderState picture(GuiGraphicsExtractor g, String animal, String variant,
+                                         int x, int y, int w, int h, float yaw, float pitch, boolean still) {
+        if (VanillaFaunaPreview.usesRenderer(animal)) return vanilla.picture(g,animal,variant,x,y,w,h,yaw,pitch);
         if (!animal.equals(species) || !variant.equals(form)) {
             var body = FaunaStudies.body(animal,variant);
-            if (body == null) return false;
+            if (body == null) return null;
             frame = new Frame(animal,variant);
             source = body.texture();
             palette = WildlifeMorphs.skinPalette(animal,variant);
             species = animal;
             form = variant;
         }
-        frame.fit(yaw,pitch,w,h);
+        if (still) frame.portrait(yaw,w,h);
+        else frame.fit(yaw,pitch,w,h);
         // Keep the pose, but follow pack changes while this page stays open.
-        g.skin(frame.model,MorphTextures.apply(source,palette),frame.zoom,0,0,0,x,y,x+w,y+h);
-        return true;
+        return new GuiSkinRenderState(frame.model,MorphTextures.apply(source,palette),0,0,0,
+                x,y,x+w,y+h,frame.zoom,g.scissorStack.peek());
     }
 
     /** Fit the *visible* geometry, not the hitbox. This accounts for antlers, wings and fins,
@@ -116,6 +127,15 @@ final class FaunaStudyView {
             }
         }
 
+        // A fixed thumbnail only needs the visible extent at its one angle.
+        void portrait(float yaw, int w, int h) {
+            incline.xRot = opening;
+            turn.yRot = flat ? 0f : (float)Math.toRadians(-yaw);
+            bounds.reset();
+            incline.render(new PoseStack(),bounds,0,0);
+            center(w,h,bounds.maxX-bounds.minX,bounds.maxY-bounds.minY);
+        }
+
         void fit(float yaw, int w, int h) { fit(yaw,Float.NaN,w,h); }
 
         void fit(float yaw, float pitch, int w, int h) {
@@ -134,16 +154,20 @@ final class FaunaStudyView {
             turn.yRot = flat ? 0f : (float)Math.toRadians(-yaw);
             bounds.reset();
             incline.render(new PoseStack(),bounds,0,0);
-            if (!(spanX>0 && spanY>0 && Float.isFinite(spanX) && Float.isFinite(spanY))) {
-                throw new IllegalStateException("Empty field guide model");
-            }
-            zoom = .94f * Math.min(w/spanX, h/fittedHeight);
-            float centerX = (bounds.maxX+bounds.minX)*.5f, centerY = (bounds.maxY+bounds.minY)*.5f;
-            origin.setPos(-16*centerX,16*(VIEW_OFFSET-h/(2*zoom)-centerY),0);
+            center(w,h,spanX,fittedHeight);
             width = w;
             height = h;
             lastYaw = yaw;
             lastPitch = pitch;
+        }
+
+        private void center(int w, int h, float extent, float fittedHeight) {
+            if (!(extent>0 && fittedHeight>0 && Float.isFinite(extent) && Float.isFinite(fittedHeight))) {
+                throw new IllegalStateException("Empty field guide model");
+            }
+            zoom = .94f * Math.min(w/extent, h/fittedHeight);
+            float centerX = (bounds.maxX+bounds.minX)*.5f, centerY = (bounds.maxY+bounds.minY)*.5f;
+            origin.setPos(-16*centerX,16*(VIEW_OFFSET-h/(2*zoom)-centerY),0);
         }
     }
 

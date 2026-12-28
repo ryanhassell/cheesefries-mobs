@@ -1,6 +1,7 @@
 package org.realisticworldgen.client;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.state.gui.pip.GuiEntityRenderState;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.model.animal.parrot.ParrotModel;
 import net.minecraft.client.renderer.block.BlockModelResolver;
@@ -59,17 +60,25 @@ public final class VanillaFaunaPreview {
 
     boolean draw(GuiGraphicsExtractor g, String species, String form,
                  int x, int y, int width, int height, float yaw, float elevation) {
-        if (width < 1 || height < 1 || !Float.isFinite(yaw)) return false;
+        var picture = picture(g,species,form,x,y,width,height,yaw,elevation);
+        if (picture == null) return false;
+        g.guiRenderState.addPicturesInPictureState(picture);
+        return true;
+    }
+
+    GuiEntityRenderState picture(GuiGraphicsExtractor g, String species, String form,
+                                 int x, int y, int width, int height, float yaw, float elevation) {
+        if (width < 1 || height < 1 || !Float.isFinite(yaw)) return null;
         var mc = Minecraft.getInstance();
-        if (mc.level == null) return false;
+        if (mc.level == null) return null;
         var choice = select(species, form);
-        if (choice == null) return false;
+        if (choice == null) return null;
 
         // Resolve the current renderer on each draw to follow resource reloads. GUI submission
         // is deferred, so do not share the mutable state with a previous frame or a second view.
         var renderer = mc.getEntityRenderDispatcher().getRenderer(choice.selector);
-        if (renderer == null || !(renderer.createRenderState() instanceof LivingEntityRenderState state)) return false;
-        if (!populate(state, choice, mc.level.registryAccess())) return false;
+        if (renderer == null || !(renderer.createRenderState() instanceof LivingEntityRenderState state)) return null;
+        if (!populate(state, choice, mc.level.registryAccess())) return null;
         if (state instanceof MushroomCowRenderState cow) {
             new BlockModelResolver(mc.getModelManager()).update(cow.mushroomModel,
                     cow.variant.getBlockState(), MushroomCowRenderer.BLOCK_DISPLAY_CONTEXT);
@@ -86,9 +95,9 @@ public final class VanillaFaunaPreview {
         var pitch = new Quaternionf().rotationX(tilt);
         var rotation = new Quaternionf().rotationZ((float) Math.PI).mul(pitch);
         var bounds = choice.bounds;
-        g.entity(state, bounds.scale(width,height,tilt), bounds.offset(angle,tilt), rotation, pitch,
-                x, y, x + width, y + height);
-        return true;
+        state.lightCoords = net.minecraft.util.LightCoordsUtil.FULL_BRIGHT;
+        return new GuiEntityRenderState(state,bounds.offset(angle,tilt),rotation,pitch,
+                x,y,x+width,y+height,bounds.scale(width,height,tilt),g.scissorStack.peek());
     }
 
     record Selection(String species, String form, EntityRenderState selector,

@@ -37,13 +37,25 @@ public final class JerboaRenderer extends MobRenderer<Jerboa,JerboaRenderer.Stat
     }
     @Override public State createRenderState() {return new State();}
     @Override public Identifier getTextureLocation(State state) {return STANDARD;}
+    @Override public boolean shouldRender(Jerboa entity,net.minecraft.client.renderer.culling.Frustum frustum,
+                                          double x,double y,double z,float partial) {
+        return !CompanionMotion.hidden(entity)&&super.shouldRender(entity,frustum,x,y,z,partial);
+    }
+    @Override protected float getShadowRadius(State state) {
+        return state.companion.carried?0:super.getShadowRadius(state);
+    }
     @Override public void extractRenderState(Jerboa e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
-        s.companion.read(e,partial);
+        s.companion.readSeat(e,s,partial);
         s.spring=Mth.lerp(partial,e.springO,e.spring);
         s.bank=Mth.lerp(partial,e.bankO,e.bank);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
+        if(s.companion.carried) {
+            s.grounded=true;
+            s.scale*=.92F;
+            s.spring=s.bank=0;
+        }
     }
     static final class Model extends EntityModel<State> {
         private final CanopyRenderer contact=new CanopyRenderer();

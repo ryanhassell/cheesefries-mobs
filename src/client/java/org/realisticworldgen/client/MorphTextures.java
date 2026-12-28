@@ -43,6 +43,7 @@ public final class MorphTextures {
     }
 
     static void resourcesReloaded(ResourceManager resources) {
+        FaunaPortraits.invalidate();
         ClownfishLayer.reload(resources);
         SKINS.values().forEach(MorphTextures::discardPackChoices);
     }

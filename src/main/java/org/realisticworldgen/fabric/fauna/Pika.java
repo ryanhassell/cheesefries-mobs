@@ -76,7 +76,15 @@ public final class Pika extends PathfinderMob {
     @Override public int getAmbientSoundInterval() {return 273;}
     @Override protected SoundEvent getAmbientSound() {return BigFaunaCall.AMERICAN_PIKA_EEP.event();}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return getAmbientSound();}
+    @Override public boolean isPickable() {return !CompanionShoulder.riding(this)&&super.isPickable();}
+    @Override public boolean canBeLeashed() {return !CompanionShoulder.riding(this)&&super.canBeLeashed();}
+    @Override public boolean canUsePortal(boolean passengers) {
+        return !CompanionShoulder.riding(this)&&super.canUsePortal(passengers);
+    }
+    @Override public boolean isPushable() {return !CompanionShoulder.riding(this)&&super.isPushable();}
+
     @Override public void aiStep() {
+        if(CompanionShoulder.tick(this))return;
         super.aiStep();
         if(level().isClientSide())easeFeeding();
     }

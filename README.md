@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.112
+# Cheesefries’ Mobs 0.62.113
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Carry a tamed barn owl, snowy owl, squirrel, sable, stoat, American pika or lesser Egyptian jerboa on either shoulder. On dry ground, free both hands and sneak while you right-click your companion. Stand up and sneak again to set it down.
+
+Open **Fauna Minecraftia** and press **N** to see animal models in the field notes. Click to enlarge a model and drag to turn it. A bound field page shows the ordinary form without granting a sighting. The Naturalist's Table also has new hand-painted textures.
+
+## Earlier changes in r128
 
 A Naturalist can help you find an animal before your first sighting. Craft a Naturalist’s Table with a book and a feather above two rows of two planks. Place it near an unemployed villager. Each rank adds two different field pages. You can also brush for pages in trail ruins and find them in chests in ruins, temples, shipwrecks and other structures.
 
@@ -196,9 +202,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.112 and World Generator 0.15.112. Biomes 0.6.112 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.113 and World Generator 0.15.113. Biomes 0.6.113 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.112.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.113.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -270,7 +276,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.112 · World Generator 0.15.112 · Biomes 0.6.112 · Mobs 0.62.112 · Weather & Effects 0.1.112
+Core 0.14.113 · World Generator 0.15.113 · Biomes 0.6.113 · Mobs 0.62.113 · Weather & Effects 0.1.113
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

@@ -56,7 +56,15 @@ public final class Stoat extends PathfinderMob implements SmallFauna {
     public Activity activity() {return STATES[entityData.get(STATE)];}
     private void act(Activity phase) {entityData.set(STATE,(byte)phase.ordinal());}
     public float alert(float partial) {return Mth.lerp(partial,previous,alert);}
+    @Override public boolean isPickable() {return !CompanionShoulder.riding(this)&&super.isPickable();}
+    @Override public boolean canBeLeashed() {return !CompanionShoulder.riding(this)&&super.canBeLeashed();}
+    @Override public boolean canUsePortal(boolean passengers) {
+        return !CompanionShoulder.riding(this)&&super.canUsePortal(passengers);
+    }
+    @Override public boolean isPushable() {return !CompanionShoulder.riding(this)&&super.isPushable();}
+
     @Override public void aiStep() {
+        if(CompanionShoulder.tick(this))return;
         super.aiStep();
         previous=alert;
         alert=Mth.approach(alert,activity()==Activity.ALERT?1:0,.16F);

@@ -48,6 +48,7 @@
   "gui.realistic_worldgen.fauna.lore_count": "Lore %s",
   "gui.realistic_worldgen.fauna.lore": "Lore",
   "gui.realistic_worldgen.fauna.companion": "Favorite treats",
+  "gui.realistic_worldgen.fauna.shoulder": "Sneak and right-click with both hands empty to carry. Stand, then sneak to set down.",
   "gui.realistic_worldgen.fauna.befriend": "Offer three treats, one bite at a time.\nUse an empty hand to stay or follow.\nSneak to feed for breeding.",
   "gui.realistic_worldgen.fauna.field_marks": "Field marks",
   "gui.realistic_worldgen.fauna.record.sighting": "Field sighting",

@@ -1,12 +1,46 @@
 package org.realisticworldgen.client;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import org.realisticworldgen.fabric.fauna.CompanionShoulder;
 import org.realisticworldgen.fabric.fauna.WildCompanions;
 import org.realisticworldgen.client.mob.MobAnimations;
 
 /** The short meal takes precedence over the stay pose. Both fade back to the species' own motion. */
 final class CompanionMotion {
     float phase,rest;
+    boolean carried;
+
+    static boolean hidden(Mob animal) {
+        if(!CompanionShoulder.riding(animal))return false;
+        var client=Minecraft.getInstance();
+        var owner=WildCompanions.owner(animal);
+        return owner!=null&&client.options.getCameraType().isFirstPerson()&&client.getCameraEntity()==owner;
+    }
+
+    // Follow the wearer's interpolated body instead of lagging a packet behind on turns.
+    static boolean seat(Mob animal,LivingEntityRenderState state,float partial) {
+        if(!CompanionShoulder.riding(animal))return false;
+        var owner=WildCompanions.owner(animal);
+        if(owner!=null) {
+            var pos=CompanionShoulder.position(animal,owner,partial);
+            state.x=pos.x;state.y=pos.y;state.z=pos.z;
+            state.bodyRot=Mth.rotLerp(partial,owner.yBodyRotO,owner.yBodyRot);
+            state.scale*=owner.getScale();
+        }
+        state.yRot=state.xRot=state.walkAnimationSpeed=state.walkAnimationPos=0;
+        return true;
+    }
+
+    void readSeat(Mob animal,LivingEntityRenderState state,float partial) {
+        carried=seat(animal,state,partial);
+        if(carried) {
+            phase=0;
+            rest=1;
+        } else read(animal,partial);
+    }
 
     void read(Mob animal,float partial) {
         boolean grounded=animal.onGround()&&!animal.isInWater()&&!animal.isPassenger();

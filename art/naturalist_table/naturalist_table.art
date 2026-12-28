@@ -1,0 +1,102 @@
+@art 1
+@name naturalist_table
+@kind flat
+@size 32x32
+@palette-limit 22
+@style Hand-painted wildlife study workstation with brass, forest leather and walnut
+
+[palette base]
+h = c68a52 wood.sun
+w = a3663e wood.light
+b = 854b30 wood.base
+s = 633727 wood.shade
+d = 45251e wood.cut
+k = 2b191a wood.deep
+L = c2d97a herb.lit
+G = 87b65d herb.green
+g = 4f9054 herb.mid
+m = 2f6948 herb.shade
+t = 184838 herb.deep
+q = 102e29 herb.black
+P = fff4cb paper.lit
+p = f2d99a paper.base
+a = c89c61 paper.shade
+Y = ffe08a brass.lit
+y = df9c39 brass.mid
+o = 99571f brass.shade
+R = e36a48 ribbon.lit
+r = a53b2a ribbon.base
+F = e4f4e3 feather.light
+f = 9bc4ae feather.shade
+
+[top 16x16 @ 0,0]
+YywhhwwbbwwhhhYy
+yogmmttmmggmmgyo
+wgttqqtttttqFFmb
+hmqPPPPptpPFfFtw
+bmtpPPPpaPFfFtqb
+wtpPbPbpaFfFttaw
+wtpbPPPbfFftsppw
+bgaPPbPpaftpppas
+hmapbbbpakppaaas
+wmpPbPbpapapppas
+btaPPPppapaaaaps
+btaaaaprRaappaat
+wmtmmmtrrtttmmts
+bgttttqrqttttqmb
+YowwbbbrswwbbbYo
+yoobsbbssbbssboo
+
+[front 16x16 @ 16,0]
+YyhwwwhhwwbbwhYy
+yobbbwbbbsbbbwyo
+bsdkddkkdddkddsb
+wsktgmqrrkppaksw
+bskgGmtRrkmmgqsb
+wsmyYmtooktttksb
+bsmggmtRrkPpapsw
+hsqtttqrdkaaasbb
+whhwwbbwwhhwwwhw
+bsdsddskdsdssdsb
+wwbbwwbdbwwbbwwb
+bwhYYbsdswhYYbsb
+bwdoosbdbbdoosbw
+bsbbbsbdssbbwbsb
+YohwwbsbwwwbbbYo
+yobsbssbbbsbssoo
+
+[side 16x16 @ 0,16]
+YyhwwwbbwhhwwwYy
+yobbbwwbbbsbbwyo
+wsdssddssdddsdsb
+bsYymtttqtttyYsw
+bsymtqmmmGGgmosb
+wsmmtmmtgLGtmtsb
+bsmtGGtmGgmtmtsw
+bsttGLgggttgmtsb
+wstmmggGtgLGttsb
+bsmmttGgGGgmtmsw
+wstgGLGtmmtttmss
+bsmttGgttggmttsb
+bsyoGmttttmmyysw
+wsYyggmmmgmmoysb
+YowbbbhwwbbwwbYo
+yobbsbbssbssbsoo
+
+[bottom 16x16 @ 16,16]
+yosbbsddssbbbsyo
+oobwwbbwbbbsbboo
+bsdssbbdssddbssb
+bsdwbssbwwbsdsbw
+wsdwbbdsbbwsdsbs
+bsdbbwdwbbbsdswb
+ssdbwwdwwsbwdsbb
+bwsbssdbbsbbdsbs
+bwdwsbdswwbbdsbw
+bsdwwbdbbbwbdssb
+wsdbbbdwwsswdssb
+bsdswwbsbbbwdsbw
+bsbbbbdwsbbbdssb
+wbssddssddssdsbb
+yobbwwwbbsbwwbyo
+oosbsbbssbbsssoo

@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric;
 
+import org.realisticworldgen.fabric.fauna.CompanionShoulder;
+
 import org.realisticworldgen.fabric.fauna.ShinyCharm;
 
 import net.minecraft.core.BlockPos;
@@ -230,7 +232,14 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
 
     // ---------------------------------------------------------------- the tick
 
+    @Override public boolean isPickable() {return !CompanionShoulder.riding(this)&&super.isPickable();}
+    @Override public boolean canBeLeashed() {return !CompanionShoulder.riding(this)&&super.canBeLeashed();}
+    @Override public boolean canUsePortal(boolean passengers) {
+        return !CompanionShoulder.riding(this)&&super.canUsePortal(passengers);
+    }
+
     @Override public void aiStep() {
+        if(CompanionShoulder.tick(this))return;
         // The woodland routine uses manual travel outside the goal selector.
         // Release the old path before a companion goal installs its own.
         boolean companion=!level().isClientSide()&&(WildCompanions.bonded(this)||WildCompanions.eating(this));
@@ -1128,7 +1137,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     }
     @Override protected double getDefaultGravity() {return held(1)||held(2)||held(4)?0:.08;}
     @Override public boolean causeFallDamage(double distance,float multiplier,DamageSource source) {return false;}
-    @Override public boolean isPushable() {return !held(1)&&!held(2);}
+    @Override public boolean isPushable() {return !CompanionShoulder.riding(this)&&!held(1)&&!held(2);}
     @Override public boolean isInWall() {return !held(2)&&!held(1)&&super.isInWall();}
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {

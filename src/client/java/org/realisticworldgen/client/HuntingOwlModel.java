@@ -19,6 +19,7 @@ public final class HuntingOwlModel extends EntityModel<HuntingOwlModel.State> {
         public float fly,launch,land,individual,progress;
         public float listening,heardYaw;
         public float treat,rest;
+        public boolean carried;
         public PerchBird.Act act=PerchBird.Act.NONE;
     }
 
@@ -177,6 +178,11 @@ public final class HuntingOwlModel extends EntityModel<HuntingOwlModel.State> {
         }
         if((s.treat>0||s.rest>0)&&fly==0&&s.launch==0&&s.land==0&&s.walkAnimationSpeed<.03F
                 &&s.act==PerchBird.Act.NONE)companion(s,t,own);
+        if(s.carried) {
+            float glance=Mth.sin(t*.045F+own)*.24F;
+            head.yRot=glance;
+            head.zRot=.075F*Mth.sin(t*.069F+own);
+        }
     }
 
     private static float pulse(float phase,float centre,float width) {
