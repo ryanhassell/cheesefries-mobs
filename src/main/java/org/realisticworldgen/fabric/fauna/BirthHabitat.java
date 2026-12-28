@@ -4,6 +4,7 @@ import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
@@ -21,13 +22,15 @@ import org.realisticworldgen.fabric.Squirrel;
 /** A local bias at first insertion. A saved coat never depends on the animal's current position. */
 final class BirthHabitat {
     private static final Identifier FYNBOS = Identifier.fromNamespaceAndPath("realistic_worldgen", "fynbos");
+    private static final Identifier PAHOEHOE = Identifier.fromNamespaceAndPath("realistic_worldgen", "pahoehoe_basalt");
     private BirthHabitat() {}
 
     // Extra percentage points come only from the ordinary base slot. The rare draw ran first.
     // WARM and PALE are historical wire slots, not a rule about how a species is colored.
     enum Bias {
         NONE(0, 0), OPEN_SAVANNA(12, 2), WOODLAND(2, 13),
-        SPRUCE(13, 0), RED_SOIL(14, 0), GRAY_SOIL(0, 14);
+        SPRUCE(13, 0), RED_SOIL(14, 0), GRAY_SOIL(0, 14),
+        LAVA_FIELD(12, 0), DESERT_RANGE(8, 0);
 
         private final int first, second;
         Bias(int first, int second) {
@@ -55,6 +58,15 @@ final class BirthHabitat {
         return chunk.getBiome(p.getX(), p.getY(), p.getZ());
     }
 
+    // Use the birth column, including snow layers at paw height and snow at altitude.
+    // No loaded chunk means we keep the ordinary, winter-favoured base distribution.
+    static boolean snowy(ServerLevel level, ChunkAccess generated, BlockPos pos, int seaLevel) {
+        var chunk = local(level, generated, pos);
+        return chunk == null || chunk.getBlockState(pos).is(BlockTags.SNOW)
+                || chunk.getBlockState(pos.below()).is(BlockTags.SNOW)
+                || biome(chunk, pos).value().getPrecipitationAt(pos, seaLevel) == Biome.Precipitation.SNOW;
+    }
+
     static boolean fynbos(ServerLevel level, ChunkAccess generated, BlockPos pos) {
         var chunk = local(level, generated, pos);
         if (chunk == null) return false;
@@ -67,7 +79,11 @@ final class BirthHabitat {
         if (chunk == null) return Bias.NONE;
         if (animal instanceof HornedLizard || animal instanceof Sidewinder)
             return soil(chunk.getBlockState(pos.below()));
+        if (animal instanceof Pika)
+            return pika(chunk.getBlockState(pos.below()));
         var habitat = biome(chunk, pos);
+        if (animal instanceof Bighorn)
+            return habitat.unwrapKey().map(BirthHabitat::bighorn).orElse(Bias.NONE);
         if (animal instanceof Squirrel) {
             return habitat.is(Biomes.TAIGA) || habitat.is(Biomes.OLD_GROWTH_SPRUCE_TAIGA)
                     || habitat.is(Biomes.SNOWY_TAIGA) || habitat.is(Biomes.GROVE) ? Bias.SPRUCE : Bias.NONE;
@@ -100,6 +116,21 @@ final class BirthHabitat {
             }
         }
         return false;
+    }
+
+    // Craters of the Moon pikas tend to be darker on basalt flows. Ordinary
+    // gray scree and other dark rocks are not evidence of a lava field.
+    static Bias pika(BlockState rock) {
+        return rock.is(Blocks.BASALT) || rock.is(Blocks.SMOOTH_BASALT)
+                || PAHOEHOE.equals(BuiltInRegistries.BLOCK.getKey(rock.getBlock())) ? Bias.LAVA_FIELD : Bias.NONE;
+    }
+
+    // Slate is one of several desert bighorn coats. Favor the desert range
+    // rather than every rocky peak or every block of gray stone.
+    static Bias bighorn(ResourceKey<Biome> habitat) {
+        return habitat == Biomes.BADLANDS || habitat == Biomes.ERODED_BADLANDS
+                || habitat == Biomes.WOODED_BADLANDS || habitat == FaunaBiomes.SLOT_CANYON
+                ? Bias.DESERT_RANGE : Bias.NONE;
     }
 
     static Bias soil(BlockState state) {

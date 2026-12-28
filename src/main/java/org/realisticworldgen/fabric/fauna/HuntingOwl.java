@@ -14,6 +14,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.block.Blocks;
@@ -25,8 +26,9 @@ import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.Senses;
 
 /** Open-country owls. Between visits to perches, cross a stretch of open ground. */
-public final class HuntingOwl extends PerchBird implements SmallFauna {
+public final class HuntingOwl extends PerchBird implements SmallFauna, ShinyCharm.FreshFieldHost {
     private final boolean snowy;
+    private boolean freshCoat;
     private boolean stocked;
     private int patrol;
     private int offeringUntil;
@@ -39,10 +41,24 @@ public final class HuntingOwl extends PerchBird implements SmallFauna {
         // BirdFlight multiplies these speed and lift coefficients by 11.5 and 9 respectively.
         super(type,level,snowy?4:2.5,snowy?.061:.049,snowy?.050:.041);
         this.snowy=snowy;
+        freshCoat=snowy;
         patrol=60+random.nextInt(100);
     }
 
     public boolean snowy() {return snowy;}
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        // Old owls can have no attachment at all. Loading one still closes the draw.
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     @Override protected Mind.Profile profile() {return Minds.BURROWING_OWL;}
     @Override protected EnumSet<PerchFinder.Kind> perchKinds() {
         return snowy?EnumSet.of(PerchFinder.Kind.ROCK_TOP,PerchFinder.Kind.LOG_TOP,PerchFinder.Kind.POST)
@@ -161,7 +177,7 @@ public final class HuntingOwl extends PerchBird implements SmallFauna {
             if(friend!=null&&(!friend.isAlive()||friend.isSpectator()||friend.level()!=level()))friend=null;
             boolean seeking=bonded&&WildlifeCourtship.seeking(HuntingOwl.this,level().getGameTime());
             boolean follow=bonded&&friend!=null&&!WildCompanions.staying(HuntingOwl.this)&&!seeking
-                    &&!isPassenger()&&!isVehicle()&&!isLeashed()&&pinPoint()==null
+                    &&!isPassenger()&&!isVehicle()&&!mayBeLeashed()&&pinPoint()==null
                     &&!WildCompanions.eating(HuntingOwl.this);
             if(flying()&&!follow)flight().stop();
             companionPerch(!flying()&&onGround()&&!isInWater()&&!isPassenger());

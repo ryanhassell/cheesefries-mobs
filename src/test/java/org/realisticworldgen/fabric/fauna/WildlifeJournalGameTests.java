@@ -686,6 +686,38 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void barredPlumageRequiresItsOwnSighting(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var registry = level.getServer().getAdvancements();
+        var progress = player.getAdvancements().getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var barred = progress.getCriterion("snowy_owl.field_a");
+        var original = progress.getCriterion("snowy_owl.base");
+        var origin = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 1)));
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        for (boolean hit : new boolean[]{true, false}) {
+            var owl = HuntingOwls.SNOWY.create(level, EntitySpawnReason.NATURAL);
+            owl.setUUID(new UUID(0x4c4c414d41L, hit ? 21 : 2));
+            SmallFaunaStock.prepare(owl, origin.x, origin.y + player.getEyeHeight() - .3, origin.z + 3, 0);
+            owl.finalizeSpawn(level, level.getCurrentDifficultyAt(owl.blockPosition()), EntitySpawnReason.NATURAL, null);
+            h.assertTrue(level.addFreshEntity(owl), "stocked owl admitted");
+            try {
+                h.assertFalse(original.isDone(), "no original credit on spawn");
+                WildlifeJournal.observe(level, player);
+                h.assertTrue(barred.isDone() && original.isDone() == !hit, "only the visible owl earns credit");
+                h.assertFalse(owl.shouldBeSaved(), "plumage alone must not retain temporary wildlife");
+                owl.setPersistenceRequired();
+                var saved = FormLifecycleGameTests.reload(h, owl);
+                h.assertTrue((hit ? "field_a" : "base").equals(WildlifeJournal.form("snowy_owl", saved)),
+                        "keeping a wild owl preserves its appearance");
+            } finally { owl.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void sweptPandaDiscoveryNeedsASightedNormalAdult(GameTestHelper h) {
         var level = h.getLevel();
         var player = h.makeMockServerPlayerInLevel();

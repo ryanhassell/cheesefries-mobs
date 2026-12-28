@@ -24,7 +24,18 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** A protective turn presents the hind hooves. The stamp is a warning and does no damage. */
-public final class PlainsZebra extends SavannaGrazer {
+public final class PlainsZebra extends SavannaGrazer implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+    @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput in) {
+        freshCoat=false;
+        super.readAdditionalSaveData(in);
+    }
+
     private static final EntityDataAccessor<Byte> POSE=SynchedEntityData.defineId(PlainsZebra.class,EntityDataSerializers.BYTE);
     private int nextAlarm;
     private Graze grazeGoal;

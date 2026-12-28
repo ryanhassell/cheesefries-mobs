@@ -316,3 +316,6 @@ reindeer	field_a	realistic_worldgen:textures/entity/reindeer.png	128	64	selected
 reindeer	field_a	realistic_worldgen:textures/entity/reindeer_calf.png	128	64	selected
 hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo.png	128	128	selected
 hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo_young.png	64	64	selected
+snowy_owl	field_a	realistic_worldgen:textures/entity/snowy_owl.png	64	64	selected
+plains_zebra	field_a	realistic_worldgen:textures/entity/plains_zebra.png	128	64	selected
+stoat	field_a	realistic_worldgen:textures/entity/stoat.png	64	32	selected

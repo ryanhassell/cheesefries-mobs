@@ -3,7 +3,6 @@ package org.realisticworldgen.fabric.fauna;
 import com.mojang.serialization.Codec;
 import java.lang.ref.WeakReference;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
-import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.network.chat.Component;
@@ -13,6 +12,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.HedgehogShoulder;
 import org.realisticworldgen.fabric.Squirrel;
@@ -34,7 +34,7 @@ public final class CompanionShoulder {
     static void install() {
         shoulder=AttachmentRegistry.create(Identifier.parse("cheesefries_mobs:companion_shoulder"),b->b
                 .persistent(Codec.BOOL.xmap(Ride::new,Ride::left))
-                .syncWith(ByteBufCodecs.BOOL.map(Ride::new,Ride::left),AttachmentSyncPredicate.all()));
+                .syncWith(ByteBufCodecs.BOOL.map(Ride::new,Ride::left),CompanionShoulder::shareWith));
     }
 
     public static boolean supports(String species) {
@@ -50,9 +50,22 @@ public final class CompanionShoulder {
 
     public static boolean riding(Mob pet) {return ride(pet)!=null;}
 
+    // A reloaded side schedules a local landing. It gives no claim on a returning player.
+    private static Player carrier(Ride r,Level level) {
+        Player player=r.carrier==null?null:r.carrier.get();
+        return player!=null&&player.level()==level&&player.isAlive()&&!player.isRemoved()?player:null;
+    }
+
+    private static boolean shareWith(AttachmentTarget target,Player viewer) {
+        Ride r=target.getAttached(shoulder);
+        // Always forward removals to clients that saw a live ride.
+        return r==null||carrier(r,viewer.level())!=null;
+    }
+
     public static boolean occupies(Mob pet,Player player,boolean left) {
         Ride r=ride(pet);
-        return r!=null&&r.left==left&&player.getUUID().equals(WildCompanions.ownerId(pet));
+        return r!=null&&r.left==left&&player.getUUID().equals(WildCompanions.ownerId(pet))
+                &&(pet.level().isClientSide()||carrier(r,pet.level())==player);
     }
 
     private static boolean parrot(Player player,boolean left) {

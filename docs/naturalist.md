@@ -2,6 +2,12 @@
 
 Open **Fauna Minecraftia**, select an animal you’ve seen, and choose **Field notes** or press **N**. The notes cover all 259 species. Each entry describes a habitat and gives a tip for finding or approaching the animal. A red heart marks animals with favorite treats. Click the heart for feeding or taming instructions.
 
+## Read local markings
+
+After you spot a local marking, hover over its name in the list or below the enlarged model. A green line tells you where that look is more common. Press **N** and scroll down to **Field marks** to compare the local markings you’ve seen on that species.
+
+For example, a pika born on basalt has a better chance of growing the dark lava-field coat. Moving a pika onto basalt later won’t change its fur. These hints stay with the reader when a book changes hands.
+
 ## Give a villager a job
 
 Use a crafting table. Put a book beside a feather and fill the four spaces underneath them with planks. Any kind of planks works.

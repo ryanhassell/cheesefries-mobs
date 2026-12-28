@@ -28,6 +28,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.NaturalSite;
 import org.realisticworldgen.fabric.mob.SiteLedger;
@@ -35,7 +36,14 @@ import org.realisticworldgen.fabric.season.Seasons;
 import org.realisticworldgen.planet.season.SeasonCalendar;
 
 /** A pika clips a sprig, then carries it back to a rock. Its little haystack dries there. */
-public final class Pika extends PathfinderMob {
+public final class Pika extends PathfinderMob implements ShinyCharm.LocalHost {
+    private boolean restoredLocalCoat;
+    @Override public boolean restoredLocalCoat() {return restoredLocalCoat;}
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        restoredLocalCoat=true;
+        super.readAdditionalSaveData(input);
+    }
+
     static final NaturalSite.Quota CACHE=new NaturalSite.Quota("pika_hay",2,12);
     static final long CACHE_LIFE=SiteLedger.DAY_TICKS*3;
     private static final EntityDataAccessor<Boolean> CUT=SynchedEntityData.defineId(Pika.class,EntityDataSerializers.BOOLEAN);

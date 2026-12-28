@@ -48,6 +48,30 @@ class JournalCoatTests {
         }
     }
 
+    @Test void zebraForksStayOnBothBarrelSidesAndUseTheirOwnJournalSheet() throws IOException {
+        String id = "plains_zebra";
+        var source = FaunaStudies.body(id, "base").texture();
+        assertEquals(source, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("textures/entity/plains_zebra_spotted.png", FaunaStudies.body(id, "shiny").texture().getPath());
+        var target = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(id, "field_a"));
+        assertEquals("textures/coat/plains_zebra.field_a/plains_zebra.png", target.getPath());
+        var base = open(source);
+        var fork = open(target);
+        var shadow = open(MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(id, "warm")));
+        int right = 0, left = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int pixel = fork.getRGB(x, y);
+            assertEquals(base.getRGB(x, y) >>> 24, pixel >>> 24);
+            if (pixel == base.getRGB(x, y)) continue;
+            assertTrue(y >= 22 && y < 31 && (x >= 3 && x < 18 || x >= 34 && x < 49));
+            if (pixel != shadow.getRGB(x, y)) {
+                if (x < 21) right++;
+                else left++;
+            }
+        }
+        assertTrue(right > 30 && left > 30, "distinct from both original looks on each side");
+    }
+
     @Test void eachAnimalHasItsOwnDrawingInTheJournalAndOnItsBody() throws IOException {
         var sheets = new HashSet<Identifier>();
         var designs = new HashSet<String>();
@@ -176,7 +200,9 @@ class JournalCoatTests {
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
-                    || key.equals("gharial.field_a") || key.equals("hippo.field_a") || key.equals("reindeer.field_a"));
+                    || key.equals("plains_zebra.field_a") || key.equals("stoat.field_a")
+                    || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
+                    || key.equals("hippo.field_a") || key.equals("reindeer.field_a"));
             var marks = FieldMarks.get(species, form);
             var ink = WildlifeMorphs.skinPalette(species, form);
             assertEquals(extra, marks != null, key);
@@ -804,6 +830,66 @@ class JournalCoatTests {
                 }
                 assertEquals(hippo ? (calf ? 42 : 131) : (calf ? 19 : 27), changed, path);
             }
+        }
+    }
+
+    @Test void snowyOwlBarsFollowFeatherUvsAndPreserveTheFaceAndWingCuts() throws IOException {
+        var source = FaunaStudies.body("snowy_owl", "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/snowy_owl.png", source.toString());
+        assertEquals(source, FaunaStudies.body("snowy_owl", "field_a").texture());
+        var drawing = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette("snowy_owl", "field_a"));
+        assertEquals("realistic_worldgen:textures/coat/snowy_owl.field_a/snowy_owl.png", drawing.toString());
+        var base = open(source);
+        var marked = open(drawing);
+        assertEquals(64, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        // Body, crown and nape (exclude the face), tail, two arms, two hands.
+        int[][] regions = {{0,7,24,6}, {7,0,10,7}, {30,0,7,6}, {24,6,6,5}, {37,6,13,5},
+                {44,13,18,6}, {0,13,22,7}, {22,13,22,7}, {0,20,20,5}, {20,20,20,5}};
+        int[] changes = new int[regions.length];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int before = base.getRGB(x,y), after = marked.getRGB(x,y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            boolean feather = false;
+            for (int i = 0; i < regions.length; i++) {
+                var r = regions[i];
+                if (x >= r[0] && x < r[0]+r[2] && y >= r[1] && y < r[1]+r[3]) {
+                    changes[i]++;
+                    feather = true;
+                }
+            }
+            assertTrue(feather, "outside owl plumage at " + x + "," + y);
+        }
+        for (int changesOnPart : changes) assertTrue(changesOnPart > 0);
+        assertEquals(base.getRGB(9,10), marked.getRGB(9,10), "open white throat");
+    }
+
+    @Test void stoatPortraitMatchesTheOneBodyAndBothCoatsHaveABlackBrush() throws IOException {
+        var base = FaunaStudies.body("stoat", "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/stoat.png", base.toString());
+        assertEquals(base, FaunaStudies.body("stoat", "field_a").texture());
+        var ink = WildlifeMorphs.skinPalette("stoat", "field_a");
+        var id = MorphTextures.paintedId(base, ink);
+        assertEquals("realistic_worldgen:textures/coat/stoat.field_a/stoat.png", id.toString());
+        var white = open(base);
+        var brown = open(id);
+        assertEquals(64, brown.getWidth());
+        assertEquals(32, brown.getHeight());
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++)
+            assertEquals(white.getRGB(x, y) >>> 24, brown.getRGB(x, y) >>> 24);
+        assertTrue((white.getRGB(13, 5) >> 16 & 255) > 200);
+        assertEquals(0xffbf804f, brown.getRGB(13, 5));
+        // Distal two texels on top, bottom and opposing sides, then the complete end cap.
+        for (var coat : java.util.List.of(white, brown)) {
+            for (int[] corner : new int[][]{{38,0}, {40,0}, {30,8}, {46,8}, {48,8}})
+                for (int y = corner[1]; y < corner[1] + 2; y++)
+                    for (int x = corner[0]; x < corner[0] + 2; x++) {
+                        int pixel = coat.getRGB(x, y);
+                        assertEquals(255, pixel >>> 24);
+                        assertTrue((pixel >> 16 & 255) < 85 && (pixel >> 8 & 255) < 85 && (pixel & 255) < 85);
+                    }
         }
     }
 

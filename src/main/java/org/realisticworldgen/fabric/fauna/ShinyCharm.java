@@ -151,9 +151,15 @@ public final class ShinyCharm {
         boolean claimFreshCoat();
     }
 
+    // Barn and snowy owls share their Java class. Only the snowy owl uses a
+    // new persistent field draw. Barn owls keep their two original UUID slots.
+    private static boolean freshFieldHost(Entity entity) {
+        return entity instanceof FreshFieldHost && (!(entity instanceof HuntingOwl owl) || owl.snowy());
+    }
+
     private static boolean freshField(Entity entity) {
         return entity instanceof DwarfChameleon || entity instanceof Tiger
-                || (entity instanceof FreshFieldHost || entity instanceof RedPanda || entity instanceof Seahorse
+                || (freshFieldHost(entity) || entity instanceof RedPanda || entity instanceof Seahorse
                     || entity instanceof GardenEel || entity instanceof Sunfish || entity instanceof Gharial)
                     && WildlifeMorphs.hasRoll(entity);
     }
@@ -298,8 +304,34 @@ public final class ShinyCharm {
         return (int) (mix(id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 23)) & 15);
     }
 
+    // Only formerly unmarked zebras enter the new draw. Leave the entire charm
+    // window to the legacy path, including in proto chunks without player access.
+    static boolean zebraFieldCandidate(UUID id) {
+        long draw = RareCoat.roll(id);
+        return draw != 0 && !bonusCandidate(draw) && ExtraCoats.ordinary(id) != 1;
+    }
+
+    private static boolean admitsField(Entity animal) {
+        return !(animal instanceof PlainsZebra) || zebraFieldCandidate(animal.getUUID());
+    }
+
     static byte freshFieldChoice(UUID id) {
         return fieldDraw(id) == 0 ? FRESH_FIELD_A : FRESH_BASE;
+    }
+
+    // Both are ordinary coats. One draw in sixteen keeps the less local coat.
+    static byte stoatChoice(UUID id, boolean snow) {
+        boolean exception = fieldDraw(id) == 0;
+        return snow != exception ? FRESH_BASE : FRESH_FIELD_A;
+    }
+
+    private static byte freshFieldChoice(Entity animal, ServerLevelAccessor world, ChunkAccess generated) {
+        if (animal instanceof Stoat) {
+            boolean snow = BirthHabitat.snowy(world instanceof ServerLevel level ? level : null,
+                    generated, animal.blockPosition(), world.getSeaLevel());
+            return stoatChoice(animal.getUUID(), snow);
+        }
+        return freshFieldChoice(animal.getUUID());
     }
 
     static byte dwarfChoice(UUID id, boolean fynbos) {
@@ -336,7 +368,7 @@ public final class ShinyCharm {
     // Decide here without a charm, then persist directly in the one new, worker-owned record.
     public static void insertGenerated(ServerLevelAccessor level, Entity animal, Runnable insert) {
         // These new field coats have no UUID fallback after the proto record is loaded.
-        boolean fieldHost = animal instanceof FreshFieldHost || animal instanceof Gharial;
+        boolean fieldHost = (freshFieldHost(animal) && admitsField(animal)) || animal instanceof Gharial;
         if (level instanceof WorldGenRegion region && saved != null && !(animal instanceof TropicalFish)
                 && (WildlifeMorphs.minecraft(animal) || fieldHost || animal instanceof DwarfChameleon
                     || animal instanceof LocalHost host && !host.restoredLocalCoat())
@@ -360,7 +392,7 @@ public final class ShinyCharm {
                     insert.run();
                     return;
                 }
-                choice = freshFieldChoice(animal.getUUID());
+                choice = freshFieldChoice(animal, region, chunk);
             } else choice = generatedChoice(animal);
             appendGenerated(chunk.getEntities(), animal.getUUID(), encoded(animal, choice), insert);
             return;
@@ -428,7 +460,7 @@ public final class ShinyCharm {
                 remember(animal, localChoice(animal, level, null));
             return;
         }
-        boolean freshOnly = freshField(animal);
+        boolean freshOnly = freshField(animal) && admitsField(animal);
         if (freshOnly) {
             boolean fresh = animal instanceof DwarfChameleon c ? c.claimFreshCoat()
                     : animal instanceof Tiger tiger ? tiger.claimFreshCoat()
@@ -442,14 +474,14 @@ public final class ShinyCharm {
         }
         if (freshOnly || WildlifeMorphs.minecraft(animal)) {
             if (!WildlifeMorphs.canRoll(animal)) return;
-            long roll = roll(animal.getUUID(), false);
+            long roll = roll(animal.getUUID(), WildlifeMorphs.legacyRoll(animal));
             boolean rare = WildlifeMorphs.eligible(animal)
                     && (roll == 0 || bonusCandidate(roll) && carrier(level, animal) != null);
             // Keep natural and charm-promoted jungle tigers ahead of the independent field draw.
             if (rare) remember(animal, SHINY);
             else if (animal instanceof DwarfChameleon)
                 remember(animal, dwarfChoice(animal.getUUID(), BirthHabitat.fynbos(level, null, animal.blockPosition())));
-            else remember(animal, freshOnly ? freshFieldChoice(animal.getUUID())
+            else remember(animal, freshOnly ? freshFieldChoice(animal, level, null)
                     : atAge(animal, fieldOrdinary(WildlifeMorphs.species(animal), animal.getUUID())));
             return;
         }

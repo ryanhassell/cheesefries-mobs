@@ -2306,11 +2306,19 @@ public class FormLifecycleGameTests {
         var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
         var rows = chunk.getEntities();
         String key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
-        for (String id : java.util.List.of("reindeer", "hippo", "gharial")) {
+        for (String id : java.util.List.of("reindeer", "hippo", "gharial", "snowy_owl", "stoat")) {
+            if (id.equals("stoat")) {
+                var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                        .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
+                chunk.fillBiomes((x, y, z) -> snowy);
+                chunk.setPersistedStatus(ChunkStatus.BIOMES);
+            }
             for (boolean hit : new boolean[]{false, true}) {
                 var type = switch (id) {
                     case "reindeer" -> org.realisticworldgen.fabric.HerdContent.REINDEER;
                     case "hippo" -> HippoContent.HIPPO;
+                    case "snowy_owl" -> HuntingOwls.SNOWY;
+                    case "stoat" -> StoatContent.TYPE;
                     default -> GharialContent.TYPE;
                 };
                 var animal = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
@@ -2459,6 +2467,89 @@ public class FormLifecycleGameTests {
             } finally {
                 animal.discard();
             }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void onlyNewSnowyOwlsDrawBarsAndBarnOwlsKeepBothPatterns(GameTestHelper h) {
+        var level = h.getLevel();
+        String id = "snowy_owl";
+        for (boolean hit : new boolean[]{false, true}) {
+            var owl = HuntingOwls.SNOWY.create(level, EntitySpawnReason.BREEDING);
+            owl.snapTo(center(h));
+            owl.setAge(-24000);
+            owl.setUUID(new UUID(0x47484152, hit ? 17000 : 0));
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, owl, raw);
+                ShinyCharm.onSpawn(level, old);
+                h.assertTrue(savedFieldCoat(h, old) == raw && "base".equals(WildlifeJournal.form(id, old))
+                        && WildlifeMorphs.skinPalette(old) == null && !RareCoat.present(old), "old owl " + raw);
+            }
+            h.assertTrue(level.addFreshEntity(owl), "admit chick");
+            try {
+                String form = hit ? "field_a" : "base";
+                var adult = (HuntingOwl) reload(h, owl);
+                adult.setAge(0);
+                adult.setUUID(new UUID(0x47484152, hit ? 0 : 17000));
+                for (var resident : java.util.List.of(owl, adult)) {
+                    ShinyCharm.onSpawn(level, resident);
+                    h.assertTrue(savedFieldCoat(h, resident) == (hit ? 9 : 8)
+                            && form.equals(WildlifeJournal.form(id, resident))
+                            && !RareCoat.present(resident) && !WildlifeMorphs.eligible(resident)
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette(id, form),
+                                WildlifeMorphs.skinPalette(resident)), "fixed snowy owl " + form);
+                }
+            } finally { owl.discard(); }
+        }
+        for (int slot : new int[]{0, 1, 2}) {
+            var barn = HuntingOwls.BARN.create(level, EntitySpawnReason.NATURAL);
+            barn.setUUID(new UUID(0, new int[]{5, 75, 95}[slot]));
+            String form = java.util.List.of("base", "warm", "pale").get(slot);
+            ShinyCharm.onSpawn(level, barn);
+            h.assertTrue(savedFieldCoat(h, barn) == -1 && form.equals(WildlifeJournal.form("barn_owl", barn))
+                    && form.equals(WildlifeJournal.form("barn_owl", reload(h, barn))), "barn owl " + form);
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void stoatsKeepTheirBirthCoatAndOlderResidentsStayWhite(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(3, 2, 3));
+        var before = level.getBlockState(at.below());
+        try {
+            level.setBlock(at.below(), Blocks.SNOW_BLOCK.defaultBlockState(), 2);
+            for (boolean chestnut : new boolean[]{false, true}) {
+                var animal = StoatContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+                animal.snapTo(Vec3.atBottomCenterOf(at));
+                animal.setUUID(new UUID(0x4c4c414d41L, chestnut ? 21 : 2));
+                for (int raw = -1; raw < 8; raw++) {
+                    var old = withOldCoat(h, animal, raw);
+                    ShinyCharm.onSpawn(level, old);
+                    h.assertTrue(savedFieldCoat(h, old) == raw && WildlifeMorphs.skinPalette(old) == null
+                            && WildlifeJournal.form("stoat", old).equals("base"), "legacy stoat " + raw);
+                }
+                h.assertTrue(level.addFreshEntity(animal), "fresh stoat");
+                try {
+                    h.assertTrue(!animal.claimFreshCoat() && !WildlifeMorphs.eligible(animal), "ordinary only");
+                    var loaded = reload(h, animal);
+                    loaded.setUUID(new UUID(0x4c4c414d41L, chestnut ? 2 : 21));
+                    loaded.snapTo(Vec3.atBottomCenterOf(at.east()));
+                    String form = chestnut ? "field_a" : "base";
+                    for (var resident : java.util.List.of(animal, loaded)) {
+                        ShinyCharm.onSpawn(level, resident);
+                        h.assertTrue(savedFieldCoat(h, resident) == (chestnut ? 9 : 8)
+                                && !RareCoat.present(resident) && WildlifeJournal.form("stoat", resident).equals(form)
+                                && java.util.Objects.equals(WildlifeMorphs.skinPalette("stoat", form),
+                                        WildlifeMorphs.skinPalette(resident)), "saved stoat " + form);
+                    }
+                } finally {
+                    animal.discard();
+                }
+            }
+        } finally {
+            level.setBlock(at.below(), before, 2);
         }
         h.succeed();
     }

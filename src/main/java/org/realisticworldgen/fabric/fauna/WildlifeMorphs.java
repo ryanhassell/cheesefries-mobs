@@ -82,24 +82,29 @@ public final class WildlifeMorphs {
                 boolean ungulateField = row[0].equals("hippo") || row[0].equals("reindeer");
                 boolean freshField = (ungulateField || row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
                         || row[0].equals("spotted_garden_eel") || row[0].equals("ocean_sunfish")
-                        || row[0].equals("gharial"))
+                        || row[0].equals("gharial") || row[0].equals("snowy_owl") || row[0].equals("stoat"))
                         && ordinary.equals(List.of("base", "field_a"));
                 // A tiger keeps two native hosts and its existing rare roll. Its new slot
                 // must not classify those hosts as generated coats.
                 boolean tigerField = row[0].equals("tiger") && ordinary.equals(List.of("taiga", "jungle", "field_a"));
                 boolean yellowField = row[0].equals("seahorse")
                         && ordinary.equals(List.of("yellow", "brown", "orange", "field_a"));
+                // Zebra keeps the legacy Shadow stripes slot and its bespoke Spotted skin.
+                boolean zebraField = row[0].equals("plains_zebra")
+                        && ordinary.equals(List.of("base", "warm", "field_a"))
+                        && row[2].equals("shiny") && row[3].equals("ink")
+                        && row[4].equals("ink") && row[5].equals("legacy");
                 boolean independent = freshField || tigerField || yellowField;
-                if (ordinary.contains("field_a") && (!independent
+                if (ordinary.contains("field_a") && !zebraField && (!independent
                         || !row[2].equals(tigerField ? "shiny" : "-") || !row[3].equals("ink")
                         || !row[4].equals("-") || !row[5].equals(tigerField ? "standard" : "-"))) {
                     throw new IllegalStateException("Invalid fresh field slot: " + row[0]);
                 }
-                boolean generated = freshField || !vanilla && ordinary.getFirst().equals("base")
+                boolean generated = zebraField || freshField || !vanilla && ordinary.getFirst().equals("base")
                         && ordinary.stream().allMatch(k -> k.equals("base") || k.equals("warm") || k.equals("pale"));
                 boolean eligible = row[2].equals("shiny");
                 String first = vanilla ? "real_a" : independent ? "field_a" : "warm";
-                String second = vanilla ? "real_b" : "pale";
+                String second = vanilla ? "real_b" : zebraField ? "field_a" : "pale";
                 if (vanilla && (row[5].equals("legacy")
                         || ordinary.contains(first) != !row[3].equals("-")
                         || ordinary.contains(second) != !row[4].equals("-"))) {
@@ -148,7 +153,7 @@ public final class WildlifeMorphs {
                         && (!"brown".equals(host) || !ordinary.equals(List.of(
                         "creamy", "white", "brown", "gray", "real_a", "real_b")))))
                     throw new IllegalStateException("Trader spots require stable slots on brown without a rare roll");
-                if (ungulateField && freshField && !"base".equals(host))
+                if ((ungulateField || row[0].equals("snowy_owl") || row[0].equals("stoat")) && freshField && !"base".equals(host))
                     throw new IllegalStateException("Expected a base-only marking for " + row[0]);
                 if (row[0].equals("spotted_garden_eel") && freshField && !"base".equals(host))
                     throw new IllegalStateException("Pinched flank requires the original garden eel");
@@ -283,7 +288,7 @@ public final class WildlifeMorphs {
         if (!form.equals("base")) return null;
         return switch (species) {
             case "lizard" -> "green";
-            case "lava_lizard" -> FieldMarks.describe(species, form).label();
+            case "lava_lizard", "stoat" -> FieldMarks.describe(species, form).label();
             case "manta_ray" -> "chevron A";
             case "freshwater_mussel" -> "pearl";
             default -> PROFILES.containsKey(species) ? "standard" : null;

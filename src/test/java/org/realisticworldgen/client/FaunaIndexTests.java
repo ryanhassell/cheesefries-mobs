@@ -404,7 +404,7 @@ class FaunaIndexTests {
                 }
                 notes++;
                 var evidence = WildlifeRecord.forEntry(e);
-                String extra = closeUp && evidence != null ? evidence.account() : "";
+                String extra = closeUp && evidence != null ? evidence.account() : LocalMarkings.hint(e);
                 // The leftmost rows and caption on a 320-wide GUI, then an interior hover on a wider GUI.
                 for (int x : new int[]{173,189,360}) {
                     var lines = FaunaMinecraftiaScreen.fieldNoteLines(font,e,x,closeUp);
@@ -420,6 +420,89 @@ class FaunaIndexTests {
             }
         }
         assertTrue(notes > 0);
+    }
+
+    @Test void onlyTwelveDocumentedOrdinaryLooksHaveLocalNotesAcrossModelViews() throws IOException {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var expected = java.util.Set.of("texas_horned_lizard.warm", "texas_horned_lizard.pale",
+                "sidewinder.warm", "sidewinder.pale", "african_wild_dog.warm", "african_wild_dog.pale",
+                "squirrel.warm", "dwarf_chameleon.field_a", "american_pika.warm", "bighorn_sheep.warm",
+                "stoat.base", "stoat.field_a");
+        var found = new HashSet<String>();
+        var journal = new FaunaIndex();
+        journal.refresh(publishedForms(), WORLD);
+        var font = sixPixelFont();
+        for (int i = 0; i < journal.size(); i++) {
+            journal.select(i);
+            var animal = journal.animal();
+            for (var e : animal.forms()) {
+                String key = e.species()+"."+e.form();
+                assertEquals("", LocalMarkings.hint(new Entry(e.species(),e.form(),false,WORLD,113,74)), key);
+                String hint = LocalMarkings.hint(e);
+                if (hint.isEmpty()) continue;
+                assertTrue(found.add(key), key);
+                assertTrue(expected.contains(key), key);
+                assertFalse(FieldMarks.describe(e.species(), e.form()).lore(), key);
+                assertTrue(LocalMarkings.notes(animal).contains(hint), key);
+                assertEquals(hint, LocalMarkings.hint(new Entry(e.species(),e.form(),true,WORLD,113,74)));
+                var frame = new FaunaStudyView.Frame(e.species(), e.form());
+                for (int height : new int[]{48,72,130,134}) {
+                    for (float pitch : new float[]{Float.NaN,-60,55}) {
+                        frame.fit(-52,pitch,124,height);
+                        FaunaTiltTests.assertFrameFits(frame,124,height);
+                    }
+                }
+            }
+            String hints = LocalMarkings.notes(animal);
+            if (hints.isEmpty()) continue;
+            var layout = new FieldNoteLayout(font);
+            String id = animal.species();
+            layout.add("Habitat", FaunaNotes.habitat(id));
+            layout.add("Favorite treats", FaunaNotes.treats(id));
+            layout.add("In the field", FaunaNotes.tip(id));
+            layout.add("Field marks", hints);
+            assertTrue(layout.count() <= 3, id);
+            var content = new StringBuilder();
+            for (int page = 0; page < layout.count(); page++) {
+                var lines = layout.page(page);
+                assertTrue(lines.size() <= FieldNoteLayout.ROWS, id);
+                assertTrue(lines.getFirst().title(), id);
+                assertFalse(lines.getLast().title(), id);
+                for (var line : lines) {
+                    assertTrue(font.width(line.ink()) <= FieldNoteLayout.WIDTH, id);
+                    if (!line.title()) line.ink().accept((j,style,cp) -> { content.appendCodePoint(cp); return true; });
+                }
+            }
+            assertTrue(content.toString().replace(" ","").endsWith(hints.replace(" ","")), id);
+        }
+        assertEquals(expected, found);
+    }
+
+    @Test void sharingAPageNeverSharesItsReadersLocalMarkings() {
+        var journal = new FaunaIndex(java.util.Set.of("sidewinder"));
+        var base = new Entry("sidewinder","base",true,WORLD,5,17);
+        var pink = new Entry("sidewinder","warm",true,"",0,0);
+        var gray = new Entry("sidewinder","pale",true,WORLD,1,2);
+        var hidden = List.of(base,pink,gray).stream()
+                .map(e -> new Entry(e.species(),e.form(),false,"",0,0)).toList();
+        journal.refresh(hidden,WORLD);
+        journal.toggleBound();
+        assertEquals("base", journal.portrait(journal.animal()));
+        assertEquals("", LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(base,hidden.get(1),hidden.get(2)),WORLD);
+        assertEquals("", LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(base,pink,hidden.get(2)),WORLD);
+        var previous = journal.animal();
+        assertEquals(LocalMarkings.hint(pink), LocalMarkings.notes(previous));
+        assertTrue(LocalMarkings.notes(previous).contains("red sand"));
+        assertFalse(FaunaIndex.onMap(pink,WORLD));
+        journal.refresh(List.of(base,pink,gray),WORLD);
+        assertNotSame(previous,journal.animal());
+        assertTrue(LocalMarkings.notes(journal.animal()).contains("gravel"));
+        journal.refresh(hidden,WORLD);
+        assertEquals("", LocalMarkings.notes(journal.animal()));
+        assertEquals(0,journal.formsFound());
     }
 
     @Test void bookAndFeatherUnlockTheCatalogue() throws IOException {
@@ -441,6 +524,19 @@ class FaunaIndexTests {
             public EffectGlyph effect() { throw new AssertionError(); }
         }
         return new Font(new TestGlyphs());
+    }
+
+    @Test void boundSnowyOwlEntryCannotRevealBarredPlumage() {
+        var journal = new FaunaIndex(java.util.Set.of("snowy_owl"));
+        var original = new Entry("snowy_owl", "base", false, "", 0, 0);
+        var hidden = new Entry("snowy_owl", "field_a", false, "", 0, 0);
+        journal.refresh(List.of(hidden, original), WORLD);
+        assertEquals("base", journal.portrait(journal.animal()));
+        assertEquals(0, journal.formsFound());
+        var sighted = new Entry("snowy_owl", "field_a", true, WORLD, 14, 7);
+        journal.refresh(List.of(sighted, original), WORLD);
+        assertEquals("field_a", journal.portrait(journal.animal()));
+        assertEquals(1, journal.formsFound());
     }
 
     @Test void theBookNeverGivesSightingCreditForAFieldPage() {

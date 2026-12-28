@@ -21,7 +21,10 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** Desert bighorn sheep forage below the alpine crags. Salt changes visits, never spawn eligibility. */
-public final class Bighorn extends CliffGrazer implements MobBehaviour.Busy {
+public final class Bighorn extends CliffGrazer implements MobBehaviour.Busy, ShinyCharm.LocalHost {
+    private boolean restoredLocalCoat;
+    @Override public boolean restoredLocalCoat() {return restoredLocalCoat;}
+
     private static final EntityDataAccessor<Long> CROP_START=SynchedEntityData.defineId(Bighorn.class,EntityDataSerializers.LONG);
     public static final int CROP_TICKS=56;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
@@ -72,6 +75,7 @@ public final class Bighorn extends CliffGrazer implements MobBehaviour.Busy {
         entityData.set(CROP_START,-1L);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        restoredLocalCoat=true;
         super.readAdditionalSaveData(input);
         setDoing(MobBehaviour.Doing.IDLE);
     }

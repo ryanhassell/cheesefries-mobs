@@ -1,10 +1,18 @@
-# Cheesefries’ Mobs 0.62.113
+# Cheesefries’ Mobs 0.62.114
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Watch for **barred snowy owls**, **plains zebras with forked flank stripes** and **chestnut stoats**. Stoats born on snow or where precipitation falls as snow usually have white winter fur. In milder places the chestnut coat is more common. Both have a black tail tip. The new patterns are ordinary discoveries. Existing animals keep their coats and shiny odds stay the same.
+
+Dark pikas are more common on basalt. Look for slate bighorns in badlands and slot canyons. After you spot a local marking, hover over its name in **Fauna Minecraftia** or press **N** and scroll to **Field marks**. The hints follow your discoveries, even when someone lends you a book. The guide covers 533 ordinary and 56 rare forms across 259 species.
+
+Companions wait for saved leads to reconnect before they try to follow. Reloading a shoulder companion no longer reserves a shoulder on a returning player while the animal is waiting to land.
+
+## Earlier changes in r129
 
 Carry a tamed barn owl, snowy owl, squirrel, sable, stoat, American pika or lesser Egyptian jerboa on either shoulder. On dry ground, free both hands and sneak while you right-click your companion. Stand up and sneak again to set it down.
 
@@ -202,9 +210,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.113 and World Generator 0.15.113. Biomes 0.6.113 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.114 and World Generator 0.15.114. Biomes 0.6.114 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.113.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.114.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -276,7 +284,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.113 · World Generator 0.15.113 · Biomes 0.6.113 · Mobs 0.62.113 · Weather & Effects 0.1.113
+Core 0.14.114 · World Generator 0.15.114 · Biomes 0.6.114 · Mobs 0.62.114 · Weather & Effects 0.1.114
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

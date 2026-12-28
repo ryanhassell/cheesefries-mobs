@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 586 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 589 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 530 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 533 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -99,6 +99,12 @@ The guide includes all 131 original Minecraft appearances in the collection. Twe
 See [all five new markings](https://fauna-minecraftia.reliableion7.chatgpt.site/#new) side by side with the original animals. They can appear on new arrivals. An animal or bucket you already own keeps its markings.
 
 Look for the [light flank spots](https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6) of a brown trader llama. Cream tufts peek out on both sides of its blanket. On a creamy domestic llama, look for the dark spots along its neck instead. A spotted cria keeps its markings as it grows.
+
+On a plains zebra with **Forked flank stripes**, two dark stripes join on the ribs. Check both sides to see the forks point in different directions. This is a separate ordinary marking from the fine brown lines on **Shadow stripes**. The rare **Spotted** pattern keeps its original odds.
+
+Look for broken brown bars below a Snowy Owl’s white face and across its wings. From behind, you can see darker bands across the tail. [Snowy Owl markings vary with age and sex](https://www.projectsnowstorm.org/contribute-photos/), with enough overlap that barring alone can be misleading. The guide records **Barred plumage** as an ordinary appearance. A new Snowy Owl has a 1 in 16 chance of this pattern and keeps it as it grows. Owls you already know keep their plumage.
+
+The black tail tip marks a [stoat](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/stoat) in both coats. Winter ermine is more common on snowy ground and in places cold enough for snow. Look for a chestnut back and cream belly in milder taiga. Both are ordinary entries. Each stoat keeps its first coat when it moves or the weather changes.
 
 Study the [side of a gharial’s tail](https://onlinelibrary.wiley.com/doi/10.1111/j.1365-2664.2012.02189.x). A wide dark blotch near the body and a smaller one toward the tip distinguish this pattern in the book. Both the gharial and trader llama markings are ordinary discoveries.
 

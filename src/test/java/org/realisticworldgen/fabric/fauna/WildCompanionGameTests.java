@@ -125,6 +125,47 @@ public class WildCompanionGameTests {
     }
 
     @GameTest
+    public void pendingLeadBlocksBoardingAndCatchUpUntilReleased(GameTestHelper h) {
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        var holder=h.makeMockPlayer(GameType.SURVIVAL);
+        holder.setUUID(UUID.randomUUID());
+        var center=new BlockPos(3,5,3);
+        var home=Vec3.atBottomCenterOf(h.absolutePos(center));
+        var landing=center.west(2);
+        h.setBlock(landing.below(),Blocks.STONE);
+        for(String id:java.util.List.of("barn_owl","snowy_owl","squirrel","sable","stoat","american_pika",
+                "lesser_egyptian_jerboa")) {
+            var pet=create(h,id);
+            pet.snapTo(home.add(15,0,0));
+            owner.snapTo(pet.position());
+            holder.snapTo(pet.position());
+            WildCompanions.bond(pet,owner);
+            pet.setLeashedTo(holder,false);
+            var loaded=reload(h,pet);
+            // The saved holder is absent during the first leash tick, before the follow goal runs.
+            net.minecraft.world.entity.Leashable.tickLeash(h.getLevel(),loaded);
+            owner.setShiftKeyDown(true);
+            WildCompanions.offer(owner,MAIN_HAND,loaded);
+            h.assertTrue(!CompanionShoulder.riding(loaded)&&loaded.mayBeLeashed()&&!loaded.isLeashed()
+                    &&holder.getUUID().equals(loaded.getLeashData().delayedLeashInfo.left().orElseThrow()),
+                    id+" respects a saved lead before the holder loads");
+            owner.setShiftKeyDown(false);
+            owner.snapTo(home);
+            var before=loaded.position();
+            h.assertTrue(!WildCompanions.catchUp(loaded,owner)&&loaded.position().equals(before)
+                    &&loaded.getUUID().equals(pet.getUUID())&&owner.getUUID().equals(WildCompanions.ownerId(loaded)),
+                    id+" keeps its identity and position while the lead resolves");
+            loaded.setLeashedTo(holder,false);
+            h.assertTrue(!WildCompanions.catchUp(loaded,owner)&&loaded.getLeashHolder()==holder,
+                    id+" respects a restored lead");
+            loaded.removeLeash();
+            h.assertTrue(WildCompanions.catchUp(loaded,owner)&&loaded.blockPosition().equals(h.absolutePos(landing)),
+                    id+" can reach the dry landing once released");
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void leashedOwlWaitsAndDisconnectReleasesIt(GameTestHelper h) {
         var owner=h.makeMockPlayer(GameType.SURVIVAL);
         var owl=create(h,"barn_owl");
@@ -179,6 +220,43 @@ public class WildCompanionGameTests {
             WildCompanions.offer(player,MAIN_HAND,pet);
             h.assertFalse(WildCompanions.staying(pet),id+" follows again");
         }
+        h.succeed();
+    }
+
+    @GameTest
+    public void savedRightSideLeavesRoomForALiveHedgehog(GameTestHelper h) {
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        owner.setUUID(UUID.randomUUID());
+        var left=create(h,"barn_owl");
+        var right=create(h,"squirrel");
+        for(int x=1;x<=5;x++)for(int z=1;z<=5;z++)h.setBlock(new BlockPos(x,2,z),Blocks.STONE);
+        owner.snapTo(left.position());
+        owner.setShiftKeyDown(true);
+        WildCompanions.bond(left,owner);
+        WildCompanions.bond(right,owner);
+        h.assertTrue(h.getLevel().addFreshEntity(left),"left pet added");
+        WildCompanions.offer(owner,MAIN_HAND,left);
+        WildCompanions.offer(owner,MAIN_HAND,right);
+        h.assertTrue(CompanionShoulder.occupies(left,owner,true)&&CompanionShoulder.occupies(right,owner,false),
+                "live riders claim opposite shoulders");
+
+        // Only the restored squirrel enters the level. Its stored side is for landing on its first tick.
+        var loaded=reload(h,right);
+        h.assertTrue(h.getLevel().addFreshEntity(loaded),"restored pet added");
+        h.assertTrue(CompanionShoulder.riding(loaded)&&!CompanionShoulder.occupies(loaded,owner,false),
+                "pending landing must not claim the right shoulder");
+        owner.setShiftKeyDown(false);
+        var hog=FaunaTwoContent.HEDGEHOG.create(h.getLevel(),EntitySpawnReason.NATURAL);
+        hog.snapTo(owner.position().add(1,0,0));
+        hog.setOnGround(true);
+        h.assertTrue(h.getLevel().addFreshEntity(hog),"hedgehog added");
+        hog.tame(owner);
+        hog.interact(owner,MAIN_HAND,Vec3.ZERO);
+        h.assertTrue(hog.onShoulder(),"a saved side must not block a live hedgehog");
+        loaded.aiStep();
+        h.assertTrue(!CompanionShoulder.riding(loaded)&&!loaded.noPhysics&&loaded.getY()==owner.getY()
+                &&hog.onShoulder()&&CompanionShoulder.occupies(left,owner,true),
+                "the old rider lands without evicting either live pet");
         h.succeed();
     }
 

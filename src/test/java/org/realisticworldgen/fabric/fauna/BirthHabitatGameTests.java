@@ -5,7 +5,9 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.EmptyLevelChunk;
 import net.minecraft.world.phys.Vec3;
 
 public class BirthHabitatGameTests {
@@ -49,6 +51,52 @@ public class BirthHabitatGameTests {
             level.setBlock(a, oldA, 2);
             level.setBlock(b, oldB, 2);
         }
+        h.succeed();
+    }
+
+    @GameTest
+    public void firstBasaltBirthSticksAndOldUnmarkedPikaStaysNative(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(2, 112, 2));
+        var before = level.getBlockState(at.below());
+        var pika = PikaContent.TYPE.create(level, EntitySpawnReason.BREEDING);
+        pika.setUUID(new UUID(10317, 10317 ^ 6));
+        pika.snapTo(Vec3.atBottomCenterOf(at), 0, 0);
+        try {
+            var flow = org.realisticworldgen.fabric.VolcanoContent.PAHOEHOE_BASALT.defaultBlockState();
+            h.assertTrue(BirthHabitat.pika(flow) == BirthHabitat.Bias.LAVA_FIELD, "registered pahoehoe basalt");
+            level.setBlock(at.below(), Blocks.BASALT.defaultBlockState(), 2);
+            var legacy = FormLifecycleGameTests.reload(h, pika);
+            ShinyCharm.onSpawn(level, legacy);
+            h.assertTrue(WildlifeMorphs.form("american_pika", legacy).equals("base"), "untagged save stays native");
+            h.assertTrue(level.addFreshEntity(pika), "fresh pika inserted");
+            h.assertTrue(WildlifeMorphs.form("american_pika", pika).equals("warm") && !pika.black(), "lava-field coat");
+            level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), 2);
+            h.assertTrue(BirthHabitat.sample(pika, level, null) == BirthHabitat.Bias.NONE, "stone is neutral");
+            var loaded = FormLifecycleGameTests.reload(h, pika);
+            ShinyCharm.onSpawn(level, loaded);
+            h.assertTrue(WildlifeMorphs.form("american_pika", loaded).equals("warm"), "saved decision survives a move");
+        } finally {
+            pika.discard();
+            level.setBlock(at.below(), before, 2);
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void generatedBighornUsesTheSuppliedBirthChunk(GameTestHelper h) {
+        var level = h.getLevel();
+        var sheep = BighornContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+        sheep.setUUID(new UUID(10318, 10318 ^ 6));
+        sheep.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))), 0, 0);
+        var biomes = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        var desert = new EmptyLevelChunk(level, sheep.chunkPosition(), biomes.getOrThrow(Biomes.BADLANDS));
+        var peak = new EmptyLevelChunk(level, sheep.chunkPosition(), biomes.getOrThrow(Biomes.STONY_PEAKS));
+        h.assertTrue(!sheep.restoredLocalCoat() && !WildlifeMorphs.eligible(sheep), "ordinary birth only");
+        h.assertTrue(ShinyCharm.localChoice(sheep, null, desert) == 1, "desert slate");
+        h.assertTrue(ShinyCharm.localChoice(sheep, null, peak) == 0, "ordinary peak");
+        var loaded = (Bighorn) FormLifecycleGameTests.reload(h, sheep);
+        h.assertTrue(loaded.restoredLocalCoat(), "a loaded sheep is never a fresh birth");
         h.succeed();
     }
 

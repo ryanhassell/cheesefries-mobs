@@ -53,6 +53,39 @@ import java.util.Set;
 import java.util.UUID;
 
 public class ShinyCharmGameTests {
+    @GameTest
+    public void forkedZebraKeepsOneDecisionFromBirthThroughReloadAndGrowth(GameTestHelper h) {
+        var level = h.getLevel();
+        String species = "plains_zebra";
+        record Trial(int low, String expected, boolean foal) {}
+        for (var trial : List.of(new Trial(29, "field_a", true), new Trial(97, "field_a", false),
+                new Trial(4, "base", false), new Trial(77, "warm", true), new Trial(18000, "shiny", true))) {
+            var zebra = PlainsZebraContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            zebra.setUUID(new UUID(0x714752, trial.low()));
+            zebra.setBaby(trial.foal());
+            zebra.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))), 0, 0);
+            // Simulate an undecided resident from before the new marking.
+            var resident = FormLifecycleGameTests.reload(h, zebra);
+            ShinyCharm.onSpawn(level, resident);
+            h.assertTrue(WildlifeJournal.form(species, resident).equals(
+                    trial.expected().equals("field_a") ? "base" : trial.expected()), "resident " + trial);
+            h.assertTrue(level.addFreshEntity(zebra), "admit " + trial);
+            try {
+                h.assertTrue(WildlifeJournal.form(species, zebra).equals(trial.expected()), "fresh " + trial);
+                var restored = (PlainsZebra) FormLifecycleGameTests.reload(h, zebra);
+                restored.setAge(0);
+                ShinyCharm.onSpawn(level, restored);
+                h.assertTrue(WildlifeJournal.form(species, restored).equals(trial.expected())
+                        && RareCoat.present(restored) == trial.expected().equals("shiny")
+                        && java.util.Objects.equals(WildlifeMorphs.palette(restored),
+                                WildlifeMorphs.palette(species, trial.expected())), "adult " + trial);
+            } finally {
+                zebra.discard();
+            }
+        }
+        h.succeed();
+    }
+
     private static final Identifier ID = Identifier.parse("realistic_worldgen:shiny_charm");
 
     @GameTest

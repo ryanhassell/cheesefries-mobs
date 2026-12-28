@@ -15,6 +15,31 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShinyCharmTests {
+    @Test void forkedStripesUseOnlyFreshUnmarkedZebrasOutsideTheCharmWindow() {
+        String id = "plains_zebra";
+        assertEquals(List.of("base", "warm", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertTrue(WildlifeMorphs.legacyRoll(id));
+        assertEquals("Forked flank stripes", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("plains_zebra.warm", WildlifeMorphs.skinPalette(id, "warm").design());
+        assertNull(WildlifeMorphs.skinPalette(id, "shiny"));
+        for (int raw = -1; raw <= 13; raw++)
+            assertEquals(raw == 9 ? "field_a" : raw == 1 ? "warm" : raw == 3 ? "shiny" : "base",
+                    WildlifeMorphs.rolledForm(id, (byte) raw), "slot " + raw);
+
+        // All four of the old rare outcomes win the field draw here. None may use it.
+        for (int low : new int[]{18000, 11001, 17002, 20003, 77}) {
+            var uuid = new UUID(0x714752, low);
+            assertEquals(9, ShinyCharm.freshFieldChoice(uuid));
+            assertFalse(ShinyCharm.zebraFieldCandidate(uuid));
+        }
+        for (int low : new int[]{4, 29, 97}) {
+            var uuid = new UUID(0x714752, low);
+            assertTrue(ShinyCharm.zebraFieldCandidate(uuid));
+            assertEquals("base", WildlifeMorphs.rolledForm(id, ShinyCharm.natural(uuid, true)));
+            assertEquals(low == 4 ? 8 : 9, ShinyCharm.freshFieldChoice(uuid));
+        }
+    }
+
     @Test void splitStripesHaveTheirOwnNonLegacySlotAndAnIndependentDraw() {
         String id = "tiger";
         assertEquals(List.of("taiga", "jungle", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
@@ -389,6 +414,53 @@ class ShinyCharmTests {
         }
         assertEquals(Set.of((byte) 0, (byte) 1, (byte) 2, (byte) 3), historical);
         assertTrue(hits > 0 && hits < 4096);
+    }
+
+    @Test void snowyOwlUsesOnlyTheNewOrdinarySlot() {
+        String id = "snowy_owl";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.describe(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("Barred plumage", entry.label());
+        assertTrue(entry.reference().startsWith("https://www.irbc.ie/"));
+        assertFalse(entry.lore() || entry.relative());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        // Both would hit an unrelated shiny roll. Only one wins the ordinary draw.
+        for (int low : new int[]{0, 17000}) {
+            var uuid = new UUID(0x47484152, low);
+            assertEquals(ShinyCharm.SHINY, ShinyCharm.natural(uuid, false));
+            assertEquals(low == 0 ? 8 : 9, ShinyCharm.freshFieldChoice(uuid));
+        }
+    }
+
+    @Test void bothStoatCoatsAreOrdinaryAndOnlyFreshDrawsCanShowChestnut() {
+        var id = "stoat";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        assertEquals("Winter ermine", WildlifeMorphs.label(id, "base"));
+        assertEquals("Chestnut", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("base", FieldMarks.get(id, "field_a").host());
+        for (String form : WildlifeMorphs.forms().get(id)) {
+            var mark = FieldMarks.describe(id, form);
+            assertTrue(mark.note().contains("black") && mark.note().contains("tail"));
+            assertFalse(mark.lore() || mark.relative());
+        }
+        assertNull(RarePattern.get(id));
+        for (String form : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, form));
+        assertEquals(0, WildlifeMorphs.skinPalette(id, "field_a").strength());
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        for (int low = 0; low < 4096; low++) {
+            var uuid = new UUID(0x4c4c414d41L, low);
+            boolean alternate = ShinyCharm.freshFieldChoice(uuid) == 9;
+            assertEquals(alternate ? 9 : 8, ShinyCharm.stoatChoice(uuid, true));
+            assertEquals(alternate ? 8 : 9, ShinyCharm.stoatChoice(uuid, false));
+            assertEquals("base", WildlifeMorphs.rolledForm(id, ShinyCharm.natural(uuid, false)));
+        }
     }
 
     @Test void gharialBlotchesRequireAnExplicitOrdinaryHit() {

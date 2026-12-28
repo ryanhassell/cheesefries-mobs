@@ -180,7 +180,7 @@ pangolin	base	-	-	-	-
 peacock_mantis_shrimp	base	-	-	-	-
 pebble_toad	base	-	-	-	-
 pike	base,warm	shiny	ink	-	standard
-plains_zebra	base,warm	shiny	ink	-	legacy
+plains_zebra	base,warm,field_a	shiny	ink	ink	legacy
 platypus	base	-	-	-	-
 pocket_gopher	base	-	-	-	-
 pond_snail	shell_0,shell_1	-	-	-	-
@@ -220,7 +220,7 @@ snow_bunting	base,warm	-	ink	-	-
 snow_leopard	base,warm	-	ink	-	-
 snow_monkey	base	-	-	-	-
 snowshoe_hare	base	-	-	-	-
-snowy_owl	base	-	-	-	-
+snowy_owl	base,field_a	-	ink	-	-
 soul_lantern	base,warm,pale	shiny	teal	frost	legacy
 southern_cassowary	base,warm	-	ink	-	-
 spectacled_flying_fox	base,warm	-	ink	-	-
@@ -233,7 +233,7 @@ squirrel	base,warm	shiny	ink	-	legacy
 star_nosed_mole	base	-	-	-	-
 star_weaver	base,warm,pale	shiny	cobalt	lavender	legacy
 starfish	red,blue,ochre_orange,ochre_purple	-	-	-	-
-stoat	base	-	-	-	-
+stoat	base,field_a	-	ink	-	-
 sturgeon	base,warm	-	ink	-	-
 sugar_glider	base	-	-	-	-
 superb_lyrebird	base	-	-	-	-

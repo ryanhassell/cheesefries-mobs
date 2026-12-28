@@ -45,7 +45,7 @@ final class FaunaMinecraftiaScreen extends Screen {
     private String newest;
     private boolean notes;
     private int sheet;
-    private String layoutSpecies;
+    private Animal layoutAnimal;
     private FieldNoteLayout layout;
     private final FaunaPortraits portraits = new FaunaPortraits();
     private final String[] faces = new String[FaunaIndex.PAGE];
@@ -316,6 +316,10 @@ final class FaunaMinecraftiaScreen extends Screen {
         var text = Component.literal(headingText + " · " + mark.label())
                 .withStyle(net.minecraft.ChatFormatting.GOLD)
                 .append(Component.literal("\n" + mark.note()).withStyle(net.minecraft.ChatFormatting.WHITE));
+        String hint = LocalMarkings.hint(entry);
+        if (!hint.isEmpty()) {
+            text.append(Component.literal("\n" + hint).withStyle(net.minecraft.ChatFormatting.GREEN));
+        }
         if (evidence != null && closeUp) {
             text.append(Component.literal("\n" + evidence.account()).withStyle(net.minecraft.ChatFormatting.GRAY));
         }
@@ -333,13 +337,16 @@ final class FaunaMinecraftiaScreen extends Screen {
     private void drawNotes(GuiGraphicsExtractor g) {
         var animal=index.animal();
         String key=animal.species();
-        if(layout==null||!key.equals(layoutSpecies)) {
-            layoutSpecies=key;
+        // The index replaces its immutable animal on a new sighting, even on the same page.
+        if(layout==null||layoutAnimal!=animal) {
+            boolean samePage=layout!=null&&key.equals(layoutAnimal.species());
+            layoutAnimal=animal;
             layout=new FieldNoteLayout(font);
             layout.add(tr("habit"),FaunaNotes.habitat(key));
             layout.add(tr("companion"),FaunaNotes.treats(key));
             layout.add(tr("tip"),FaunaNotes.tip(key));
-            sheet=0;
+            layout.add(tr("field_marks"),LocalMarkings.notes(animal));
+            sheet=samePage?Math.min(sheet,layout.count()-1):0;
         }
         center(g,name(animal),219,13,MOSS,101);
         if (over(TOGGLE)) TOGGLE.fill(g,RUST);

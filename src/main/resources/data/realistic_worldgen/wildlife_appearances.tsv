@@ -136,6 +136,7 @@ painted_turtle.pale	field	*	Western	A dark patch spreads like butterfly wings ac
 pike.warm	field	*	Yellow fins	Dark flecks mark the yellow tail fin beyond rows of pale spots on the olive flanks.	https://www.dfo-mpo.gc.ca/species-especes/profiles-profils/northernpike-grandbrochet-eng.html
 pike.shiny	field	*	Silver pike	Fine gold flecks dot the silver sides where rows of large pale spots usually run.	https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/LM_NorthernPike.pdf#page=2
 plains_zebra.warm	field	*	Shadow stripes	Faint brown stripes run between the bold black ones on the flanks and rump.	https://ielc.libguides.com/sdzg/factsheets/plains_zebra/characteristics
+plains_zebra.field_a	field	*	Forked flank stripes	Two dark stripes meet in a fork on each flank. One branch curves toward the rump.	https://commons.wikimedia.org/wiki/File:Plains_Zebra_Equus_quagga.jpg
 plains_zebra.shiny	field	*	Spotted	White spots cover the dark flanks. Stripes still run down the legs.	https://www.smithsonianmag.com/smart-news/spotted-kenya-baby-zebra-polka-dots-180973180/
 pyre_wisp.warm	lore	*	Cinder	Two red sparks flank the flame like embers lifted from a dying fire.	-
 pyre_wisp.pale	lore	*	Brimstone	A pale yellow flame marks a wisp born at a sulfur vent.	-
@@ -165,6 +166,7 @@ sidewinder.pale	field	*	Gray sand	Dark brown blotches stand out on sandy gray sc
 sidewinder.shiny	field	*	Partly striped	The dark stripe along the back breaks into blotches near the tail.	https://www.californiaherps.com/snakes/pages/c.c.cerastes.html
 snow_bunting.warm	field	*	Icelandic	In breeding plumage, the male has black centers on the rump feathers just above the tail.	https://www.haldimandbirdobservatory.com/wp-content/uploads/2014/01/Winters-2013-SNBU-Aging-Sexing-Guide.pdf#page=5
 snow_leopard.warm	field	*	Grey-brown	Dark rosettes with pale centers cover the gray-brown flanks, giving way to solid spots on the legs.	https://www.catsg.org/living-species-snowleopard
+snowy_owl.field_a	field	base	Barred plumage	Broken brown bars cross the white breast and wings. Look for darker bands on the tail.	https://www.irbc.ie/notes/snowy/snowy.php
 soul_lantern.warm	lore	*	Silt flame	A teal glow hangs close to the sand that first cradled the flame.	-
 soul_lantern.pale	lore	*	Frost wick	Pale light gathers around a wick woven from the threads of a lost soul.	-
 soul_lantern.shiny	lore	*	Amethyst wick	A violet spark burns in a wick said to have grown inside a crystal.	-
@@ -179,6 +181,7 @@ squirrel.shiny	field	*	White tail	The tail is white except for a dark gray patch
 star_weaver.warm	lore	*	Midnight silk	Blue threads carry just enough starlight to reveal an unfinished web.	-
 star_weaver.pale	lore	*	Lilac silk	Violet silk marks a weaver that makes its web among chorus branches.	-
 star_weaver.shiny	lore	*	Marigold silk	Gold thread is said to hold the light of a fallen star.	-
+stoat.field_a	field	base	Chestnut	A chestnut back meets a cream belly, and the tail ends in a black brush.	https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/stoat
 sturgeon.warm	field	*	Olive brown	Raised rows of bony plates follow the olive-brown back and sides above a white belly.	https://www.michigan.gov/en/dnr/education/michigan-species/fish-species/lake-sturgeon
 tapir.shiny	field	*	Piebald	A ragged white patch stretches from the belly down the left hind leg.	https://www.scielo.br/j/bn/a/t3V7BRpzz74bCb46GhPy8sd/?lang=en
 texas_horned_lizard.warm	field	*	Red soil	The reddish brown crown matches the back, where dark patches flank a narrow pale stripe.	https://wildlifedepartment.com/wildlife/field-guide/reptiles/texas-horned-lizard

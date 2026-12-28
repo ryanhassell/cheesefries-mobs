@@ -391,6 +391,20 @@ class WildlifeMigrationTests {
         assertFalse(plan.places().positions().containsKey(WildlifeMigration.locationKey("anaconda.shiny",withheld)));
     }
 
+    @Test void archivedZebraColorsDoNotUnlockTheNewFork() throws Exception {
+        String fork = "plains_zebra.field_a", base = "plains_zebra.base", old = "plains_zebra.pale";
+        var plan = WildlifeMigration.plan(loaded("field_guide", old, FIRST),
+                loaded("rare_sightings"), WildlifeMorphs.forms(), Locations.EMPTY.first(old, HOME),
+                WildlifeMigration.WITHHELD_RARE);
+        assertEquals(Set.of(base), plan.ordinary());
+        assertEquals(HOME, plan.places().positions().get(base));
+        assertFalse(plan.places().positions().containsKey(fork));
+        var current = loaded("field_guide_v2", base, FIRST, "plains_zebra.warm", LATER);
+        assertTrue(current.getCriterion("plains_zebra.warm").isDone());
+        assertFalse(current.getCriterion(fork).isDone());
+        assertTrue(loaded("rare_sightings_v2", "plains_zebra", FIRST).getCriterion("plains_zebra").isDone());
+    }
+
     @Test void splitStripesNeedTheirOwnSightingAndKeepBothNativeTigerCredits() throws Exception {
         String jungle = "tiger.jungle", taiga = "tiger.taiga", split = "tiger.field_a";
         var places = Locations.EMPTY.first(taiga, HOME).first("tiger.shiny", FAR);
@@ -429,7 +443,7 @@ class WildlifeMigrationTests {
     }
 
     @Test void freshFieldEntriesKeepTheFormerShinySightingAtBaseOnly() throws Exception {
-        for (String id : List.of("dwarf_chameleon", "red_panda", "spotted_garden_eel", "ocean_sunfish", "gharial")) checkFreshEntry(id);
+        for (String id : List.of("dwarf_chameleon", "red_panda", "spotted_garden_eel", "ocean_sunfish", "gharial", "snowy_owl", "stoat")) checkFreshEntry(id);
     }
 
     @Test void hippoAndReindeerKeepRetiredCriteriaAndPlacesSeparate() throws Exception {
@@ -492,7 +506,7 @@ class WildlifeMigrationTests {
     }
 
     @Test void retiredSlotsCannotDonateAnAwardOrPinToFreshFieldEntries() throws Exception {
-        for (String id : List.of("dwarf_chameleon", "red_panda", "ocean_sunfish", "gharial")) checkRetiredSlots(id);
+        for (String id : List.of("dwarf_chameleon", "red_panda", "ocean_sunfish", "gharial", "snowy_owl", "stoat")) checkRetiredSlots(id);
     }
 
     private static void checkRetiredSlots(String id) throws Exception {

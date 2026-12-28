@@ -23,15 +23,30 @@ import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.storage.ValueInput;
 import org.realisticworldgen.fabric.mob.WildPrey;
 
 import java.util.EnumSet;
 
-public final class Stoat extends PathfinderMob implements SmallFauna {
+public final class Stoat extends PathfinderMob implements SmallFauna, ShinyCharm.FreshFieldHost {
     public enum Activity {FORAGE, ALERT, STALK, POUNCE}
     private static final Activity[] STATES=Activity.values();
     private static final EntityDataAccessor<Byte> STATE=SynchedEntityData.defineId(Stoat.class,EntityDataSerializers.BYTE);
     private boolean stocked;
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    // A resident saved before this field slot can legitimately have no coat attachment.
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     private float previous,alert;
 
     public Stoat(EntityType<? extends Stoat> type,Level level) {super(type,level);}

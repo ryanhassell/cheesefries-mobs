@@ -211,7 +211,7 @@ public final class WildCompanions {
         @Override public void tick() {
             if(pet.isInWater()||pet.isInLava())pet.getJumpControl().jump();
             Player friend=owner(pet);
-            if(staying(pet)||eating(pet)||friend==null||!friend.isAlive()||friend.isSpectator()||pet.isLeashed()) {
+            if(staying(pet)||eating(pet)||friend==null||!friend.isAlive()||friend.isSpectator()||pet.mayBeLeashed()) {
                 pet.getNavigation().stop();
                 return;
             }
@@ -231,7 +231,7 @@ public final class WildCompanions {
     /** Try a loaded, dry landing spot. Never take a pet across dimensions or out of a lead. */
     public static boolean catchUp(Mob mob,Player friend) {
         if(CompanionShoulder.riding(mob)||!(mob.level() instanceof ServerLevel level)||friend.level()!=level||!friend.isAlive()||friend.isSpectator()
-                ||!friend.getUUID().equals(ownerId(mob))||staying(mob)||mob.isLeashed()||mob.isPassenger()
+                ||!friend.getUUID().equals(ownerId(mob))||staying(mob)||mob.mayBeLeashed()||mob.isPassenger()
                 ||mob.isVehicle()||mob.distanceToSqr(friend)<144)return false;
         BlockPos origin=friend.blockPosition();
         int start=mob.getRandom().nextInt(16);

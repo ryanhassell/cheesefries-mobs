@@ -12,17 +12,14 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
-import org.realisticworldgen.fabric.fauna.RareCoat;
 import org.realisticworldgen.fabric.fauna.Stoat;
 
 public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,StoatRenderer.Model> {
     private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"stoat");
     private static final Identifier WHITE=ID.withPath("textures/entity/stoat.png");
-    private static final Identifier BROWN=ID.withPath("textures/entity/stoat_brown.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
         final CompanionMotion companion=new CompanionMotion();
-        boolean brown;
         float alert,pounce;
         Stoat.Activity activity=Stoat.Activity.FORAGE;
     }
@@ -31,7 +28,7 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
         super(context,new Model(context.bakeLayer(MAIN)),.24F);
     }
     @Override public State createRenderState() {return new State();}
-    @Override public Identifier getTextureLocation(State s) {return s.brown?BROWN:WHITE;}
+    @Override public Identifier getTextureLocation(State s) {return WHITE;}
     @Override public boolean shouldRender(Stoat entity,net.minecraft.client.renderer.culling.Frustum frustum,
                                           double x,double y,double z,float partial) {
         return !CompanionMotion.hidden(entity)&&super.shouldRender(entity,frustum,x,y,z,partial);
@@ -42,7 +39,6 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
     @Override public void extractRenderState(Stoat e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.companion.readSeat(e,s,partial);
-        s.brown=RareCoat.present(e);
         s.activity=e.activity();
         s.alert=e.alert(partial);
         s.pounce=Math.clamp(1.5F-(float)e.getDeltaMovement().y*4F,0F,3F);

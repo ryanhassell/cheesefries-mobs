@@ -1,6 +1,8 @@
 package org.realisticworldgen.fabric.fauna;
 
 import java.util.UUID;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -24,6 +26,42 @@ class BirthHabitatTests {
         ratios(BirthHabitat.Bias.SPRUCE, 57, 28, 15);
         ratios(BirthHabitat.Bias.RED_SOIL, 56, 29, 15);
         ratios(BirthHabitat.Bias.GRAY_SOIL, 56, 15, 29);
+        ratios(BirthHabitat.Bias.LAVA_FIELD, 58, 27, 15);
+        ratios(BirthHabitat.Bias.DESERT_RANGE, 62, 23, 15);
+    }
+
+    @Test void lavaFieldPikasFavorBasaltRatherThanEveryDarkOrRockySurface() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        for (var rock : java.util.List.of(Blocks.BASALT, Blocks.SMOOTH_BASALT))
+            assertEquals(BirthHabitat.Bias.LAVA_FIELD, BirthHabitat.pika(rock.defaultBlockState()));
+        for (var rock : java.util.List.of(Blocks.STONE, Blocks.GRAVEL, Blocks.BLACKSTONE,
+                Blocks.DEEPSLATE, Blocks.POLISHED_BASALT, Blocks.OBSIDIAN, Blocks.LAVA, Blocks.AIR))
+            assertEquals(BirthHabitat.Bias.NONE, BirthHabitat.pika(rock.defaultBlockState()));
+    }
+
+    @Test void desertBighornsFavorBadlandsAndSlotCanyonsOnly() {
+        for (var key : java.util.List.of(Biomes.BADLANDS, Biomes.ERODED_BADLANDS,
+                Biomes.WOODED_BADLANDS, FaunaBiomes.SLOT_CANYON))
+            assertEquals(BirthHabitat.Bias.DESERT_RANGE, BirthHabitat.bighorn(key));
+        for (var key : java.util.List.of(Biomes.STONY_PEAKS, Biomes.WINDSWEPT_GRAVELLY_HILLS,
+                Biomes.WINDSWEPT_HILLS, Biomes.SAVANNA, Biomes.PLAINS))
+            assertEquals(BirthHabitat.Bias.NONE, BirthHabitat.bighorn(key));
+    }
+
+    @Test void bothLocalLooksUseOnlyTheExistingFirstOrdinaryDrawing() {
+        for (String species : java.util.List.of("american_pika", "bighorn_sheep")) {
+            assertEquals(java.util.List.of("base", "warm"), WildlifeMorphs.forms().get(species));
+            assertEquals(species + ".warm", WildlifeMorphs.skinPalette(species, "warm").design());
+            assertEquals("base", WildlifeMorphs.rolledForm(species, ShinyCharm.SHINY));
+            var bias = species.equals("american_pika") ? BirthHabitat.Bias.LAVA_FIELD : BirthHabitat.Bias.DESERT_RANGE;
+            int marked = 0;
+            for (int i = 0; i < 100; i++) {
+                var id = new UUID(0x53, 0x53 ^ i);
+                if (WildlifeMorphs.rolledForm(species, bias.ordinary(id)).equals("warm")) marked++;
+            }
+            assertEquals(species.equals("american_pika") ? 27 : 23, marked);
+        }
     }
 
     @Test void habitatReadsOnlyCoverBucketsThatCanChange() {
