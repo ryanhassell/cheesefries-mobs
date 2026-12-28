@@ -19,6 +19,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
@@ -37,7 +38,7 @@ public final class Stoat extends PathfinderMob implements SmallFauna {
 
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,8).add(Attributes.MOVEMENT_SPEED,0.315)
-                .add(Attributes.ATTACK_DAMAGE,4).add(Attributes.FOLLOW_RANGE,16);
+                .add(Attributes.ATTACK_DAMAGE,4).add(Attributes.FOLLOW_RANGE,16).add(Attributes.TEMPT_RANGE,8);
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
@@ -63,7 +64,9 @@ public final class Stoat extends PathfinderMob implements SmallFauna {
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
+        WildCompanions.register(this,goalSelector);
         goalSelector.addGoal(1,new PanicGoal(this,1.38));
+        goalSelector.addGoal(2,new TemptGoal(this,1.05,stack->WildCompanions.likes(this,stack),false));
         goalSelector.addGoal(2,new Hunt());
         goalSelector.addGoal(3,new WaterAvoidingRandomStrollGoal(this,.87,80));
         goalSelector.addGoal(4,new RandomLookAroundGoal(this));
@@ -87,7 +90,8 @@ public final class Stoat extends PathfinderMob implements SmallFauna {
 
         private boolean free() {
             return isAlive()&&hurtTime==0&&!isOnFire()&&!isInWater()&&!isInLava()
-                    &&!mayBeLeashed()&&!isPassenger()&&!isVehicle()&&!isNoAi();
+                    &&!mayBeLeashed()&&!isPassenger()&&!isVehicle()&&!isNoAi()
+                    &&!WildCompanions.bonded(Stoat.this)&&!WildCompanions.eating(Stoat.this);
         }
 
         @Override public boolean canUse() {

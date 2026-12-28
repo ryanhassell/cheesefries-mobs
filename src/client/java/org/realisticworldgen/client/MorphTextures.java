@@ -36,12 +36,14 @@ public final class MorphTextures {
     private MorphTextures() {}
 
     static void install() {
+        ClownfishLayer.install();
         ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(
                 Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "wildlife_skins"),
                 (ResourceManagerReloadListener) MorphTextures::resourcesReloaded);
     }
 
-    static void resourcesReloaded(ResourceManager ignored) {
+    static void resourcesReloaded(ResourceManager resources) {
+        ClownfishLayer.reload(resources);
         SKINS.values().forEach(MorphTextures::discardPackChoices);
     }
 
@@ -81,7 +83,8 @@ public final class MorphTextures {
     }
 
     public static Identifier apply(Identifier source, Palette palette) {
-        if (palette == null || source == null) return source;
+        // The white bar uses the separately tinted pattern mesh. Never stamp the orange body.
+        if (palette == null || source == null || ClownfishLayer.DESIGN.equals(palette.design())) return source;
         var textures = SKINS.computeIfAbsent(palette, ignored -> new HashMap<>());
         var result = textures.get(source);
         if (result != null) return result;
@@ -102,10 +105,14 @@ public final class MorphTextures {
 
     // These markings depend on the native body layout and colors at each age. Check decoded
     // ARGB on resource load only. A pack swap or a missing mask keeps the pack's body.
-    private record BodySheet(int size, int body, int mask) {
+    private record BodySheet(int width, int height, int body, int mask) {
+        BodySheet(int size, int body, int mask) {
+            this(size, size, body, mask);
+        }
+
         boolean matches(NativeImage image, NativeImage overlay) {
-            return image.getWidth() == size && image.getHeight() == size
-                    && overlay.getWidth() == size && overlay.getHeight() == size
+            return image.getWidth() == width && image.getHeight() == height
+                    && overlay.getWidth() == width && overlay.getHeight() == height
                     && java.util.Arrays.hashCode(image.getPixels()) == body
                     && java.util.Arrays.hashCode(overlay.getPixels()) == mask;
         }
@@ -118,6 +125,9 @@ public final class MorphTextures {
                     "textures/entity/dolphin/dolphin.png", new BodySheet(64, 0x4ca2c86b, 0x52303d64)),
             "minecraft_panda.real_a", Map.of(
                     "textures/entity/panda/panda.png", new BodySheet(64, 0x31de0c31, 0x8b45ea3e)),
+            "minecraft_trader_llama.real_b", Map.of(
+                    "textures/entity/llama/llama_brown.png", new BodySheet(128, 64, 0xc57ae95d, 0x1d6063ca),
+                    "textures/entity/llama/llama_brown_baby.png", new BodySheet(64, 0x326d0239, 0x0ab83390)),
             "minecraft_horse.real_b", Map.of(
                     "textures/entity/horse/horse_brown.png", new BodySheet(64, 0x93ec4953, 0xb5d030e0),
                     "textures/entity/horse/horse_brown_baby.png", new BodySheet(64, 0x2b817cdb, 0xb29b7d53)));
@@ -127,6 +137,7 @@ public final class MorphTextures {
         if (source == null || palette == null || palette.design().isEmpty()
                 || !source.getPath().startsWith("textures/entity/")) return null;
         String key = palette.design();
+        if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
         int split = key.indexOf('.');
         String species = split < 0 ? key : key.substring(0, split);
         String form = split < 0 ? "shiny" : key.substring(split + 1);

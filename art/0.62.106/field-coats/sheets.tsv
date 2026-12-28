@@ -297,6 +297,8 @@ red_panda	field_a	realistic_worldgen:textures/entity/red_panda.png	64	64	selecte
 minecraft_parrot	real_a	minecraft:textures/entity/parrot/parrot_red_blue.png	32	32	selected
 minecraft_trader_llama	real_a	minecraft:textures/entity/llama/llama_brown.png	128	64	all
 minecraft_trader_llama	real_a	minecraft:textures/entity/llama/llama_brown_baby.png	64	64	all
+minecraft_trader_llama	real_b	minecraft:textures/entity/llama/llama_brown.png	128	64	selected
+minecraft_trader_llama	real_b	minecraft:textures/entity/llama/llama_brown_baby.png	64	64	selected
 tiger	field_a	realistic_worldgen:textures/entity/tiger.png	128	64	selected
 tiger	field_a	realistic_worldgen:textures/entity/tiger_asleep.png	128	64	selected
 tiger	field_a	realistic_worldgen:textures/entity/tiger_young.png	64	32	selected
@@ -308,3 +310,9 @@ minecraft_panda	real_a	minecraft:textures/entity/panda/panda.png	64	64	selected
 minecraft_camel	real_a	minecraft:textures/entity/camel/camel.png	128	128	selected
 minecraft_dolphin	real_a	minecraft:textures/entity/dolphin/dolphin.png	64	64	selected
 ocean_sunfish	field_a	realistic_worldgen:textures/entity/ocean_sunfish.png	128	128	selected
+gharial	field_a	realistic_worldgen:textures/entity/gharial.png	128	64	selected
+minecraft_tropical_fish	real_a	minecraft:textures/entity/fish/tropical_a_pattern_1.png	32	32	selected
+reindeer	field_a	realistic_worldgen:textures/entity/reindeer.png	128	64	selected
+reindeer	field_a	realistic_worldgen:textures/entity/reindeer_calf.png	128	64	selected
+hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo.png	128	128	selected
+hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo_young.png	64	64	selected

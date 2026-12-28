@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.PanicGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Items;
@@ -56,7 +57,8 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
     }
 
     public static AttributeSupplier.Builder createAttributes() {
-        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,12).add(Attributes.MOVEMENT_SPEED,.23);
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,12).add(Attributes.MOVEMENT_SPEED,.23)
+                .add(Attributes.TEMPT_RANGE,8);
     }
     @Override public boolean stocked() {return stocked;}
     @Override public void setStocked(boolean value) {stocked=value;}
@@ -71,8 +73,13 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
+        WildCompanions.register(this,goalSelector);
         goalSelector.addGoal(1,new PanicGoal(this,1.5));
         goalSelector.addGoal(2,new Eat());
+        // Never lure a climber off a branch. It must finish descending first.
+        goalSelector.addGoal(3,new TemptGoal(this,1.05,stack->WildCompanions.likes(this,stack),false) {
+            @Override public boolean canUse() {return activity()==Activity.WALK&&super.canUse();}
+        });
         goalSelector.addGoal(3,new Climb());
         goalSelector.addGoal(4,new WaterAvoidingRandomStrollGoal(this,.85,85));
         goalSelector.addGoal(5,new LookAtPlayerGoal(this,Player.class,6));
@@ -80,7 +87,7 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
 
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         var stack=player.getItemInHand(hand);
-        if(!stack.is(Items.BAMBOO)||activity()!=Activity.WALK||!onGround()||isInWater()||hurtTime>0)
+        if(WildCompanions.bonded(this)||!stack.is(Items.BAMBOO)||activity()!=Activity.WALK||!onGround()||isInWater()||hurtTime>0)
             return super.mobInteract(player,hand);
         if(level().isClientSide())return InteractionResult.SUCCESS;
         stack.consume(1,player);
@@ -106,6 +113,13 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
             down=Mth.approach(down,state==Activity.DESCEND?1:0,.125F);
             rest=Mth.approach(rest,state==Activity.REST?1:0,.11F);
             meal=Mth.approach(meal,state==Activity.EAT?1:0,.12F);
+            return;
+        }
+        // A running-only goal tick can miss the instant a keeper takes over.
+        if(WildCompanions.bonded(this)) {
+            if(cling.on()) cling.release();
+            bites=0;
+            if(activity()!=Activity.WALK) act(Activity.WALK);
             return;
         }
         if(cling.on()&&isAlive()&&!isNoAi()) {
@@ -150,7 +164,7 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
             return null;
         }
         @Override public boolean canUse() {
-            if(tickCount<nextTree||!onGround()||bites>0||isLeashed()||isPassenger())return false;
+            if(tickCount<nextTree||!onGround()||bites>0||isLeashed()||isPassenger()||WildCompanions.bonded(RedPanda.this))return false;
             nextTree=tickCount+80+random.nextInt(80);
             tree=nearbyTree();
             if(tree==null)return false;
@@ -170,7 +184,7 @@ public final class RedPanda extends PathfinderMob implements SmallFauna {
             return approach!=null;
         }
         @Override public boolean canContinueToUse() {
-            return !finished&&timeout>0&&bites==0&&!isLeashed()&&!isPassenger()
+            return !finished&&timeout>0&&bites==0&&!isLeashed()&&!isPassenger()&&!WildCompanions.bonded(RedPanda.this)
                     &&tree.distToCenterSqr(position())<100&&(!cling.on()||blockPosition().closerThan(cling.trunk(),3))
                     &&ready(tree)&&ready(approach);
         }

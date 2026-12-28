@@ -1,6 +1,7 @@
 package org.realisticworldgen.mixin;
 
 import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.equine.TraderLlama;
 import net.minecraft.world.level.storage.ValueInput;
 import org.realisticworldgen.fabric.fauna.ShinyCharm;
 import org.spongepowered.asm.mixin.Mixin;
@@ -9,8 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** A restored horse may be inserted as fresh even when its saved record predates field coats. */
-@Mixin(Horse.class)
+/** Both types declare this reader. Mark restores even when the tag predates field coats. */
+@Mixin({Horse.class, TraderLlama.class})
 abstract class HorseHistoryMixin implements ShinyCharm.HorseHistory {
     @Unique private boolean cheesefries$readHorseData;
 

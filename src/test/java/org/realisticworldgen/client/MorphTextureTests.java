@@ -192,6 +192,41 @@ class MorphTextureTests {
         }
     }
 
+    @Test void traderSpotsStayOnMatchingBrownFleeceAndOffEquipment() throws IOException {
+        String species = "minecraft_trader_llama";
+        var spots = WildlifeMorphs.skinPalette(species, "real_b");
+        var face = WildlifeMorphs.skinPalette(species, "real_a");
+        var frame = new Frame();
+        String prefix = "minecraft:textures/entity/llama/llama_";
+        for (String age : List.of("", "_baby")) {
+            var brown = Identifier.parse(prefix + "brown" + age + ".png");
+            var white = Identifier.parse(prefix + "white" + age + ".png");
+            var otherAge = Identifier.parse(prefix + "brown" + (age.isEmpty() ? "_baby" : "") + ".png");
+            var layer = MorphTextures.paintedId(brown, spots);
+            assertNotNull(layer);
+            for (var color : List.of("white", "gray", "creamy"))
+                assertNull(MorphTextures.paintedId(Identifier.parse(prefix + color + age + ".png"), spots));
+            var blanket = Identifier.parse("minecraft:textures/entity/equipment/llama_body/trader_llama" + age + ".png");
+            assertNull(MorphTextures.paintedId(blanket, spots));
+            assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/equipment/llama_body/red.png"), spots));
+            assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/other/llama_brown" + age + ".png"), spots));
+            var provider = new MorphTextures.CoatProvider(brown, spots);
+            var pack = ResourceProvider.fromMap(Map.of(brown, resource(brown), layer, resource(layer)));
+            var marked = overlay(provider, pack, brown, layer);
+            unchanged(provider, ResourceProvider.fromMap(Map.of(brown, resource(brown))), brown);
+            for (var bad : List.of(otherAge, white))
+                unchanged(provider, ResourceProvider.fromMap(Map.of(brown, resource(bad), layer, resource(layer))), brown);
+            for (var bad : List.of(MorphTextures.paintedId(otherAge, spots), MorphTextures.paintedId(brown, face)))
+                unchanged(provider, ResourceProvider.fromMap(Map.of(brown, resource(brown), layer, resource(bad))), brown);
+            assertEquals(marked, overlay(provider, pack, brown, layer));
+            MorphTextures.capture(frame, spots);
+            assertSame(spots, frame.getData(MorphTextures.PALETTE));
+            MorphTextures.capture(frame, WildlifeMorphs.skinPalette("minecraft_llama", "brown"));
+            assertSame(brown, MorphTextures.skin(frame, brown));
+        }
+    }
+
+
     @Test void roanRequiresTheMatchingBrownBodyAndDrawingAtEachAge() throws IOException {
         var design = WildlifeMorphs.skinPalette("minecraft_horse", "real_b");
         var dun = WildlifeMorphs.skinPalette("minecraft_horse", "real_a");

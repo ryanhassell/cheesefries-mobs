@@ -36,6 +36,7 @@ public final class SableModel extends EntityModel<SableRenderState> {
     private final ModelPart body,head,snout,earL,earR,tail,tip;
     private final ModelPart[] leg=new ModelPart[4];
     private final Gait.Foot foot=new Gait.Foot();
+    private final CanopyRenderer contact=new CanopyRenderer();
 
     public SableModel(ModelPart root) {
         super(root);
@@ -77,9 +78,16 @@ public final class SableModel extends EntityModel<SableRenderState> {
         super.setupAnim(st);
         float t=st.ageInTicks,own=st.individual*Mth.TWO_PI;
         float stand=c01(st.stand),climb=c01(st.climb),down=c01(st.descend),curl=c01(st.curl),eat=c01(st.eat),chase=c01(st.chase);
+        var pet=st.companion;
+        float meal=pet.meal()*(1-climb),nap=pet.rest*(1-climb)*(1-meal);
+        float quiet=1-nap-meal;
+        curl=curl*quiet+nap;
+        stand=stand*quiet+.56F*meal;
+        eat*=quiet;
+        chase*=quiet;
         float up=Math.max(stand,climb);
         float grounded=(1-up)*(1-curl);
-        float speed=Math.min(1,st.walkAnimationSpeed);
+        float speed=Math.min(1,st.walkAnimationSpeed)*quiet;
         float still=(1-Gait.settle(speed))*grounded*(1-eat);
         float breath=MobAnimations.breathe(t,.10F,own);
         var cycle=Gait.Cycle.between(chase,Gait.Cycle.between(Math.clamp((speed-.075F)/.05F,0,1),SHAMBLE,BOUND),CHASE);
@@ -132,6 +140,17 @@ public final class SableModel extends EntityModel<SableRenderState> {
             earL.xRot-=.26F*scent;
             earR.xRot-=.26F*scent;
         }
+        // Rise onto the haunches for two quick bites, wipe one cheek, then cock the head.
+        float nibble=meal*(pet.beat(.24F,.076F)+pet.beat(.39F,.086F));
+        float wipe=meal*pet.beat(.61F,.16F),tilt=meal*pet.beat(.81F,.13F);
+        head.xRot=Mth.lerp(meal,head.xRot,.42F)+.105F*nibble-.20F*tilt;
+        head.yRot=Mth.lerp(meal,head.yRot,-.14F*wipe);
+        head.zRot+=.24F*tilt-.12F*wipe;
+        snout.xRot+=.18F*nibble;
+        earR.zRot+=.28F*tilt;
+        earL.xRot-=.3F*wipe;
+        earR.xRot-=.52F*nap;
+        earL.xRot-=.47F*nap;
         if(st.kit) {head.xScale=head.yScale=head.zScale=1.35F;}
 
         // ---- THE TAIL: two hinges, the tip a beat behind the base
@@ -141,6 +160,8 @@ public final class SableModel extends EntityModel<SableRenderState> {
         tail.yRot=still*.07F*Mth.sin(late*.024F+own*2.1F)+drive*.10F*Mth.sin((gait-.3F)*Mth.TWO_PI)-curl*1.99F;
         tip.xRot=.26F+drive*.20F*Mth.sin((gait-.28F)*Mth.TWO_PI)+still*.06F*Mth.sin(late*.04F+own*2.0F)+climb*.25F-curl*.20F;
         tip.yRot=still*.10F*Mth.sin(late*.03F+own*1.1F)-curl*.85F;
+        tail.yRot+=meal*.49F;
+        tip.yRot+=meal*(.22F+.38F*pet.beat(.87F,.12F))+.04F*nap*breath;
         float puff=c01(st.tailPuff);
         tail.xScale=tail.yScale=1+.45F*puff;
         tail.z=5.5F-stand*1.5F;tail.y=-.6F-stand*.5F;
@@ -166,8 +187,16 @@ public final class SableModel extends EntityModel<SableRenderState> {
             zr=Mth.lerp(climb,zr,(i%2==0?1:-1)*(fore?.35F:.45F));
             // curled: paws tucked flat along the belly
             xr=Mth.lerp(curl,xr,fore?1.38F:-1.38F);yy=Mth.lerp(curl,yy,.30F);
+            if(fore&&meal>0) {
+                float wash=i==0?wipe:0;
+                xr=Mth.lerp(meal,xr,-1.11F)+.08F*nibble-.52F*wash;
+                zr=Mth.lerp(meal,zr,i==0?.25F:-.25F)-.52F*wash;
+                zz-=.85F*meal-.69F*wash;
+                yy+=.52F*meal-.17F*wash;
+            }
             leg[i].xRot=xr;leg[i].zRot=zr;leg[i].y=yy;leg[i].z=zz;
             leg[i].yRot=(i%2==0?1:-1)*(.04F+.05F*foot.clearance/CLEAR*drive);
         }
+        if(meal>0||nap>0)contact.settle(body);
     }
 }

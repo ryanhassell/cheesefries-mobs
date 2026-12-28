@@ -18,6 +18,7 @@ public final class SquirrelModel extends EntityModel<SquirrelRenderState> {
     private final ModelPart body,head,muzzle,earL,earR,tail,brush,tip;
     private final ModelPart[] limbs;
     private final Gait.Foot foot=new Gait.Foot();
+    private final CanopyRenderer contact=new CanopyRenderer();
 
     public SquirrelModel(ModelPart root) {
         super(root);
@@ -67,15 +68,19 @@ public final class SquirrelModel extends EntityModel<SquirrelRenderState> {
         float bark=Math.clamp(s.bark,0,1),den=Math.clamp(s.den,0,1);
         float leap=Math.clamp(s.leaping,0,1);
         float ground=Math.max(0,1-bark-den-leap);
-        float chew=s.chew*ground,dig=s.dig*ground;
+        var pet=s.companion;
+        float meal=pet.meal()*ground,stay=pet.rest*ground*(1-meal);
+        float quiet=1-stay-meal;
+        float chew=s.chew*ground*quiet+meal,dig=s.dig*ground*quiet;
         // The first sniff lifts the nose above the tucked paws. The second is shorter.
         float lift=0,sniff=0;
-        if(s.offer>0&&s.offer<1&&s.carry==0&&ground==1&&chew==0&&dig==0) {
+        if(quiet==1&&s.offer>0&&s.offer<1&&s.carry==0&&ground==1&&chew==0&&dig==0) {
             lift=MobAnimations.ease(Math.min(1,Math.min(s.offer/.30F,(1-s.offer)/.30F)));
             sniff=Math.max(0,1-Math.abs(s.offer-.36F)/.13F)+.8F*Math.max(0,1-Math.abs(s.offer-.64F)/.11F);
         }
-        float alert=s.sit*ground*(1-chew);
-        float drive=Gait.settle(s.walkAnimationSpeed)*ground*(1-s.sit)*(1-s.dig);
+        float alert=s.sit*ground*(1-chew)*quiet+stay;
+        lift+=.8F*stay;
+        float drive=Gait.settle(s.walkAnimationSpeed)*ground*(1-s.sit)*(1-s.dig)*quiet;
         float pos=s.walkAnimationPos/(s.isBaby?1.5F:1F);
         float phase=pos/BOUND.stride()*Mth.TWO_PI;
         float still=ground*(1-drive)*(1-chew);
@@ -117,6 +122,14 @@ public final class SquirrelModel extends EntityModel<SquirrelRenderState> {
             earL.xRot-=.16F*sniff;
         }
 
+        // Roll the morsel between the forepaws. A second, slower brush flick follows the last bite.
+        float roll=meal*(pet.beat(.27F,.12F)-pet.beat(.47F,.13F)+pet.beat(.65F,.12F));
+        float flick=meal*pet.beat(.79F,.13F);
+        head.zRot+=.135F*roll;
+        head.xRot-=.14F*flick;
+        earR.xRot-=.26F*flick;
+        earL.zRot-=.2F*stay*Math.max(0,Mth.sin(t*.18F+own)-.8F)*5;
+
         // Follow the spine with a delay along the brush. Stream it behind the animal in flight.
         float jerk=Math.max(s.flick,s.scold*Math.max(0,Mth.sin(t*1.25F)));
         float curl=1-.8F*leap-.69F*bark;
@@ -124,6 +137,9 @@ public final class SquirrelModel extends EntityModel<SquirrelRenderState> {
         tail.yRot=tail.yRot*curl+.075F*still*Mth.sin(t*.08F+own);
         brush.xRot=brush.xRot*curl+.09F*drive*Mth.sin(phase-1.4F)-.11F*jerk;
         tip.xRot=tip.xRot*curl+.1F*drive*Mth.sin(phase-2F)+.07F*still*Mth.sin(t*.08F+own-.9F);
+        tail.yRot+=.23F*stay+.34F*flick;
+        brush.yRot+=.19F*meal*pet.beat(.84F,.13F);
+        tip.yRot+=.2F*meal*pet.beat(.89F,.11F);
         tail.visible=den<.5F;
         for(int i=0;i<limbs.length;i++) {
             var limb=limbs[i];
@@ -146,7 +162,10 @@ public final class SquirrelModel extends EntityModel<SquirrelRenderState> {
                 limb.zRot-=sign*(.27F*chew+.19F*lift);
                 limb.y+=.62F*chew+.4F*lift;
                 limb.z-=.34F*chew;
+                limb.xRot+=.17F*roll*sign-.13F*stay;
+                limb.y+=.28F*roll*sign;
             }
         }
+        if(meal>0||stay>0)contact.settle(body);
     }
 }

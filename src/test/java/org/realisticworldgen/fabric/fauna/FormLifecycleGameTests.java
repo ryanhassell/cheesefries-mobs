@@ -5,9 +5,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.util.StaticCache2D;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.AgeableMob;
@@ -43,7 +46,13 @@ import org.realisticworldgen.fabric.mob.Spots;
 import org.realisticworldgen.fabric.mob.TortoiseBurrow;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.mob.TradeRatGoal;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkPyramid;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
@@ -392,6 +401,13 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    private static byte savedTraderCoat(GameTestHelper h, Entity resident) {
+        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, h.getLevel().registryAccess());
+        h.assertTrue(resident.save(out), "serialize trader");
+        return out.buildResult().getCompoundOrEmpty(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY)
+                .getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+    }
+
     @GameTest
     public void brownTraderLlamasKeepTheirOwnMarkThroughGrowthAndGear(GameTestHelper h) {
         var level = h.getLevel();
@@ -410,14 +426,32 @@ public class FormLifecycleGameTests {
         try {
             h.assertTrue(WildlifeJournal.form(species, trader).equals("real_a")
                     && !WildlifeMorphs.eligible(trader), "ordinary marked trader");
-            for (int old = -1; old <= 4; old++) {
+            for (int old = -1; old <= 10; old++) {
                 var resident = reload(h, withOldCoat(h, trader, old));
-                h.assertTrue(WildlifeJournal.form(species, resident).equals("brown")
-                        && WildlifeMorphs.skinPalette(resident) == null, "native resident " + old);
+                resident.setUUID(new UUID(0x4c4c414d41L, 21));
+                ShinyCharm.onSpawn(level, resident);
+                h.assertTrue(WildlifeJournal.form(species, resident).equals(old == 5 ? "real_a" : "brown")
+                        && (WildlifeMorphs.skinPalette(resident) != null) == (old == 5)
+                        && savedTraderCoat(h, resident) == old, "unchanged resident " + old);
             }
+            boolean spots = WildlifeMorphs.forms().get(species).contains("real_b");
+            String second = spots ? "real_b" : "brown";
+            mate.setUUID(new UUID(0x4c4c414d41L, 47));
+            h.assertTrue(level.addFreshEntity(mate), "admit second event adult");
+            h.assertTrue(!mate.isTamed() && WildlifeJournal.form(species, mate).equals(second)
+                    && savedTraderCoat(h, mate) == (spots ? 11 : 4), "merchant gear, before taming");
             trader.setTamed(true);
             mate.setTamed(true);
-            for (int low : new int[]{21, 15}) {
+            mate.setChest(true);
+            mate.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.CARPET.red()));
+            var equipped = (TraderLlama) reload(h, mate);
+            h.assertTrue(equipped.isTamed() && equipped.hasChest()
+                    && equipped.getItemBySlot(EquipmentSlot.BODY).is(Items.CARPET.red())
+                    && WildlifeJournal.form(species, equipped).equals(second), "gear does not replace second draw");
+            equipped.setComponent(DataComponents.LLAMA_VARIANT, Llama.Variant.GRAY);
+            h.assertTrue(WildlifeJournal.form(species, equipped).equals("gray")
+                    && WildlifeMorphs.skinPalette(equipped) == null, "second slot also needs brown");
+            for (int low : new int[]{21, 15, 2}) {
                 var child = trader.getBreedOffspring(level, mate);
                 h.assertTrue(child instanceof TraderLlama && child.isPersistenceRequired(), "persistent trader offspring");
                 child.setAge(-24000);
@@ -425,13 +459,13 @@ public class FormLifecycleGameTests {
                 child.setUUID(new UUID(0x4c4c414d41L, low));
                 h.assertTrue(level.addFreshEntity(child), "admit child");
                 try {
-                    var expected = low == 21 ? "real_a" : "brown";
+                    var expected = low == 21 ? "real_a" : low == 15 ? second : "brown";
                     h.assertTrue(child.isBaby() && WildlifeJournal.form(species, child).equals(expected)
-                            && (WildlifeMorphs.skinPalette(child) != null) == (low == 21), "independent child draw");
+                            && (WildlifeMorphs.skinPalette(child) != null) == !expected.equals("brown"), "independent child draw");
                     var adult = (TraderLlama) reload(h, child);
                     adult.setAge(0);
                     h.assertTrue(WildlifeJournal.form(species, adult).equals(expected)
-                            && (WildlifeMorphs.skinPalette(adult) != null) == (low == 21), "no growth roll");
+                            && (WildlifeMorphs.skinPalette(adult) != null) == !expected.equals("brown"), "no growth roll");
                 } finally {
                     child.discard();
                 }
@@ -448,6 +482,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form(species, loaded).equals("gray")
                     && WildlifeMorphs.skinPalette(loaded) == null, "never mark a different native host");
         } finally {
+            mate.discard();
             trader.discard();
         }
         h.succeed();
@@ -2255,6 +2290,142 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void newFieldCoatsPersistBeforeFirstChunkAdmission(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(3, 2, 3));
+        var center = ChunkPos.containing(pos);
+        var chunk = new ProtoChunk(center, UpgradeData.EMPTY, level,
+                PalettedContainerFactory.create(level.registryAccess()), null);
+        var holder = new GenerationChunkHolder(center) {
+            @Override public ProtoChunk getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+            @Override protected void addSaveDependency(java.util.concurrent.CompletableFuture<?> future) {}
+            @Override public int getTicketLevel() { return 0; }
+            @Override public int getQueueLevel() { return 0; }
+        };
+        var cache = StaticCache2D.<GenerationChunkHolder>create(center.x(), center.z(), 0, (x, z) -> holder);
+        var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
+        var rows = chunk.getEntities();
+        String key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        for (String id : java.util.List.of("reindeer", "hippo", "gharial")) {
+            for (boolean hit : new boolean[]{false, true}) {
+                var type = switch (id) {
+                    case "reindeer" -> org.realisticworldgen.fabric.HerdContent.REINDEER;
+                    case "hippo" -> HippoContent.HIPPO;
+                    default -> GharialContent.TYPE;
+                };
+                var animal = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
+                var uuid = new UUID(0x4c4c414d41L, hit ? 21 : 2);
+                animal.setUUID(uuid);
+                animal.snapTo(Vec3.atBottomCenterOf(pos));
+                if (animal instanceof AgeableMob calf) calf.setAge(-24000);
+                int index = rows.size();
+                ShinyCharm.insertGenerated(region, animal, () -> region.addFreshEntityWithPassengers(animal));
+                h.assertTrue(rows.size() == index + 1 && rows.get(index).getCompoundOrEmpty(key)
+                        .getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == (hit ? 9 : 8)
+                        && savedFieldCoat(h, animal) == -1, id + " decision belongs only to proto row");
+                var loaded = type.create(level, EntitySpawnReason.LOAD);
+                loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+                String expected = hit ? "field_a" : "base";
+                h.assertTrue(loaded.getUUID().equals(uuid) && expected.equals(WildlifeJournal.form(id, loaded)),
+                        id + " before first admission");
+                if (loaded instanceof AgeableMob calf) {
+                    h.assertTrue(calf.isBaby(), id + " generated calf");
+                    calf.setAge(0);
+                }
+                ShinyCharm.onSpawn(level, loaded);
+                h.assertTrue(expected.equals(WildlifeJournal.form(id, reload(h, loaded))), id + " after load and growth");
+
+                var legacy = reload(h, animal);
+                ShinyCharm.insertGenerated(region, legacy, () -> region.addFreshEntityWithPassengers(legacy));
+                h.assertTrue(rows.size() == index + 2 && !rows.get(index + 1).getCompoundOrEmpty(key)
+                        .contains(ShinyCharm.COAT_KEY), id + " old resident remains undecided");
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void hippoAndReindeerDrawOnlyAtFirstAdmissionIncludingCalves(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(3, 2, 3));
+        for (boolean hippo : new boolean[]{true, false}) {
+            var type = hippo ? HippoContent.HIPPO : org.realisticworldgen.fabric.HerdContent.REINDEER;
+            String id = hippo ? "hippo" : "reindeer";
+            long high = hippo ? 0x48495050 : 0x5245494E;
+            var marked = new UUID(high, hippo ? 0 : 28000);
+            var plain = new UUID(high, hippo ? 1000 : 0);
+            for (boolean hit : new boolean[]{false, true}) {
+                var adult = type.create(level, EntitySpawnReason.NATURAL);
+                adult.setUUID(hit ? marked : plain);
+                adult.snapTo(Vec3.atBottomCenterOf(at));
+                adult.addTag(org.realisticworldgen.fabric.mob.LandStock.TAG);
+                adult.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.NATURAL, null);
+                adult.setAge(0);
+                adult.setCustomName(net.minecraft.network.chat.Component.literal(hippo ? "Pink feet" : "White nose"));
+                for (int raw : new int[]{-1, 0, 1, 2, 3, 4, 5, 6, 7, 10, 11}) {
+                    var old = withOldCoat(h, adult, raw);
+                    ShinyCharm.onSpawn(level, old);
+                    h.assertTrue(savedFieldCoat(h, old) == raw && "base".equals(WildlifeJournal.form(id, old))
+                            && !RareCoat.present(old) && WildlifeMorphs.skinPalette(old) == null, id + " resident " + raw);
+                }
+                try {
+                    admitUngulate(h, adult, id, hit, hit ? plain : marked);
+                    var mate = type.create(level, EntitySpawnReason.NATURAL);
+                    var calf = adult.getBreedOffspring(level, mate);
+                    calf.setUUID(new UUID(high, hit ? 1 : hippo ? 83001 : 12001));
+                    calf.setAge(-24000);
+                    calf.snapTo(adult.position());
+                    if (calf instanceof Hippo young) young.setParent(adult.getUUID());
+                    try {
+                        h.assertTrue(org.realisticworldgen.fabric.mob.LandStock.stocked(calf),
+                                id + " offspring keeps stock tag");
+                        if (hit) {
+                            var oldCalf = (AgeableMob) withOldCoat(h, calf, -1);
+                            oldCalf.setUUID(new UUID(high, hippo ? 50002 : 33003));
+                            ShinyCharm.onSpawn(level, oldCalf);
+                            oldCalf.setAge(0);
+                            ShinyCharm.onSpawn(level, oldCalf);
+                            h.assertTrue(savedFieldCoat(h, oldCalf) == -1
+                                    && "base".equals(WildlifeJournal.form(id, oldCalf)), id + " resident calf");
+                        }
+                        long opposite = hit ? (hippo ? 50002 : 33003) : 2;
+                        admitUngulate(h, calf, id, !hit, new UUID(high, opposite));
+                    } finally {
+                        calf.discard();
+                    }
+                } finally {
+                    adult.discard();
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    private static void admitUngulate(GameTestHelper h, AgeableMob animal, String id, boolean hit, UUID opposite) {
+        var level = h.getLevel();
+        level.addFreshEntityWithPassengers(animal);
+        h.assertTrue(level.getEntity(animal.getUUID()) == animal && !WildlifeMorphs.eligible(animal)
+                && WildlifeMorphs.canRoll(animal), id + " admitted ordinary only");
+        h.assertTrue(!((ShinyCharm.FreshFieldHost) animal).claimFreshCoat(), id + " consumed first draw");
+        var loaded = (AgeableMob) reload(h, animal);
+        h.assertTrue(animal.isBaby() == loaded.isBaby(), id + " age retained");
+        if (animal instanceof org.realisticworldgen.fabric.Reindeer deer)
+            h.assertTrue(deer.antlered() == ((org.realisticworldgen.fabric.Reindeer) loaded).antlered(), "antlers");
+        if (animal instanceof Hippo young && animal.isBaby())
+            h.assertTrue(young.parent().equals(((Hippo) loaded).parent()), "hippo parent retained");
+        loaded.setUUID(opposite);
+        loaded.setAge(0);
+        for (var resident : java.util.List.of(animal, loaded, reload(h, loaded))) {
+            ShinyCharm.onSpawn(level, resident);
+            String form = hit ? "field_a" : "base";
+            h.assertTrue(savedFieldCoat(h, resident) == (hit ? 9 : 8) && !RareCoat.present(resident)
+                    && form.equals(WildlifeJournal.form(id, resident))
+                    && java.util.Objects.equals(WildlifeMorphs.skinPalette(id, form), WildlifeMorphs.skinPalette(resident)),
+                    id + " kept " + form);
+        }
+    }
+
+    @GameTest
     public void freshChameleonKeepsOneFieldIdentityThroughEveryState(GameTestHelper h) {
         String id = "dwarf_chameleon";
         var level = h.getLevel();
@@ -2284,6 +2455,48 @@ public class FormLifecycleGameTests {
                             && !RareCoat.present(loaded) && form.equals(WildlifeJournal.form(id, loaded))
                             && java.util.Objects.equals(WildlifeMorphs.palette(id, form), WildlifeMorphs.palette(loaded)),
                             "independent of " + state);
+                }
+            } finally {
+                animal.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void gharialTailBlotchesSurviveReloadWithoutMarkingOldResidents(GameTestHelper h) {
+        String id="gharial";
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(3,2,3));
+        for (boolean hit:new boolean[]{false,true}) {
+            var animal=GharialContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+            animal.setUUID(new UUID(0x47484152,hit?17000:0));
+            animal.snapTo(Vec3.atBottomCenterOf(at));
+            for (int raw:new int[]{-1,0,1,2,3,4,5,6,7}) {
+                var old=withOldCoat(h,animal,raw);
+                ShinyCharm.onSpawn(level,old);
+                h.assertTrue(savedFieldCoat(h,old)==raw && "base".equals(WildlifeJournal.form(id,old))
+                        && WildlifeMorphs.skinPalette(old)==null && !RareCoat.present(old),"old gharial "+raw);
+            }
+            animal.addTag(org.realisticworldgen.fabric.mob.LandStock.TAG);
+            animal.finalizeSpawn(level,level.getCurrentDifficultyAt(at),EntitySpawnReason.NATURAL,null);
+            level.addFreshEntityWithPassengers(animal);
+            h.assertTrue(level.getEntity(animal.getUUID())==animal,"gharial admission");
+            try {
+                h.assertTrue(!animal.isBaby() && !animal.claimFreshCoat(),"single adult draw");
+                h.assertTrue(!WildlifeMorphs.eligible(animal) && WildlifeMorphs.canRoll(animal),"ordinary only");
+                h.assertTrue(!animal.shouldBeSaved(),"unnamed stock remains temporary");
+                animal.setCustomName(net.minecraft.network.chat.Component.literal("River"));
+                h.assertTrue(animal.shouldBeSaved(),"named stock can be saved");
+                var loaded=reload(h,animal);
+                loaded.setUUID(new UUID(0x47484152,hit?0:17000));
+                for (var resident:java.util.List.of(animal,loaded)) {
+                    ShinyCharm.onSpawn(level,resident);
+                    String form=hit?"field_a":"base";
+                    h.assertTrue(savedFieldCoat(h,resident)==(hit?9:8) && !RareCoat.present(resident)
+                            && WildlifeJournal.form(id,resident).equals(form)
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette(id,form),WildlifeMorphs.skinPalette(resident)),
+                            "stored gharial "+form);
                 }
             } finally {
                 animal.discard();

@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:honeycomb",
+    "count": 8
+  },
+  "gives": {
+    "id": "minecraft:emerald"
+  },
+  "xp": 20,
+  "max_uses": 8,
+  "reputation_discount": 0.05
+}

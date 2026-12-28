@@ -46,7 +46,7 @@ public final class Pika extends PathfinderMob {
     public Pika(EntityType<? extends Pika> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,5).add(Attributes.MOVEMENT_SPEED,.264)
-                .add(Attributes.STEP_HEIGHT,1);
+                .add(Attributes.STEP_HEIGHT,1).add(Attributes.TEMPT_RANGE,8);
     }
     @Override protected void defineSynchedData(SynchedEntityData.Builder data) {
         super.defineSynchedData(data);
@@ -60,11 +60,15 @@ public final class Pika extends PathfinderMob {
     public boolean black() {return RareCoat.present(this);}
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
+        WildCompanions.register(this,goalSelector);
         goalSelector.addGoal(1,new PanicGoal(this,1.42));
         goalSelector.addGoal(2,new Harvest());
+        // Let a pika finish gathering its own sprig before accepting an invitation.
+        goalSelector.addGoal(3,new TemptGoal(this,1.0,stack->WildCompanions.likes(this,stack),false));
         goalSelector.addGoal(3,new PikaHayGoal(this,()->level() instanceof ServerLevel server?SiteLedger.of(server):null));
         offer=new FlowerOffer();
-        goalSelector.addGoal(4,offer);
+        // Let a standing companion pause to sniff its owner's outstretched flower.
+        goalSelector.addGoal(-2,offer);
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.85,75));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
     }
@@ -108,10 +112,12 @@ public final class Pika extends PathfinderMob {
             return isAlive()&&!isNoAi()&&hurtTime==0&&onGround()&&!isOnFire()&&!isInWater()&&!isInLava()
                     &&!isInPowderSnow&&!mayBeLeashed()&&!isPassenger()&&!isVehicle()&&getTarget()==null
                     &&!clipping()&&sprig().isAir()&&!entityData.get(SORTING)
+                    &&!WildCompanions.eating(Pika.this)&&!WildCompanions.staying(Pika.this)
                     &&!WildlifeCourtship.seeking(Pika.this,level().getGameTime());
         }
         private boolean showing(Player p,InteractionHand which) {
             return p.level()==level()&&p.isAlive()&&!p.isSpectator()&&!p.isInvisible()
+                    &&(!WildCompanions.bonded(Pika.this)||p.getUUID().equals(WildCompanions.ownerId(Pika.this)))
                     &&p.onGround()&&p.isShiftKeyDown()&&!p.isPassenger()&&!p.isUsingItem()
                     &&p.getDeltaMovement().horizontalDistanceSqr()<=.0004&&distanceToSqr(p)<=9
                     &&Math.abs(p.getY()-getY())<.6&&sample(p,which)&&hasLineOfSight(p);
@@ -177,7 +183,8 @@ public final class Pika extends PathfinderMob {
         Harvest() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         private boolean freeToHarvest() {
-            return isAlive()&&hurtTime<=0&&!isPassenger()&&!isLeashed()&&!isInWater();
+            return isAlive()&&hurtTime<=0&&!isPassenger()&&!isLeashed()&&!isInWater()
+                    &&!WildCompanions.bonded(Pika.this)&&!WildCompanions.eating(Pika.this);
         }
         @Override public boolean canUse() {
             if(tickCount<ready||!onGround()||!freeToHarvest())return false;

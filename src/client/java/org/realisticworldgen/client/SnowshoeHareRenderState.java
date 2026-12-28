@@ -9,6 +9,7 @@ import org.realisticworldgen.planet.season.SeasonCoat;
  *  class carries it, the coat (the synced skin byte in {@link SeasonCoat.Coat} order), the jink lean and the identity number. The install
  *  card (MF-I6) fills these in its renderer and animates every state. */
 public final class SnowshoeHareRenderState extends LivingEntityRenderState {
+    final CompanionMotion companion=new CompanionMotion();
     public SnowshoeHare.State state=SnowshoeHare.State.IDLE;
     /** The state it left, and how far across the change it is (0 just changed, 1 settled): the model blends the two poses, so a sit or a
      *  freeze is eased in and never snapped (MF-I6). The renderer writes both. */

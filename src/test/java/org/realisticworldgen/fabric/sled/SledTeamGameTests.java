@@ -26,6 +26,7 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.HerdContent;
+import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
 
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
 
@@ -124,6 +125,33 @@ public class SledTeamGameTests {
     @GameTest
     public void savedSleighWaitsForItsReindeerBeforeDriverRecovery(GameTestHelper h) {
         roundTrip(h, false);
+    }
+
+    @GameTest
+    public void whiteNoseSurvivesHitchSaveAndRelease(GameTestHelper h) {
+        try (var yard = new Yard(h)) {
+            var driver = yard.player(-1.5);
+            var sled = yard.spawn(SledContent.REINDEER_SLEIGH, 0, 0);
+            var deer = yard.spawn(HerdContent.REINDEER, 0, 2, new java.util.UUID(0x5245494E, 71002));
+            h.assertTrue("field_a".equals(WildlifeMorphs.form("reindeer", deer)), "fresh white nose");
+            yard.lead(driver, deer);
+            yard.click(driver, sled, false);
+            yard.heldBy(sled, deer);
+            var save = yard.save(deer);
+            var savedSled = yard.save(sled);
+            deer.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            sled.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+            sled = (Sled) yard.restore(sled, savedSled);
+            var restored = (Mob) yard.restore(deer, save);
+            Leashable.tickLeash(h.getLevel(), restored);
+            sled.tick();
+            yard.heldBy(sled, restored);
+            h.assertTrue("field_a".equals(WildlifeMorphs.form("reindeer", restored)), "hitched white nose");
+            yard.click(driver, sled, true);
+            yard.heldBy(driver, restored);
+            h.assertTrue("field_a".equals(WildlifeMorphs.form("reindeer", restored)), "released white nose");
+        }
+        h.succeed();
     }
 
     @GameTest
@@ -282,7 +310,12 @@ public class SledTeamGameTests {
         }
 
         <T extends Entity> T spawn(EntityType<T> type, double x, double z) {
+            return spawn(type, x, z, null);
+        }
+
+        <T extends Entity> T spawn(EntityType<T> type, double x, double z, java.util.UUID id) {
             T e = type.create(h.getLevel(), EntitySpawnReason.COMMAND);
+            if (id != null) e.setUUID(id);
             e.snapTo(center.add(x, 0, z));
             e.setOnGround(true);
             h.assertTrue(h.getLevel().addFreshEntity(e), "spawn " + type);

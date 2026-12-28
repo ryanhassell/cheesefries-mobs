@@ -14,9 +14,10 @@ public final class CheesefriesMobsClient implements ClientModInitializer {
         MorphTextures.install();
         WildlifeDiscoveries.install();
         WildlifeAtlas.install();
-        org.realisticworldgen.fabric.fauna.FaunaMinecraftia.open = () -> {
+        NaturalistScreen.register();
+        org.realisticworldgen.fabric.fauna.FaunaMinecraftia.open = book -> {
             var client = net.minecraft.client.Minecraft.getInstance();
-            if (client.player != null && client.gui.screen() == null) client.gui.setScreen(new FaunaMinecraftiaScreen());
+            if (client.player != null && client.gui.screen() == null) client.gui.setScreen(new FaunaMinecraftiaScreen(book));
         };
         ModelLayerRegistry.registerModelLayer(UpsideDownJellyfishRenderer.LAYER,UpsideDownJellyfishModel::createBodyLayer);
         // R318, R321. The two animals of the termite mound savanna.

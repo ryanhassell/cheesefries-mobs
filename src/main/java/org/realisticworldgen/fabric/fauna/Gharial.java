@@ -18,6 +18,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.level.pathfinder.PathType;
@@ -27,9 +28,20 @@ public final class Gharial extends PathfinderMob {
     private static final EntityDataAccessor<Integer> STROKE=SynchedEntityData.defineId(Gharial.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> BASKING=SynchedEntityData.defineId(Gharial.class,EntityDataSerializers.BOOLEAN);
     public float swim,swimO,sweep,sweepO,jaw,jawO,bask,baskO;
+    private boolean freshCoat=true;
     public Gharial(EntityType<? extends Gharial> type,Level level) {
         super(type,level);
         setPathfindingMalus(PathType.WATER,0);
+    }
+    boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+    // Old residents can lack the coat attachment. A load must never become a new draw.
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
     }
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,28).add(Attributes.MOVEMENT_SPEED,.17);

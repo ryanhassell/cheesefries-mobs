@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.Set;
 import org.realisticworldgen.client.WildlifeDiscoveries.Entry;
 import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
 
@@ -24,6 +25,30 @@ final class FaunaIndex {
         }
     }
 
+    private final Set<String> pages;
+    private boolean boundOnly;
+    FaunaIndex() { this(Set.of()); }
+    FaunaIndex(Set<String> pages) { this.pages=Set.copyOf(pages); }
+
+    boolean bound(Animal animal) { return pages.contains(animal.species()); }
+    boolean readable(Animal animal) { return animal.discovered() || bound(animal); }
+    boolean boundOnly() { return boundOnly; }
+    int boundCount() { return pages.size(); }
+    boolean selectSpecies(String key) {
+        for (int i=0;i<size();i++) if (at(i).species().equals(key)) {
+            select(i);
+            return true;
+        }
+        return false;
+    }
+    void toggleBound() {
+        if (pages.isEmpty()) return;
+        var all=source;
+        if (!boundOnly && all.stream().noneMatch(e->pages.contains(e.species()))) return;
+        boundOnly=!boundOnly;
+        rebuild(all,dimension);
+    }
+
     private List<Entry> source = List.of();
     private List<Animal> animals = List.of();
     private String dimension = "";
@@ -31,6 +56,10 @@ final class FaunaIndex {
 
     void refresh(List<Entry> entries, String world) {
         if (source == entries && dimension.equals(world)) return;
+        rebuild(entries,world);
+    }
+
+    private void rebuild(List<Entry> entries,String world) {
         Entry old = empty() ? null : entry();
         boolean hadForms = old != null && animal().discovered();
         dimension = world;
@@ -53,6 +82,8 @@ final class FaunaIndex {
         }
         ordered.sort(Comparator.comparing(Animal::discovered).reversed()
                 .thenComparing(animal -> WildlifeMorphs.speciesId(animal.species()).getPath()));
+        totalAnimals=ordered.size();
+        if (boundOnly) ordered.removeIf(a->!bound(a));
         animals = List.copyOf(ordered);
         selected = variant = 0;
         if (empty()) return;
@@ -67,7 +98,7 @@ final class FaunaIndex {
                 return;
             }
         }
-        for (int i = 0; i < found; i++) {
+        for (int i = 0; i < size(); i++) {
             if (at(i).forms().stream().anyMatch(e -> onMap(e, world))) {
                 select(i);
                 return;
@@ -83,6 +114,8 @@ final class FaunaIndex {
     boolean empty() { return animals.isEmpty(); }
     int size() { return animals.size(); }
     int found() { return found; }
+    int totalAnimals() { return totalAnimals; }
+    private int totalAnimals;
     int formsFound() { return formsFound; }
     int totalForms() { return source.size(); }
     int selected() { return selected; }

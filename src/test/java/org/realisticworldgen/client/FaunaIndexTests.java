@@ -18,6 +18,7 @@ import org.realisticworldgen.client.WildlifeDiscoveries.Entry;
 import org.realisticworldgen.fabric.fauna.WildlifePages;
 import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
 import org.realisticworldgen.fabric.fauna.FieldMarks;
+import org.realisticworldgen.fabric.fauna.FaunaNotes;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -390,34 +391,32 @@ class FaunaIndexTests {
     }
 
     @Test void discoveredNotesWrapInsideThePageAndStayPrivateUntilSeen() throws IOException {
-        class TestGlyphs implements Font.Provider, GlyphSource {
-            private final BakedGlyph glyph = new EmptyGlyph(6).bake(null);
-            public GlyphSource glyphs(net.minecraft.network.chat.FontDescription face) { return this; }
-            public BakedGlyph getGlyph(int code) { return glyph; }
-            public BakedGlyph getRandomGlyph(net.minecraft.util.RandomSource r, int code) { throw new AssertionError(); }
-            public EffectGlyph effect() { throw new AssertionError(); }
-        }
-        var font = new Font(new TestGlyphs());
+        var font = sixPixelFont();
         int notes = 0;
         for (var e : publishedForms()) {
             var hidden = new Entry(e.species(),e.form(),false,"",0,0);
-            assertTrue(FaunaMinecraftiaScreen.fieldNoteLines(font,hidden,173).isEmpty());
             var mark = FieldMarks.describe(e.species(),e.form());
-            if (mark == null) {
-                assertTrue(FaunaMinecraftiaScreen.fieldNoteLines(font,e,173).isEmpty());
-                continue;
-            }
-            notes++;
-            // Leftmost row and detail hovers on a 320-wide GUI, and an interior hover on a wider GUI.
-            for (int x : new int[]{173,189,360}) {
-                var lines = FaunaMinecraftiaScreen.fieldNoteLines(font,e,x);
-                assertTrue(lines.size() >= 2, e::toString);
-                var text = new StringBuilder();
-                for (var line : lines) {
-                    assertTrue(font.width(line) <= x-16, e::toString);
-                    line.accept((i,style,cp) -> { text.appendCodePoint(cp); return true; });
+            for (boolean closeUp : new boolean[]{false,true}) {
+                assertTrue(FaunaMinecraftiaScreen.fieldNoteLines(font,hidden,173,closeUp).isEmpty());
+                if (mark == null) {
+                    assertTrue(FaunaMinecraftiaScreen.fieldNoteLines(font,e,173,closeUp).isEmpty());
+                    continue;
                 }
-                assertTrue(text.toString().replace(" ","").endsWith((mark.label()+mark.note()).replace(" ","")),e::toString);
+                notes++;
+                var evidence = WildlifeRecord.forEntry(e);
+                String extra = closeUp && evidence != null ? evidence.account() : "";
+                // The leftmost rows and caption on a 320-wide GUI, then an interior hover on a wider GUI.
+                for (int x : new int[]{173,189,360}) {
+                    var lines = FaunaMinecraftiaScreen.fieldNoteLines(font,e,x,closeUp);
+                    assertTrue(lines.size() >= 2 && lines.size() <= 18, e::toString);
+                    var text = new StringBuilder();
+                    for (var line : lines) {
+                        assertTrue(font.width(line) <= x-16, e::toString);
+                        line.accept((i,style,cp) -> { text.appendCodePoint(cp); return true; });
+                    }
+                    String expected = (mark.label()+mark.note()+extra).replace(" ","");
+                    assertTrue(text.toString().replace(" ","").endsWith(expected),e::toString);
+                }
             }
         }
         assertTrue(notes > 0);
@@ -431,5 +430,65 @@ class FaunaIndexTests {
                 .asList().stream().map(value -> value.getAsString()).sorted().toList());
         var unlock = read("advancement/recipes/tools/fauna_minecraftia");
         assertEquals(id,unlock.getAsJsonObject("rewards").getAsJsonArray("recipes").get(0).getAsString());
+    }
+
+    private static Font sixPixelFont() {
+        class TestGlyphs implements Font.Provider, GlyphSource {
+            private final BakedGlyph glyph = new EmptyGlyph(6).bake(null);
+            public GlyphSource glyphs(net.minecraft.network.chat.FontDescription face) { return this; }
+            public BakedGlyph getGlyph(int code) { return glyph; }
+            public BakedGlyph getRandomGlyph(net.minecraft.util.RandomSource r, int code) { throw new AssertionError(); }
+            public EffectGlyph effect() { throw new AssertionError(); }
+        }
+        return new Font(new TestGlyphs());
+    }
+
+    @Test void theBookNeverGivesSightingCreditForAFieldPage() {
+        var journal=new FaunaIndex(java.util.Set.of("sable","stoat"));
+        var seen=new Entry("barn_owl","base",true,WORLD,7,9);
+        var hidden=new Entry("sable","base",false,"",0,0);
+        var added=new Entry("stoat","base",false,"",0,0);
+        var unknown=new Entry("red_panda","base",false,"",0,0);
+        journal.refresh(List.of(seen,hidden,added,unknown),WORLD);
+        assertTrue(journal.selectSpecies("sable"));
+        assertTrue(journal.readable(journal.animal()));
+        assertFalse(journal.animal().discovered());
+        assertFalse(FaunaIndex.onMap(journal.entry(),WORLD));
+        journal.toggleBound();
+        assertEquals(2,journal.size());
+        assertEquals(4,journal.totalAnimals());
+        assertEquals(1,journal.found());
+        assertEquals(1,journal.formsFound());
+        assertEquals(hidden,journal.entry());
+        assertFalse(journal.selectSpecies("red_panda"));
+        var sighted=new Entry("sable","base",true,WORLD,11,-22);
+        journal.refresh(List.of(seen,sighted,added,unknown),WORLD);
+        assertEquals(sighted,journal.entry());
+        assertEquals(2,journal.found());
+        assertTrue(FaunaIndex.onMap(journal.entry(),WORLD));
+        journal.toggleBound();
+        assertEquals(4,journal.size());
+        assertTrue(journal.selectSpecies("red_panda"));
+        assertFalse(journal.readable(journal.animal()));
+    }
+
+    @Test void fullCatalogueNotesFitWithTheirHeadings() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var font=sixPixelFont();
+        for(String id:WildlifeMorphs.forms().keySet()) {
+            var pages=new FieldNoteLayout(font);
+            pages.add("Habitat",FaunaNotes.habitat(id));
+            pages.add("Favorite treats",FaunaNotes.treats(id));
+            pages.add("In the field",FaunaNotes.tip(id));
+            assertTrue(pages.count()>0&&pages.count()<=2,id);
+            for(int i=0;i<pages.count();i++) {
+                var lines=pages.page(i);
+                assertTrue(lines.size()<=FieldNoteLayout.ROWS,id);
+                assertTrue(lines.getFirst().title(),id);
+                assertFalse(lines.getLast().title(),id);
+                for(var line:lines)assertTrue(font.width(line.ink())<=FieldNoteLayout.WIDTH,id);
+            }
+        }
     }
 }

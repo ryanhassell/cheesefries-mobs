@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "BF",
+    "WW",
+    "WW"
+  ],
+  "key": {
+    "B": "minecraft:book",
+    "F": "minecraft:feather",
+    "W": "#minecraft:planks"
+  },
+  "result": {
+    "id": "realistic_worldgen:naturalist_table"
+  }
+}

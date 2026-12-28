@@ -309,6 +309,35 @@ public final class SnowshoeHareModel extends EntityModel<SnowshoeHareRenderState
         }
     }
 
+    /** A loose loaf with an occasional listening ear. Sit up for the snack,
+     * flick each ear separately, nibble, then give the nose a final twitch. */
+    private void companion(SnowshoeHareRenderState s) {
+        var pet=s.companion;
+        float meal=pet.meal(),rest=pet.rest*(1-meal),weight=meal+rest;
+        if(weight<=0)return;
+        float tick=wave(s.ageInTicks,100,s.individual);
+        float listen=Math.max(0,(tick-.72F)/.28F);
+        float chew=meal*(pet.beat(.31F,.08F)+pet.beat(.46F,.07F)+pet.beat(.60F,.06F));
+        float twitch=meal*(pet.beat(.74F,.04F)+pet.beat(.83F,.04F));
+        float left=meal*pet.beat(.23F,.13F),right=meal*pet.beat(.42F,.13F);
+        // 'from' is free once the gait has been blended. Keep the feet stationary
+        // under the haunch and bring only the front paws up off the floor.
+        clear(from);
+        set(from,BODY,lift*(.58F*rest-.30F*meal),.05F*rest-.44F*meal,0,0);
+        set(from,HEAD,lift*(.80F*rest-.56F*meal+.15F*chew-.08F*twitch),
+                .19F*rest-.15F*meal+.21F*chew-.10F*twitch,.14F*rest,.13F*(left-right));
+        set(from,EAR_L,0,-.85F*rest+.26F*meal-.74F*left,0,.18F*meal);
+        set(from,EAR_R,0,(-.98F+.47F*listen)*rest+.31F*meal-.84F*right,0,-.24F*meal);
+        set(from,HAUNCH,.51F*rest,0,0,0);
+        if(!young) {
+            set(from,FOOT_L,-.51F*rest,0,0,0);
+            set(from,FOOT_R,-.51F*rest,0,0,0);
+        }
+        set(from,FORE_L,-.49F*meal*lift,-.61F*meal,0,0);
+        set(from,FORE_R,-.49F*meal*lift,-.61F*meal,0,0);
+        for(int i=0;i<now.length;i++)now[i]=now[i]*(1-weight)+from[i];
+    }
+
     @Override public void setupAnim(SnowshoeHareRenderState s) {
         super.setupAnim(s);
         State cur=s.state==null?State.IDLE:s.state;
@@ -319,6 +348,7 @@ public final class SnowshoeHareModel extends EntityModel<SnowshoeHareRenderState
             pose(was,s,from);
             for(int i=0;i<now.length;i++) now[i]=Mth.lerp(mix,from[i],now[i]);
         }
+        companion(s);
         for(int i=0;i<N;i++) {
             var m=part[i];
             if(m==null) continue;

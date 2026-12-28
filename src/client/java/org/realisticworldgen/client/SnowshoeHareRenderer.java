@@ -95,6 +95,7 @@ public final class SnowshoeHareRenderer extends AgeableMobRenderer<SnowshoeHare,
     @Override public SnowshoeHareRenderState createRenderState() {return new SnowshoeHareRenderState();}
     @Override public void extractRenderState(SnowshoeHare hare,SnowshoeHareRenderState state,float partialTicks) {
         super.extractRenderState(hare,state,partialTicks);
+        state.companion.read(hare,partialTicks);
         var e=eases.computeIfAbsent(hare,h->new Ease());
         var now=hare.state();
         e.update(now,hare.tickCount+partialTicks);

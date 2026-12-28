@@ -64,6 +64,8 @@ public final class WildlifeMorphs {
             // A bee can reach adulthood inside a hive. No hidden adult decision at birth.
             if (animal instanceof net.minecraft.world.entity.animal.bee.Bee bee && bee.isBaby()) return false;
             if (hosts.isEmpty() || hosts.contains("*")) return !hosts.isEmpty();
+            // Kob names a pattern shared by 256 dye pairs. Only predefined 5 matches this field mark.
+            if (species.equals("minecraft_tropical_fish")) return Clownfish.host(animal);
             return hosts.contains(nativeForm(species, animal));
         }
     }
@@ -77,8 +79,10 @@ public final class WildlifeMorphs {
                 if (row.length != 6 || PROFILES.containsKey(row[0])) throw new IllegalStateException(line);
                 var ordinary = List.of(row[1].split(","));
                 boolean vanilla = row[0].startsWith(VANILLA);
-                boolean freshField = (row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
-                        || row[0].equals("spotted_garden_eel") || row[0].equals("ocean_sunfish"))
+                boolean ungulateField = row[0].equals("hippo") || row[0].equals("reindeer");
+                boolean freshField = (ungulateField || row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
+                        || row[0].equals("spotted_garden_eel") || row[0].equals("ocean_sunfish")
+                        || row[0].equals("gharial"))
                         && ordinary.equals(List.of("base", "field_a"));
                 // A tiger keeps two native hosts and its existing rare roll. Its new slot
                 // must not classify those hosts as generated coats.
@@ -131,14 +135,27 @@ public final class WildlifeMorphs {
                     default -> false;
                 };
                 String host = FieldMarks.register(row[0], all, generated);
+                if (row[0].equals("minecraft_tropical_fish") && (eligible || ordinary.contains("real_b")
+                        || ordinary.contains("real_a") && (!"kob".equals(host) || !"ink".equals(row[3])
+                        || !ordinary.equals(List.of("kob", "sunstreak", "snooper", "dasher", "brinely", "spotty",
+                        "flopper", "stripey", "glitter", "blockfish", "betty", "clayfish", "real_a")))))
+                    throw new IllegalStateException("Broad middle bar requires stable native patterns and a Kob host");
                 if (row[0].equals("minecraft_horse") && ordinary.contains("real_b")
                         && (!"brown".equals(host) || eligible || !ordinary.equals(List.of(
                         "white", "creamy", "chestnut", "brown", "black", "gray", "dark_brown", "real_a", "real_b"))))
                     throw new IllegalStateException("Horse field markings require the original brown host and stable slots");
+                if (row[0].equals("minecraft_trader_llama") && (eligible || ordinary.contains("real_b")
+                        && (!"brown".equals(host) || !ordinary.equals(List.of(
+                        "creamy", "white", "brown", "gray", "real_a", "real_b")))))
+                    throw new IllegalStateException("Trader spots require stable slots on brown without a rare roll");
+                if (ungulateField && freshField && !"base".equals(host))
+                    throw new IllegalStateException("Expected a base-only marking for " + row[0]);
                 if (row[0].equals("spotted_garden_eel") && freshField && !"base".equals(host))
                     throw new IllegalStateException("Pinched flank requires the original garden eel");
                 if (row[0].equals("ocean_sunfish") && freshField && !"base".equals(host))
                     throw new IllegalStateException("Pale flank clusters require the original ocean sunfish");
+                if (row[0].equals("gharial") && freshField && !"base".equals(host))
+                    throw new IllegalStateException("Tail blotches require the original gharial");
                 if (yellowField && !"yellow".equals(host))
                     throw new IllegalStateException("Unbanded requires a yellow seahorse");
                 PROFILES.put(row[0], new Profile(row[0], eligible, generated, vanilla,

@@ -1,0 +1,10 @@
+{
+  "amount": 3,
+  "allow_duplicates": false,
+  "random_sequence": "realistic_worldgen:trade_set/naturalist/level_3",
+  "trades": [
+    "realistic_worldgen:naturalist/feather",
+    "realistic_worldgen:naturalist/study_5",
+    "realistic_worldgen:naturalist/study_6"
+  ]
+}

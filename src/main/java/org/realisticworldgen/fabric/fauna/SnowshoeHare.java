@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -134,7 +135,17 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
+        WildCompanions.register(this,goalSelector);
         Minds.wire(this,mind(),goalSelector);
+        // A patient hand can approach, but a real predator still takes priority.
+        goalSelector.addGoal(0,new TemptGoal(this,1.03,stack->WildCompanions.likes(this,stack),false) {
+            @Override public boolean canUse() {
+                var threat=mind().threat();
+                return hurtTime==0&&!isOnFire()&&!isInWater()&&!isInLava()&&!isPassenger()
+                        &&(threat==null||threat instanceof Player)&&super.canUse()
+                        &&player!=null&&!player.isSprinting()&&hasLineOfSight(player);
+            }
+        });
         // WATCH, FREEZE, BOLT in one goal; `Escape` null: it simply runs away.
         wary=new WaryGoal(this,mind(),RUN,null);
         goalSelector.addGoal(1,wary);
@@ -204,7 +215,8 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     }
     private boolean disturbed() {return mind().fear()>=.3F||alarm||getLastHurtByMob()!=null;}
     private boolean wantsToGraze() {
-        return !formHour(Year.withinDay(level().getDefaultClockTime()))&&mind().hunger()>.3F&&!alarm;
+        return !WildCompanions.bonded(this)&&!WildCompanions.eating(this)
+                &&!formHour(Year.withinDay(level().getDefaultClockTime()))&&mind().hunger()>.3F&&!alarm;
     }
     /** What a patch is worth: grass, fern and flowers in a summer coat; saplings, sweet berry bush and dead bush in a winter one (a
      *  moulting hare takes either). Pure. */
@@ -449,7 +461,8 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
     void serverTick() {
         if(bark!=null&&isNoAi()) bark.stop();
         if(coatDue(tickCount,getId())) readCoat();
-        var stage=reaction();
+        // A last running-only wary tick must not push a resting pet sideways.
+        var stage=WildCompanions.bonded(this)||WildCompanions.eating(this)?null:reaction();
         int thump=warningNow(stage)?1:0;
         boolean bolting=stage==WaryGoal.Stage.FLEE;
         byte jink=0;

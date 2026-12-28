@@ -18,6 +18,7 @@ public final class HuntingOwlModel extends EntityModel<HuntingOwlModel.State> {
     public static final class State extends LivingEntityRenderState {
         public float fly,launch,land,individual,progress;
         public float listening,heardYaw;
+        public float treat,rest;
         public PerchBird.Act act=PerchBird.Act.NONE;
     }
 
@@ -173,6 +174,41 @@ public final class HuntingOwlModel extends EntityModel<HuntingOwlModel.State> {
             legs[i].xRot=Mth.lerp(trail,-body.xRot+.51F*stride-.58F*cup,1.065F);
             legs[i].yScale=1-.36F*crouch-.14F*preen-.28F*Math.max(0,stride);
             feet[i].xRot=Mth.lerp(trail,.58F*cup-.51F*stride,1.73F);
+        }
+        if((s.treat>0||s.rest>0)&&fly==0&&s.launch==0&&s.land==0&&s.walkAnimationSpeed<.03F
+                &&s.act==PerchBird.Act.NONE)companion(s,t,own);
+    }
+
+    private static float pulse(float phase,float centre,float width) {
+        return MobAnimations.ease(1-Math.abs(phase-centre)/width);
+    }
+
+    /** Settle down over the feet and nod off against one shoulder. An offered morsel
+     * brings the head upright, then a dip, a smaller second bite, and a gulp. */
+    private void companion(State s,float t,float own) {
+        float p=s.treat,side=s.individual<.5F?1:-1;
+        float eating=MobAnimations.ease(p/.13F)*MobAnimations.ease((1-p)/.19F);
+        float tuck=s.rest*(1-eating);
+        float breath=Mth.sin(t*.095F+own);
+        float dip=pulse(p,.27F,.14F)+.65F*pulse(p,.48F,.10F);
+        float gulp=pulse(p,.66F,.16F);
+        float fluff=pulse(p,.81F,.17F);
+        float settle=s.rest*(.92F+.07F*breath)+.27F*dip;
+        body.y+=settle;
+        head.y+=.36F*tuck+.37F*dip-.37F*gulp;
+        head.z-=.43F*dip;
+        head.yRot=Mth.lerp(tuck,head.yRot,side*(snowy?.68F:1.06F));
+        head.yRot=Mth.lerp(eating,head.yRot,BirdAnimations.look(s.yRot,45)*.6F);
+        head.xRot+=tuck*(.27F+.035F*breath)+.48F*dip-.38F*gulp;
+        head.zRot=Mth.lerp(tuck,head.zRot*(1-eating),side*.23F)
+                +side*(snowy?.22F:.46F)*(pulse(p,.14F,.14F)-.65F*fluff);
+        tail.yRot+=side*fluff*.31F;
+        for(int i=0;i<2;i++) {
+            // Translate the hip up in body space so the talons stay planted throughout.
+            legs[i].y-=Mth.cos(body.xRot)*settle;
+            legs[i].z+=Mth.sin(body.xRot)*settle;
+            wings[i].root().y-=.47F*settle;
+            wings[i].arm().zRot+=(i==0?-1:1)*((snowy?.34F:.20F)*fluff+.07F*s.rest);
         }
     }
 }

@@ -44,7 +44,8 @@ public final class WildlifeCourtship {
 
         // A feeding belongs to the owner who offered it. Rest and growth timers survive transfers.
         boolean validFor(Entity animal) {
-            return feeder==null||animal instanceof TamableAnimal pet&&pet.isTame()
+            if(feeder==null)return !tag.isEmpty()||WildCompanions.ownerId(animal)==null;
+            return feeder.equals(WildCompanions.ownerId(animal))||animal instanceof TamableAnimal pet&&pet.isTame()
                     &&pet.getOwnerReference()!=null&&feeder.equals(pet.getOwnerReference().getUUID());
         }
     }
@@ -94,6 +95,9 @@ public final class WildlifeCourtship {
         // charges twice and leaves mixed pairs unable to mate. Respect the yak's lead check too.
         if(animal instanceof Yak yak&&(yak.isTamed()||!yak.leadAllows(player)))
             return InteractionResult.PASS;
+        UUID friend=WildCompanions.ownerId(animal);
+        if(friend!=null&&(!friend.equals(player.getUUID())||!player.isSecondaryUseActive()
+                ||WildCompanions.staying((Mob)animal)||WildCompanions.eating((Mob)animal)))return InteractionResult.PASS;
         var stack=player.getItemInHand(hand);
         if(stack.isEmpty()) return InteractionResult.PASS;
         String id=species(animal);
@@ -126,7 +130,7 @@ public final class WildlifeCourtship {
             if(swarm.count()>=swarm.maxCount()) return InteractionResult.SUCCESS;
             swarm.setCount(swarm.count()+1);
             mark(level,animal,RESTING,REST);
-        } else active.put(animal,new Timer(level.getGameTime()+LOVE,"",animal instanceof TamableAnimal?player.getUUID():null));
+        } else active.put(animal,new Timer(level.getGameTime()+LOVE,"",friend!=null||animal instanceof TamableAnimal?player.getUUID():null));
         // Keep the adults a player has fed, even once their pairing timer expires.
         if(animal instanceof PerchBird bird)bird.setWildAmbient(false);
         snack(level,player,hand,animal);
@@ -198,6 +202,7 @@ public final class WildlifeCourtship {
                 &&(!(e instanceof AgeableMob a)||a.getAge()==0)
                 &&(!(e instanceof Mob mob)||mob.getTarget()==null&&!mob.isBaby())
                 &&(!(e instanceof Animal animal)||!animal.isInLove())
+                &&(!(e instanceof Mob m)||!WildCompanions.staying(m))
                 &&(!(e instanceof TamableAnimal pet)||!pet.isOrderedToSit());
     }
 
@@ -208,6 +213,7 @@ public final class WildlifeCourtship {
 
     private static boolean sameOwner(Entity a,Entity b) {
         // Owner references compare UUIDs even while both players are offline.
+        if(!java.util.Objects.equals(WildCompanions.ownerId(a),WildCompanions.ownerId(b)))return false;
         return !(a instanceof TamableAnimal pet)||b instanceof TamableAnimal mate
                 &&pet.getOwnerReference()!=null&&pet.getOwnerReference().equals(mate.getOwnerReference());
     }
@@ -260,6 +266,8 @@ public final class WildlifeCourtship {
             baby.setOwnerReference(parent.getOwnerReference());
             baby.setTame(true,true);
         }
+        UUID friend=WildCompanions.ownerId(a);
+        if(friend!=null&&child instanceof Mob baby)WildCompanions.adopt(baby,friend);
         child.snapTo(a.position(),a.getYRot(),0);
         if(child instanceof AgeableMob ageable) {
             ageable.setAge(-GROW);

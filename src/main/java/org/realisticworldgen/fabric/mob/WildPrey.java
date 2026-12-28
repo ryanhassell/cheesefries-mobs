@@ -40,7 +40,8 @@ public final class WildPrey {
     /** The traits of a real entity. */
     public static Traits traits(LivingEntity e) {
         boolean tamed=e instanceof TamableAnimal t&&t.isTame()||e instanceof AbstractHorse h&&h.isTamed();
-        boolean owned=e instanceof OwnableEntity o&&o.getOwnerReference()!=null;
+        boolean owned=e instanceof OwnableEntity o&&o.getOwnerReference()!=null
+                ||e instanceof net.minecraft.world.entity.Mob mob&&org.realisticworldgen.fabric.fauna.WildCompanions.bonded(mob);
         // Keep the lead protection while the saved holder is still loading.
         boolean leashed=e instanceof Leashable l&&l.mayBeLeashed();
         return new Traits(tamed,owned,e.hasCustomName(),leashed,e instanceof AbstractVillager,e instanceof Player);

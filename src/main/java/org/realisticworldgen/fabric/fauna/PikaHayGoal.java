@@ -58,7 +58,8 @@ final class PikaHayGoal extends Goal {
         return pika.isAlive()&&!pika.isNoAi()&&pika.hurtTime==0&&!pika.isOnFire()
                 &&pika.onGround()&&!pika.isInWater()&&!pika.isInLava()&&!pika.isLeashed()
                 &&!pika.isPassenger()&&!pika.isVehicle()&&!pika.clipping()&&pika.sprig().isAir()
-                &&pika.getNavigation().isDone()&&pika.getTarget()==null;
+                &&pika.getNavigation().isDone()&&pika.getTarget()==null
+                &&!WildCompanions.bonded(pika)&&!WildCompanions.eating(pika);
     }
     @Override public boolean canUse() {
         var world=pika.level();

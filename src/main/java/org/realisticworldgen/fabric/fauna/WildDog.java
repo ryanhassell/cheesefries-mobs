@@ -21,11 +21,19 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** Nearby hunters share a short-lived chase. Either outcome ends with a reunion. */
-public final class WildDog extends PathfinderMob {
+public final class WildDog extends PathfinderMob implements ShinyCharm.LocalHost {
+    private boolean restoredLocalCoat;
+    @Override public boolean restoredLocalCoat() { return restoredLocalCoat; }
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        restoredLocalCoat = true;
+        super.readAdditionalSaveData(input);
+    }
+
     public enum Work { ROAM, FLANK, CHASE, RALLY, GREET }
     private static final EntityDataAccessor<Integer> WORK=SynchedEntityData.defineId(WildDog.class,EntityDataSerializers.INT);
     private static final Work[] ACTIONS=Work.values();

@@ -246,6 +246,15 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
         earRight.yRot=.44F-.15F*Mth.sin(t*.031F+own*2.6F)*(1-alarm)-alarm*.26F-air*.28F;
         earRight.xRot=-.12F-.20F*flickRight-asleep*1.00F+alarm*.10F-air*.52F;
 
+        if(hold>0) {
+            // A little satisfied head turn on the last bite, with the ears settling one after the other.
+            float relish=hold*MobAnimations.ease(Math.max(0,1-Math.abs(state.phase-.84F)/.16F));
+            head.zRot+=.15F*relish;
+            neck.xRot-=.08F*relish;
+            earLeft.xRot-=.26F*bite;
+            earRight.xRot-=.33F*relish;
+        }
+
         // ---- THE MEMBRANE ----
         // The outer faces of the folded fur turn upward as the wrists extend.
         // Keep some thickness so the wing has a visible edge at a grazing angle.
@@ -345,6 +354,7 @@ public final class SugarGliderModel extends EntityModel<SugarGliderRenderState> 
     public static boolean eyesShut(SugarGliderRenderState state) {
         if(state.sleep>.5F) return true;
         if(state.alarm>.1F) return false;
+        if(state.doing==MobBehaviour.Doing.GNAW&&state.phase>.78F&&state.phase<.91F) return true;
         if(state.doing==MobBehaviour.Doing.GROOM&&MobAnimations.stroke(state.phase*6%1,.42F)>.75F) return true;
         float p=state.ageInTicks*.0072F+state.individual*Mth.TWO_PI*1.3F;
         return p-Mth.floor(p)>.975F;

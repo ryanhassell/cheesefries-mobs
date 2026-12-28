@@ -14,6 +14,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
+import net.minecraft.world.entity.animal.fish.TropicalFish;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -111,6 +112,7 @@ abstract class WildlifeSpawnerMixin {
             target="Lnet/minecraft/server/level/ServerLevel;addFreshEntityWithPassengers(Lnet/minecraft/world/entity/Entity;)V"))
     private static void cheesefries$prepareSite(ServerLevel level,Entity entity,Operation<Void> original) {
         if(entity instanceof Mob mob)VanillaWildlife.prepare(mob,level);
+        if(entity instanceof TropicalFish fish)ShinyCharm.naturalClownfish(fish);
         original.call(level,entity);
     }
 }

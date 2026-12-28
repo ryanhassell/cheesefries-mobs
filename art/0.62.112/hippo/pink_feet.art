@@ -1,0 +1,381 @@
+@art 1
+@name pink_feet
+@kind model
+@size 64x64
+@model pink_feet.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+k = 9c8374   hide.calf_light
+l = 907569   hide.high
+m = 80665b   hide.mid
+b = 71574f   hide.low
+d = 614944   hide.shade
+s = 503a37   hide.deep
+u = 422f2e   hide.under
+n = ab9c80   adult_nail
+N = b6a892   calf_nail
+h = e4a99a   rose.light
+p = d89489   rose.shell
+r = ca8179   rose.warm
+t = b8716c   rose.turn
+g = a4605d   rose.crease
+a = 8c514f   rose.low
+f = 744346   rose.fold
+
+[adult_fl.0.top 7x8 @ 8,0]
+bmmmbbd
+mlllmmb
+llmkklm
+lmmlklm
+mlllmmb
+mkkllmb
+mlklmbb
+bmmmbdd
+
+[adult_fl.0.bottom 7x8 @ 15,0]
+ssddsss
+sdddbds
+ddbbdds
+dddddss
+dsssddu
+dsuudds
+sddssds
+nsndnsn
+
+[adult_fl.0.right 8x7 @ 0,8]
+bmmlmmmb
+bmmllmmb
+dbbmlldd
+ddbmmlmb
+dbbtrrmm
+dgrphhpr
+dtrppntn
+
+[adult_fl.0.front 7x7 @ 8,8]
+bmmllmm
+bmlkkll
+bbmllmm
+mmmbbbd
+rmmmbbd
+pprrgdd
+ntngndn
+
+[adult_fl.0.left 8x7 @ 15,8]
+mlmmmbbm
+lmmbbdmm
+mbbddbmm
+bbbmmmbd
+bmmlmbdd
+btgtmbds
+ntrrtgds
+
+[adult_fl.0.back 7x7 @ 23,8]
+bbmmmbb
+dbbmmbd
+ddbbddd
+sdbbbdd
+sdddbds
+ddssdds
+dsndnbd
+
+[adult_fr.0.top 7x8 @ 38,0]
+dbbmmmb
+bbmlllm
+bmllkkl
+mmllmll
+mlklmml
+mlkllmm
+bmllmmb
+ddmbbbd
+
+[adult_fr.0.bottom 7x8 @ 45,0]
+ssdsuus
+sddsssd
+dddbddd
+dsdbbbd
+ssdbdds
+suddsss
+ddssdds
+ndnsndn
+
+[adult_fr.0.right 8x7 @ 30,8]
+dbmmlllm
+bbmlmlmm
+bmmmbbbd
+dbmlmbbd
+ddmllmmb
+sdbmtggb
+sdagrtbn
+
+[adult_fr.0.front 7x7 @ 38,8]
+llmmmmb
+mlmkklm
+bmllmmb
+dbmmbbd
+dmbbbbt
+dbbrprp
+nsnantn
+
+[adult_fr.0.left 8x7 @ 45,8]
+mmbmllmb
+llmllmbd
+mlmmbbdd
+bbbdmmbd
+trppllmb
+phhprmmd
+nrnrtgdd
+
+[adult_fr.0.back 7x7 @ 53,8]
+bmlmmbb
+dbmmbbd
+dbbddds
+ddbbbds
+ddbmmdd
+dsdbbdd
+sdnsnds
+
+[adult_hl.0.top 7x8 @ 8,15]
+bbmmmbd
+mmllmmb
+mkklllm
+mlkmmkl
+mlmlklm
+bmlklmb
+bmmllbb
+dbbmmbd
+
+[adult_hl.0.bottom 7x8 @ 15,15]
+ssddsds
+ddbbdds
+sdbbdds
+sdddbds
+sussddd
+sussdds
+ddssdsu
+nsnsndn
+
+[adult_hl.0.right 8x7 @ 0,23]
+mmmlmmbb
+mlkllmbd
+bmlmmdbd
+ddbbdmmm
+bprbbmlm
+rphptblm
+trpptngn
+
+[adult_hl.0.front 7x7 @ 8,23]
+bmmlllm
+dmllmmb
+dbmmbbd
+mbbdbdd
+mllmmmb
+bgttrmb
+ngntndn
+
+[adult_hl.0.left 8x7 @ 15,23]
+llmmbbmm
+lmmbddmb
+mdmmdbbd
+bmlmmbdd
+bmllmbbd
+dbbbbgag
+nssdgttr
+
+[adult_hl.0.back 7x7 @ 23,23]
+bbmmbbd
+dbmmmbb
+sdbbbbd
+sddbddb
+ddbbbdg
+gtbddtr
+trnantr
+
+[adult_hr.0.top 7x8 @ 38,15]
+bmmbbbd
+mmlmlmm
+mllmklm
+mklmkkl
+lkkllml
+mllmmbm
+bmmbbmm
+ddmmbbb
+
+[adult_hr.0.bottom 7x8 @ 45,15]
+usdddss
+sddbbds
+sdmbbdd
+sddddds
+ddssuus
+dsuussd
+sdddsds
+nsndndn
+
+[adult_hr.0.right 8x7 @ 30,23]
+bmlmmbmm
+dmlklmll
+dbmlmmbb
+sdbbbbml
+ddbmmlmm
+dbmtttrb
+dbatprtn
+
+[adult_hr.0.front 7x7 @ 38,23]
+mlllmmb
+mmlkllm
+bbmlmmm
+dbmbbbd
+bmmmbbd
+tmbbgtg
+nandngn
+
+[adult_hr.0.left 8x7 @ 45,23]
+mlmmblmm
+llmlmlmb
+mmbbmmbd
+bbddbmmd
+bmmbbrrm
+gttbrphp
+ntnrrppr
+
+[adult_hr.0.back 7x7 @ 53,23]
+mmbbbmm
+bbddblm
+bdsdbmm
+ddsddbb
+gtbbmbd
+prgdbbd
+rtnsndd
+
+[calf_fl.0.top 3x4 @ 4,30]
+mlm
+lkk
+kkl
+mlm
+
+[calf_fl.0.bottom 3x4 @ 7,30]
+dbd
+bmd
+dbd
+NdN
+
+[calf_fl.0.right 4x3 @ 0,34]
+mllm
+mrph
+trpN
+
+[calf_fl.0.front 3x3 @ 4,34]
+lkl
+pmm
+NrN
+
+[calf_fl.0.left 4x3 @ 7,34]
+lkll
+mmmb
+Nrtb
+
+[calf_fl.0.back 3x3 @ 11,34]
+mlm
+bmm
+dbt
+
+[calf_fr.0.top 3x4 @ 18,30]
+mml
+kkl
+lkk
+mml
+
+[calf_fr.0.bottom 3x4 @ 21,30]
+ddb
+bmm
+bbd
+NbN
+
+[calf_fr.0.right 4x3 @ 14,34]
+mllk
+bmlm
+dtrN
+
+[calf_fr.0.front 3x3 @ 18,34]
+llm
+bmr
+NgN
+
+[calf_fr.0.left 4x3 @ 21,34]
+kllm
+hpll
+Nprb
+
+[calf_fr.0.back 3x3 @ 25,34]
+mml
+bmm
+sdb
+
+[calf_hl.0.top 3x4 @ 32,30]
+lmm
+lkl
+kkl
+lmm
+
+[calf_hl.0.bottom 3x4 @ 35,30]
+dbd
+mbd
+bdb
+NbN
+
+[calf_hl.0.right 4x3 @ 28,34]
+klmm
+rpml
+phrN
+
+[calf_hl.0.front 3x3 @ 32,34]
+mkl
+bml
+NrN
+
+[calf_hl.0.left 4x3 @ 35,34]
+lkml
+lmmb
+Nbtg
+
+[calf_hl.0.back 3x3 @ 39,34]
+mlm
+mbt
+tbp
+
+[calf_hr.0.top 3x4 @ 46,30]
+llm
+kkl
+mlk
+mll
+
+[calf_hr.0.bottom 3x4 @ 49,30]
+dbb
+dbm
+bdb
+NdN
+
+[calf_hr.0.right 4x3 @ 42,34]
+mlkl
+mmll
+brtN
+
+[calf_hr.0.front 3x3 @ 46,34]
+kll
+mlb
+NgN
+
+[calf_hr.0.left 4x3 @ 49,34]
+llkm
+lmph
+Nrrp
+
+[calf_hr.0.back 3x3 @ 53,34]
+mml
+rmb
+taf

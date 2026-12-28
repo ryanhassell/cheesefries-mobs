@@ -29,6 +29,7 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
 
     public static final class State extends LivingEntityRenderState {
+        final CompanionMotion companion=new CompanionMotion();
         public float climb,down,meal,rest,phase;
         boolean groundedMeal;
     }
@@ -41,6 +42,7 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
     @Override public Identifier getTextureLocation(State state) {return SKIN;}
     @Override public void extractRenderState(RedPanda e,State s,float partial) {
         super.extractRenderState(e,s,partial);
+        s.companion.read(e,partial);
         s.climb=Mth.lerp(partial,e.climbO,e.climb);
         s.down=Mth.lerp(partial,e.downO,e.down);
         s.rest=Mth.lerp(partial,e.restO,e.rest);
@@ -92,6 +94,11 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
             float t=s.ageInTicks,m=s.meal,r=s.rest,c=s.climb,d=s.down;
+            var pet=s.companion;
+            float treat=pet.meal()*(1-c),nap=pet.rest*(1-c)*(1-treat);
+            float quiet=1-nap-treat;
+            r=r*quiet+nap;
+            m=m*quiet+treat;
             float idle=Math.max(0,1-c-r-m),breath=Mth.sin(t*.095F+s.phase);
             float gait=s.walkAnimationPos*1.14F,walk=idle*Math.min(1,s.walkAnimationSpeed*1.6F);
             float stride=walk*.64F*Mth.cos(gait)+c*.5F*Mth.sin(t*.64F);
@@ -113,7 +120,28 @@ public final class RedPandaRenderer extends MobRenderer<RedPanda,RedPandaRendere
             tail.yRot=.17F*breath+.19F*walk*Mth.sin(gait*.5F)+.46F*r;
             tip.xRot=.2793F-.15F*r+.08F*Mth.sin(.095F*t+s.phase-.8F);
             tip.yRot=.19F*Mth.sin(.095F*t+s.phase-.65F)+.31F*r;
-            if(s.groundedMeal&&m>0&&r==0&&c==0&&d==0) {
+            if(treat>0||nap>0) {
+                // Swivel the muzzle towards the leading paw, then swap paws before swallowing.
+                float swap=treat*(pet.beat(.30F,.17F)-pet.beat(.57F,.17F));
+                float gulp=treat*pet.beat(.79F,.12F);
+                frontR.xRot+=.14F*swap;
+                frontL.xRot-=.14F*swap;
+                frontR.y-=.62F*Math.max(0,swap);
+                frontL.y+=.62F*Math.min(0,swap);
+                head.yRot-=.15F*swap;
+                head.zRot+=.12F*swap+.11F*nap;
+                head.xRot-=.26F*gulp;
+                muzzle.xRot+=.15F*gulp;
+                left.xRot-=.43F*gulp+.20F*nap;
+                right.xRot-=.36F*gulp+.26F*nap;
+                // Let the ringed tail fold around the resting flank.
+                tail.yRot+=.84F*nap;
+                tip.yRot+=.68F*nap+.31F*treat*pet.beat(.85F,.14F);
+                tail.xRot+=.12F*m;
+                rearR.y-=.1F*breath*m;
+                rearL.y=rearR.y;
+                contact.settle(body);
+            } else if(s.groundedMeal&&m>0&&r==0&&c==0&&d==0) {
                 // Lift the tail clear of the ground. Flex the hips so the chest can still rise and fall.
                 tail.xRot+=.12F*m;
                 rearR.y-=.1F*breath*m;

@@ -235,6 +235,11 @@ public class WildlifeJournalGameTests {
                 var fresh=type.create(helper.getLevel(),EntitySpawnReason.COMMAND);
                 fresh.setComponent(component,variant);
                 fresh.setUUID(new UUID(97473,low));
+                if (fresh instanceof TropicalFish fish && mark != null) {
+                    fish.setComponent(DataComponents.TROPICAL_FISH_BASE_COLOR,DyeColor.ORANGE);
+                    fish.setComponent(DataComponents.TROPICAL_FISH_PATTERN_COLOR,DyeColor.WHITE);
+                    ShinyCharm.naturalClownfish(fish);
+                }
                 ShinyCharm.onSpawn(helper.getLevel(),fresh);
                 var saved=FormLifecycleGameTests.reload(helper,fresh);
                 String expected=mark!=null&&mark.host().equals(form)?key:form;
@@ -250,6 +255,66 @@ public class WildlifeJournalGameTests {
             }
         }
         helper.assertTrue(remaining.isEmpty(),name+" unreachable forms "+remaining);
+    }
+
+    @GameTest
+    public void clownfishBucketKeepsTheThreeComponentsAndOnlyTheSeenBarCounts(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var from = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2,2,1)));
+        player.snapTo(from,0,0);
+        player.setYHeadRot(0);
+        String species = "minecraft_tropical_fish";
+        var book = player.getAdvancements().getOrStartProgress(
+                level.getServer().getAdvancements().get(id("wildlife/field_guide_v2")));
+        var marked = book.getCriterion(species + ".real_a");
+        var nativeKob = book.getCriterion(species + ".kob");
+        var at = h.absolutePos(new BlockPos(2,2,3));
+        var fish = EntityTypes.TROPICAL_FISH.create(level,EntitySpawnReason.NATURAL);
+        fish.setComponent(DataComponents.TROPICAL_FISH_PATTERN,TropicalFish.Pattern.KOB);
+        fish.setComponent(DataComponents.TROPICAL_FISH_BASE_COLOR,DyeColor.ORANGE);
+        fish.setComponent(DataComponents.TROPICAL_FISH_PATTERN_COLOR,DyeColor.WHITE);
+        fish.setUUID(new UUID(0x46495348L,6));
+        fish.snapTo(Vec3.atBottomCenterOf(at));
+        var old = (TropicalFish)FormLifecycleGameTests.reload(h,fish);
+        ShinyCharm.onSpawn(level,old);
+        h.assertTrue("kob".equals(WildlifeJournal.form(species,old)), "untagged resident is still native");
+        ShinyCharm.naturalClownfish(fish);
+        var saved = (TropicalFish)FormLifecycleGameTests.reload(h,fish);
+        var bucket = saved.getBucketItemStack();
+        saved.saveToBucketTag(bucket);
+        h.assertTrue(Clownfish.components(bucket) && "real_a".equals(WildlifeJournal.form(species,saved)), "saved host");
+        for (var dye : List.of(DataComponents.TROPICAL_FISH_PATTERN, DataComponents.TROPICAL_FISH_BASE_COLOR,
+                DataComponents.TROPICAL_FISH_PATTERN_COLOR)) {
+            var partial = bucket.copy();
+            partial.remove(dye);
+            ShinyCharm.releaseClownfish(old,partial,partial.get(DataComponents.BUCKET_ENTITY_DATA).copyTag());
+            h.assertTrue("kob".equals(WildlifeJournal.form(species,old)), "cannot infer missing component " + dye);
+        }
+        var legacy = bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+        legacy.putByte("realistic_worldgen:coat",(byte)5);
+        ShinyCharm.releaseClownfish(old,bucket,legacy);
+        h.assertTrue("kob".equals(WildlifeJournal.form(species,old)), "generic byte 5 cannot grant a bar");
+        h.assertFalse(marked.isDone() || nativeKob.isDone(), "capture is not observation");
+        ((net.minecraft.world.item.MobBucketItem)bucket.getItem()).checkExtraContent(player,level,bucket,at);
+        var fishHere = level.getEntitiesOfClass(TropicalFish.class,new net.minecraft.world.phys.AABB(at).inflate(1));
+        h.assertTrue(fishHere.size()==1,"one fish released");
+        var released = fishHere.getFirst();
+        try {
+            h.assertTrue(released.fromBucket() && Clownfish.host(released)
+                    && "real_a".equals(WildlifeJournal.form(species,released)), "release retains the mark");
+            released.snapTo(from.add(0,player.getEyeHeight()-.1,2));
+            WildlifeJournal.observe(level,player);
+            h.assertTrue(marked.isDone() && !nativeKob.isDone(), "broad bar only");
+            released.setComponent(DataComponents.TROPICAL_FISH_BASE_COLOR,DyeColor.RED);
+            h.assertTrue("kob".equals(WildlifeJournal.form(species,released))
+                    && WildlifeMorphs.skinPalette(released)==null, "Tomato Clownfish stays native");
+            WildlifeJournal.observe(level,player);
+            h.assertTrue(nativeKob.isDone() && marked.isDone(), "independent sightings");
+        } finally {
+            released.discard();
+        }
+        h.succeed();
     }
 
     @GameTest

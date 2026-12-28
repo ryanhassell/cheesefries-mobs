@@ -2,9 +2,11 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 581 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven pages cover 259 species and 586 collectible forms. A gray silhouette hints at each missing animal. Discover a form to reveal its name, model, coat and first sighting. Related species can share a silhouette. The book follows its reader, so handing your book to another player keeps your discoveries private.
 
 Click an animal on the left and a form on the right. Drag sideways to turn the model. Drag up and down or use **W** and **S** to tilt the animal. Press **R** or right-click the model to reset the angle. Click the preview or press **Space** to enlarge it. In close-up, use the left and right arrows to rotate. Press **Tab** or **Shift+Tab** to compare known coats without moving the model. **Esc** returns to the list. Flat creatures stay face-on.
+
+Hover over a discovered form to see the markings that identify it. For a real-world shiny, enlarge the model and hover over its name to read a short account of the animal or population behind the design. Observed frequencies refer to the animals in that study. The game uses its own odds.
 
 Use the arrow keys to select animals and **Tab** to browse forms. On the right page, scroll or use the small arrows below the list to browse longer collections like sheep colors. Your first sighting records the place where you saw the animal. On a Cheesefries planet, carry an Atlas and choose **Show on map** or press Enter to see the paw print in your current dimension. Creative players can use this without carrying an Atlas. If an old entry lacks a location, observe the animal again to add the pin.
 
@@ -19,7 +21,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 525 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 530 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -31,6 +33,12 @@ Use matching client and server versions for the expanded journal. The guide incl
 The Embered, Smoldered and Quicksilver Lurker keep their single historical entries. They have no extra variants or shiny rolls. Allays, Happy Ghasts, striders and passive sulfur cubes count. Hostile Minecraft mobs, including the killer rabbit, have no entry. Villagers, wandering traders and zombies stay out of the collection. Trader llamas count.
 
 Iron, copper and snow golems each have a single entry. Damage, oxidation and removing a pumpkin do not add entries. A skeleton horse counts only once it is tame, its trap is disarmed and it is free of hostile riders. The rider never counts.
+
+### Reading a field record
+
+The short description points out what to look for. Enlarge a discovered animal and hover over its name for the story behind its markings. **Field sighting** describes an observed animal, **Local population** a look associated with a place, **Pattern study** a documented pattern and **Domestic coat** a color or marking recorded in domestic animals. A pattern can be common in one place and unusual elsewhere. Fantasy animals have their own lore.
+
+[Browse all 45 real-world records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) for photographs and studies. The [appearance list](../src/main/resources/data/realistic_worldgen/wildlife_appearances.tsv) gives the sources for individual markings. The [field accounts](../src/main/resources/data/realistic_worldgen/wildlife_records.tsv) put them in context.
 
 ## Shiny Charm
 
@@ -84,9 +92,19 @@ In the Nether, leave open space beneath a bone block. Put away any soul soil and
 
 ## Coats
 
-The guide includes all 131 original Minecraft appearances in the collection. Twenty-four Minecraft species also have a total of 40 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing animals keep their saved appearance. A rabbit named Toast and a sheep named jeb_ hide their usual coats. Rename them to see the original colors before recording the sighting.
+The guide includes all 131 original Minecraft appearances in the collection. Twenty-five Minecraft species also have a total of 42 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing animals keep their saved appearance. A rabbit named Toast and a sheep named jeb_ hide their usual coats. Rename them to see the original colors before recording the sighting.
 
-Look for two new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). [Bay roan](https://vgl.ucdavis.edu/test/roan) horses have pale hairs over the shoulder and rump with a dark head and legs. On brown horses and foals, Bay roan and Bay dun each have one chance in sixteen. The other fourteen rolls keep the original coat. A foal keeps its marking as it grows.
+See [all five new markings](https://fauna-minecraftia.reliableion7.chatgpt.site/#new) side by side with the original animals. They can appear on new arrivals. An animal or bucket you already own keeps its markings.
+
+Look for the [light flank spots](https://www.llama.asn.au/downloads/LAA_Registry%20Guidelines_2025_d.pdf#page=6) of a brown trader llama. Cream tufts peek out on both sides of its blanket. On a creamy domestic llama, look for the dark spots along its neck instead. A spotted cria keeps its markings as it grows.
+
+Study the [side of a gharial’s tail](https://onlinelibrary.wiley.com/doi/10.1111/j.1365-2664.2012.02189.x). A wide dark blotch near the body and a smaller one toward the tip distinguish this pattern in the book. Both the gharial and trader llama markings are ordinary discoveries.
+
+Look for an orange and white clownfish with a [broad middle bar](https://www.science.nus.edu.sg/wp-content/uploads/sites/11/2024/07/42rbz927-930.pdf#page=2). The band stays wide up to the back. This ordinary marking can appear on new orange and white Kob fish. Catching one in a bucket preserves its markings.
+
+On a [reindeer](https://septentrio.uit.no/index.php/rangifer/article/download/2039/1899/7666#page=3), check the bridge and sides of the muzzle for a band of white fur. A pale chin by itself is normal. On a [hippo](https://wildatlife.org/remember-sox-the-hippo/), look just above the nails for uneven pink patches. Both markings appear on adults and calves. A marked calf keeps its pattern as it grows.
+
+The [two markings introduced in r127](https://fauna-minecraftia.reliableion7.chatgpt.site/#r127) are still available. [Bay roan](https://vgl.ucdavis.edu/test/roan) horses have pale hairs over the shoulder and rump with a dark head and legs. On brown horses and foals, Bay roan and Bay dun each have one chance in sixteen. The other fourteen rolls keep the original coat. A foal keeps its marking as it grows.
 
 On an [ocean sunfish](https://www.jstage.jst.go.jp/article/ichthy/19/0/19_1/_article/-char/en), look for pale spots above the small side fin. Turn the model to compare the two flanks. The spot patterns differ from one side to the other.
 
@@ -104,7 +122,7 @@ The [seven markings from r126](https://fauna-minecraftia.reliableion7.chatgpt.si
 * Check an adult camel’s [dark points](https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2019.00048/full) on the neck, shoulders, hump tip and tail.
 * The [pale brow](https://www.mdpi.com/2076-2615/16/12/1857) on an adult dolphin stands out from the side just above the eye.
 
-The [previous five patterns](https://fauna-minecraftia.reliableion7.chatgpt.site/#r125) are still available. A compatible new animal has a one in sixteen chance of its new pattern. The Shiny Charm affects only rare looks.
+The [previous five patterns](https://fauna-minecraftia.reliableion7.chatgpt.site/#r125) are still available. These five markings normally have a one in sixteen chance on a matching new animal. In the Fynbos biome, the Cape Dwarf Chameleon’s Fynbos pattern has a one in eight chance. The Shiny Charm affects only rare looks.
 
 * Watch an adult bee leave a newly generated tree nest. [Yellow side spots](https://www.mdpi.com/2075-4450/15/4/213) leave a gap across the back. The same bee keeps its spots when it returns to the hive.
 * On red and blue parrots, watch for [green tips](https://parrots.org/encyclopedia/scarlet-macaw/) between the yellow and blue wing feathers. You can still see them when the bird sits on a shoulder.
@@ -120,12 +138,15 @@ Some animals only have one documented appearance in this edition. The following 
 | River otter | Light brown | Piebald |
 | Sea otter | Reddish brown | — |
 | Moose | — | Piebald |
-| Squirrel | Alpine black | Piebald |
+| Squirrel | Alpine black | White tail |
 | Capybara | Gray-brown, yellow-brown | — |
 | Brown bear | Oat blond, dark chocolate | Tibetan collar |
 | Black bear | Cinnamon, slate | — |
 | Minecraft cat | Silver Mau, auburn van | Salmiak |
 | Minecraft horse | Bay dun or Bay roan on brown | — |
+| Gharial | Tail blotches | — |
+| Hippo | Pink feet | — |
+| Reindeer | White nose | — |
 | Ocean sunfish | Pale flank clusters | — |
 | Minecraft frog | Masked common frog on a temperate frog | — |
 | Minecraft sea turtle | Radiating shell on a new adult | — |
@@ -135,13 +156,23 @@ Some animals only have one documented appearance in this edition. The following 
 | Minecraft parrot | Green wing tips on a red and blue parrot | — |
 | Cape dwarf chameleon | Fynbos | — |
 | Red panda | Triangular cheek marks | — |
-| Minecraft trader llama | Black face and legs on brown | — |
+| Minecraft trader llama | Black face and legs or Light flank spots on brown | — |
+| Minecraft tropical fish | Broad middle bar on orange and white Kob | — |
 | Tiger | Split flank stripes on jungle | Pseudomelanistic |
 | Seahorse | Unbanded on yellow | — |
 | Spotted garden eel | Pinched flank | — |
 | Frostling (fantasy) | Polar night, ice floe | Blue ice |
 
 Look for a star beside **Shiny** after a rare sighting. Rare coats have no extra particles. The illustrated checklist links real appearances to their sources and labels fantasy designs as lore. The odds describe how the game chooses coats. Wild populations can differ.
+
+### Where to look for local markings
+
+For [five species](https://fauna-minecraftia.reliableion7.chatgpt.site/#habitat), the place where an animal first appears nudges the odds of its ordinary markings. You can still find each marking in other suitable habitats. Moving an animal across a boundary or loading an old world preserves its coat. Habitat leaves the shiny odds alone.
+
+- Look for African Wild Dogs with white spots across their flanks under tree cover. In open savanna, tan patches are more common.
+- Check Taiga and Old Growth Spruce Taiga for Alpine black squirrels.
+- Look on red sand for the Texas Horned Lizard’s Red soil markings and the Sidewinder’s Pink sand markings. On gravel or gray terracotta, look for Gray and Gray sand respectively.
+- The Fynbos pattern turns up twice as often on new Cape Dwarf Chameleons in the Fynbos biome. Their colors can change with their mood, but the markings stay the same.
 
 ## Finding Minecraft field variants
 
@@ -170,7 +201,8 @@ The base appearance is the coat the game selects before the independent field ro
 | Pig | Temperate | Hampshire, Old Spots | — |
 | Rabbit | Brown | English Spot, Japanese Harlequin | — |
 | Sheep | White | Welsh Torddu, Jacob spotting | — |
-| Trader llama | Brown | Black face and legs | — |
+| Trader llama | Brown | Black face and legs, Light flank spots | — |
+| Tropical fish | Orange and white Kob | Broad middle bar | — |
 | Sea turtle | Standard | Radiating shell | — |
 | Wolf | Woods | Grizzled saddle | — |
 

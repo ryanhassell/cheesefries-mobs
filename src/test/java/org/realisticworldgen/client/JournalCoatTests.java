@@ -71,6 +71,10 @@ class JournalCoatTests {
             boolean overlay = src.getNamespace().equals("minecraft");
             assertEquals(row[0].startsWith("minecraft_"), overlay, line);
             var original = open(src);
+            // The fish extends the dyed pattern into gaps above the opaque body on a separate layer.
+            boolean bar = ClownfishLayer.DESIGN.equals(palette.design());
+            if (bar) assertEquals(ClownfishLayer.PATTERN, src);
+            var fishBody = bar ? open(ClownfishLayer.BODY) : null;
             assertEquals(width, original.getWidth(), line);
             assertEquals(height, original.getHeight(), line);
             boolean emptySpace = false, hasPaint = false, changed = false;
@@ -106,6 +110,13 @@ class JournalCoatTests {
                     assertTrue(side, "Outside split flank panels at " + x + "," + y + " in " + id);
                 }
                 int base = original.getRGB(x,y);
+                if (bar && (pixel >>> 24) != 0) {
+                    assertEquals(0, base >>> 24, "Overlap with the native band at " + x + "," + y);
+                    assertEquals(255, fishBody.getRGB(x, y) >>> 24);
+                    assertTrue((y == 6 && (x == 2 || x == 11)) || (y == 2 && x >= 6 && x <= 9), line);
+                    changed = true;
+                    continue;
+                }
                 int result = overlay ? CoatPaint.stamp(base, base, pixel) : pixel;
                 if ((base >>> 24) != (result >>> 24)) fail("Cutout changed at " + x + "," + y + " in " + id);
                 if ((result >>> 24) != 0 && result != base) changed = true;
@@ -126,9 +137,11 @@ class JournalCoatTests {
                 "textures/coat/minecraft_mule.real_a/mule_baby.png"), Set.copyOf(muleSheets));
 
         var traderSheets = sheets.stream().map(Identifier::getPath)
-                .filter(p -> p.startsWith("textures/coat/minecraft_trader_llama.real_a/")).toList();
+                .filter(p -> p.startsWith("textures/coat/minecraft_trader_llama.")).toList();
         assertEquals(Set.of("textures/coat/minecraft_trader_llama.real_a/llama_brown.png",
-                "textures/coat/minecraft_trader_llama.real_a/llama_brown_baby.png"), Set.copyOf(traderSheets));
+                "textures/coat/minecraft_trader_llama.real_a/llama_brown_baby.png",
+                "textures/coat/minecraft_trader_llama.real_b/llama_brown.png",
+                "textures/coat/minecraft_trader_llama.real_b/llama_brown_baby.png"), Set.copyOf(traderSheets));
 
         var turtleSheets = sheets.stream().map(Identifier::getPath)
                 .filter(p -> p.startsWith("textures/coat/minecraft_turtle.real_a/")).toList();
@@ -162,7 +175,8 @@ class JournalCoatTests {
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
-                    || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a"));
+                    || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
+                    || key.equals("gharial.field_a") || key.equals("hippo.field_a") || key.equals("reindeer.field_a"));
             var marks = FieldMarks.get(species, form);
             var ink = WildlifeMorphs.skinPalette(species, form);
             assertEquals(extra, marks != null, key);
@@ -367,7 +381,6 @@ class JournalCoatTests {
         assertEquals("Black face and legs", WildlifeMorphs.label(species, "real_a"));
         assertEquals("brown", choice.variant());
         assertEquals(species + ".real_a", choice.palette().design());
-        assertNull(preview.select(species, "real_b"));
         assertNull(preview.select(species, "shiny"));
         var state = new net.minecraft.client.renderer.entity.state.LlamaRenderState();
         assertTrue(VanillaFaunaPreview.populate(state, choice, null));
@@ -391,6 +404,48 @@ class JournalCoatTests {
         assertFalse(state.isTraderLlama);
         assertEquals("creamy", preview.select("minecraft_llama", "real_a").variant());
     }
+
+    @Test void lightFlankSpotsAppendOneKnownBrownTraderLook() throws IOException {
+        String species = "minecraft_trader_llama";
+        assertEquals(java.util.List.of("creamy", "white", "brown", "gray", "real_a", "real_b"),
+                WildlifeMorphs.forms().get(species));
+        var preview = new VanillaFaunaPreview();
+        var spots = preview.select(species, "real_b");
+        assertEquals("Light flank spots", WildlifeMorphs.label(species, "real_b"));
+        assertEquals("brown", spots.variant());
+        assertEquals(species + ".real_b", spots.palette().design());
+        var state = new net.minecraft.client.renderer.entity.state.LlamaRenderState();
+        assertTrue(VanillaFaunaPreview.populate(state, spots, null));
+        assertTrue(state.isTraderLlama && !state.isBaby && state.bodyItem.isEmpty());
+        assertEquals(net.minecraft.world.entity.EntityTypes.TRADER_LLAMA, state.entityType);
+        assertEquals(net.minecraft.world.entity.animal.equine.Llama.Variant.BROWN, state.variant);
+        var domestic = preview.select("minecraft_llama", "real_b");
+        assertEquals("creamy", domestic.variant());
+        assertEquals("minecraft_llama.real_b", domestic.palette().design());
+        assertTrue(VanillaFaunaPreview.populate(state, domestic, null));
+        assertFalse(state.isTraderLlama);
+        assertEquals(net.minecraft.world.entity.animal.equine.Llama.Variant.CREAMY, state.variant);
+
+        for (boolean baby : new boolean[]{false, true}) {
+            var name = baby ? "llama_brown_baby.png" : "llama_brown.png";
+            var source = Identifier.parse("minecraft:textures/entity/llama/" + name);
+            var layer = MorphTextures.paintedId(source, spots.palette());
+            assertEquals("realistic_worldgen:textures/coat/" + species + ".real_b/" + name, layer.toString());
+            var mask = open(layer);
+            int left = 0, right = 0;
+            for (int y = 0; y < mask.getHeight(); y++) for (int x = 0; x < mask.getWidth(); x++) {
+                if ((mask.getRGB(x, y) >>> 24) == 0) continue;
+                // The adult body is rotated. Only the two side faces are painted on either layout.
+                assertTrue(baby ? y >= 28 && y < 34 : y >= 10 && y < 28);
+                if (baby ? x < 13 : x >= 29 && x < 39) left++;
+                else if (baby ? x >= 21 && x < 34 : x >= 51 && x < 61) right++;
+                else fail("Outside fleece at " + x + "," + y);
+            }
+            assertEquals(baby ? 19 : 51, left);
+            assertEquals(baby ? 15 : 42, right);
+        }
+    }
+
 
     @Test void insertingAnAdultRowKeepsEarlierRareSelectionAndPinByKey() {
         String world = "minecraft:overworld";
@@ -703,6 +758,79 @@ class JournalCoatTests {
             }
             assertEquals(56, changed, states.get(i));
         }
+    }
+
+    @Test void hippoAndReindeerHaveTheirOwnAdultAndCalfMarks() throws IOException {
+        for (String species : java.util.List.of("hippo", "reindeer")) {
+            var field = WildlifeMorphs.skinPalette(species, "field_a");
+            assertNotNull(field);
+            assertEquals(species + ".field_a", field.design());
+            assertNull(WildlifeMorphs.skinPalette(species, "base"));
+            boolean hippo = species.equals("hippo");
+            for (boolean calf : new boolean[]{false, true}) {
+                var source = hippo ? HippoRenderer.skin(calf)
+                        : calf ? ReindeerRenderer.CALF_TEXTURE : ReindeerRenderer.TEXTURE;
+                if (!calf) {
+                    assertEquals(source, FaunaStudies.body(species, "base").texture());
+                    assertEquals(source, FaunaStudies.body(species, "field_a").texture());
+                }
+                var path = source.getPath();
+                var mask = MorphTextures.paintedId(source, field);
+                assertEquals("textures/coat/" + field.design() + "/" + path.substring(path.lastIndexOf('/') + 1),
+                        mask.getPath());
+                var body = open(source);
+                var marked = open(mask);
+                assertEquals(body.getWidth(), marked.getWidth());
+                assertEquals(body.getHeight(), marked.getHeight());
+                int changed = 0;
+                for (int y = 0; y < body.getHeight(); y++) for (int x = 0; x < body.getWidth(); x++) {
+                    int a = body.getRGB(x,y), b = marked.getRGB(x,y);
+                    if (a == b) continue;
+                    assertEquals(255, a >>> 24);
+                    assertEquals(255, b >>> 24);
+                    boolean allowed;
+                    if (hippo) {
+                        // The two rigs place the four foot panels in different rows.
+                        allowed = calf
+                                ? y >= 31 && y <= 32 && x >= 10 && x <= 53 || y >= 39 && y <= 40 && x >= 1 && x <= 13
+                                : y >= 106 && y <= 108 && x >= 86 && x <= 105 || y >= 122 && y <= 124 && x >= 2 && x <= 87;
+                    } else {
+                        allowed = calf
+                                ? y >= 33 && y <= 36 && x >= 55 && x <= 64
+                                : y >= 37 && y <= 42 && x >= 94 && x <= 103;
+                    }
+                    assertTrue(allowed, "Outside the foot or muzzle panels in " + path + " at " + x + "," + y);
+                    changed++;
+                }
+                assertEquals(hippo ? (calf ? 42 : 131) : (calf ? 19 : 27), changed, path);
+            }
+        }
+    }
+
+    @Test void gharialBlotchesStayOnTheFourArticulatedTailSides() throws IOException {
+        String species = "gharial";
+        var source = FaunaStudies.body(species, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/gharial.png", source.toString());
+        assertEquals(source, FaunaStudies.body(species, "field_a").texture());
+        var drawing = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(species, "field_a"));
+        assertEquals("realistic_worldgen:textures/coat/gharial.field_a/gharial.png", drawing.toString());
+        var base = open(source);
+        var marked = open(drawing);
+        assertEquals(128, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        int[] counts = new int[4];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x,y), after = marked.getRGB(x,y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (y >= 34 && y <= 36 && x >= 38 && x <= 43) counts[0]++;
+            else if (y >= 34 && y <= 36 && x >= 56 && x <= 61) counts[1]++;
+            else if (y >= 33 && y <= 34 && x >= 70 && x <= 75) counts[2]++;
+            else if (y >= 33 && y <= 34 && x >= 84 && x <= 89) counts[3]++;
+            else fail("Outside gharial tail windows at "+x+","+y);
+        }
+        assertArrayEquals(new int[]{13,17,12,10}, counts);
     }
 
     @Test void sunfishPaleClustersStayOnOppositeFlanks() throws IOException {

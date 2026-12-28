@@ -1,0 +1,12 @@
+{
+  "wants": {
+    "id": "minecraft:ink_sac",
+    "count": 5
+  },
+  "gives": {
+    "id": "minecraft:emerald"
+  },
+  "xp": 10,
+  "max_uses": 8,
+  "reputation_discount": 0.05
+}

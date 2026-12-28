@@ -73,7 +73,7 @@ garter_snake	base,warm,pale	shiny	ink	ink	standard
 gemsbok	base	-	-	-	-
 geode_mimic	base,warm,pale	shiny	bronze	amber	legacy
 gerenuk	base,warm	-	ink	-	-
-gharial	base	-	-	-	-
+gharial	base,field_a	-	ink	-	-
 giant_anteater	base,warm,pale	shiny	ink	ink	standard
 giant_isopod	base	-	-	-	-
 giraffe	base,warm	-	ink	-	-
@@ -88,7 +88,7 @@ hedgehog	base	-	-	-	-
 hermit_crab	base	-	-	-	-
 heron	base,warm	shiny	ink	-	standard
 herring	base	-	-	-	-
-hippo	base	-	-	-	-
+hippo	base,field_a	-	ink	-	-
 hummingbird	base	-	-	-	-
 ibex	base	-	-	-	-
 ice_worm	base	-	-	-	-
@@ -154,8 +154,8 @@ minecraft_squid	base	-	-	-	-
 minecraft_strider	base	-	-	-	-
 minecraft_sulfur_cube	base	-	-	-	-
 minecraft_tadpole	base	-	-	-	-
-minecraft_trader_llama	creamy,white,brown,gray,real_a	-	ink	-	-
-minecraft_tropical_fish	kob,sunstreak,snooper,dasher,brinely,spotty,flopper,stripey,glitter,blockfish,betty,clayfish	-	-	-	-
+minecraft_trader_llama	creamy,white,brown,gray,real_a,real_b	-	ink	ink	-
+minecraft_tropical_fish	kob,sunstreak,snooper,dasher,brinely,spotty,flopper,stripey,glitter,blockfish,betty,clayfish,real_a	-	ink	-	-
 minecraft_turtle	base,real_a	-	ink	-	-
 minecraft_wolf	pale,spotted,snowy,black,ashen,rusty,woods,chestnut,striped,real_a	-	ink	-	-
 minnow	base	-	-	-	-
@@ -195,7 +195,7 @@ red_deer	base	shiny	-	-	standard
 red_kangaroo	base	-	-	-	-
 red_panda	base,field_a	-	ink	-	-
 reef_shark	base	shiny	-	-	standard
-reindeer	base	-	-	-	-
+reindeer	base,field_a	-	ink	-	-
 rhinoceros_hornbill	base,warm	-	ink	-	-
 rift_bound	base,warm,pale	shiny	indigo	sea_glass	legacy
 ring_tailed_lemur	base	shiny	-	-	standard

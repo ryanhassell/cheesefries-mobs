@@ -57,7 +57,8 @@ import java.util.UUID;
  *  </ul>
  *  The render contract is {@link #work()}, {@link #tellSync()}, {@link #waterline()} and {@link #individual()}; the client reads
  *  them in {@code HippoRenderState}. */
-public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy,BreathGoal.Diver,RideParentGoal.Carrier,RideParentGoal.Young {
+public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy,BreathGoal.Diver,RideParentGoal.Carrier,RideParentGoal.Young,
+        ShinyCharm.FreshFieldHost {
     /** Every state the model draws that the server decides (walk and trot are read from the speed on the client). */
     public enum Work {IDLE,SUBMERGE,SURFACE,BED_WALK,GRAZE,YAWN,CHARGE,SLEEP,CHARGE_TELL}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Hippo.class,EntityDataSerializers.BYTE);
@@ -91,6 +92,14 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
 
     @Override public boolean checkSpawnObstruction(net.minecraft.world.level.LevelReader level) {
         return org.realisticworldgen.fabric.mob.WaterSpawn.fits(this,level);
+    }
+
+    private transient boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first=freshCoat;
+        freshCoat=false;
+        return first;
     }
 
     public Hippo(EntityType<? extends Hippo> type,Level level) {
@@ -282,6 +291,7 @@ public final class Hippo extends Animal implements Mind.Holder,MobBehaviour.Busy
         if(parent!=null) output.store("Parent",UUIDUtil.CODEC,parent);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false; // A resident without a saved choice must keep its original appearance.
         super.readAdditionalSaveData(input);
         pool=input.getLong("Pool").map(BlockPos::of).orElse(null);
         parent=input.read("Parent",UUIDUtil.CODEC).orElse(null);

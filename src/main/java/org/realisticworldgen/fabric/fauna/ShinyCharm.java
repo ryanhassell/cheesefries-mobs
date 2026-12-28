@@ -15,6 +15,7 @@ import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
@@ -28,6 +29,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.animal.equine.SkeletonHorse;
+import net.minecraft.world.entity.animal.fish.TropicalFish;
 import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.monster.Enemy;
@@ -36,6 +38,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant;
 import net.minecraft.world.level.block.entity.CopperGolemStatueBlockEntity;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ImposterProtoChunk;
 import net.minecraft.world.level.chunk.ProtoChunk;
 import net.minecraft.world.level.storage.loot.LootTable;
@@ -43,6 +46,7 @@ import net.minecraft.world.level.storage.loot.functions.CopyComponentsFunction;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
@@ -64,9 +68,6 @@ public final class ShinyCharm {
     // A saved miss and a hit on fresh-only field slots live outside both historical
     // 0..3 and Minecraft's 4..7. Neither is a possible UUID fallback.
     static final byte FRESH_BASE = 8, FRESH_FIELD_A = 9;
-    // Byte 6 already decoded as slot B, but no prior horse had an active B.
-    // Never make that old value visible when enabling the new brown marking.
-    private static final byte HORSE_ROAN = 10;
     static final String COAT_KEY = "realistic_worldgen:wildlife_coat";
     private static final String STORED_COAT = "realistic_worldgen:coat";
     private static AttachmentType<Byte> saved;
@@ -127,12 +128,17 @@ public final class ShinyCharm {
         });
     }
 
+    /** A restored UUID-only animal keeps its historical appearance even if someone reinserts it. */
+    public interface LocalHost {
+        boolean restoredLocalCoat();
+    }
+
     public interface HorseHistory {
         boolean cheesefries$restoredHorse();
     }
 
-    private static boolean restoredHorse(Entity animal) {
-        return animal.getType() == EntityTypes.HORSE
+    private static boolean restoredMount(Entity animal) {
+        return wire(animal) != FieldWire.STANDARD
                 && (!(animal instanceof HorseHistory history) || history.cheesefries$restoredHorse());
     }
 
@@ -140,10 +146,16 @@ public final class ShinyCharm {
         return saved == null ? null : ((AttachmentTarget) entity).getAttached(saved);
     }
 
+    /** A constructor-created animal may consume one ordinary draw. Loading saved data closes it. */
+    public interface FreshFieldHost {
+        boolean claimFreshCoat();
+    }
+
     private static boolean freshField(Entity entity) {
         return entity instanceof DwarfChameleon || entity instanceof Tiger
-                || (entity instanceof RedPanda || entity instanceof Seahorse
-                    || entity instanceof GardenEel || entity instanceof Sunfish) && WildlifeMorphs.hasRoll(entity);
+                || (entity instanceof FreshFieldHost || entity instanceof RedPanda || entity instanceof Seahorse
+                    || entity instanceof GardenEel || entity instanceof Sunfish || entity instanceof Gharial)
+                    && WildlifeMorphs.hasRoll(entity);
     }
 
     static byte coat(Entity entity) {
@@ -152,7 +164,8 @@ public final class ShinyCharm {
 
     static byte coat(Entity entity, boolean legacy) {
         var value = stored(entity);
-        if (WildlifeMorphs.minecraft(entity)) return atAge(entity, fieldResult(value, entity.getType() == EntityTypes.HORSE));
+        if (entity instanceof TropicalFish) return Clownfish.host(entity) ? Clownfish.decode(value) : 0;
+        if (WildlifeMorphs.minecraft(entity)) return atAge(entity, wire(entity).decode(value));
         if (value != null && freshField(entity)) {
             if (value == FRESH_BASE) return 0;
             if (value == FRESH_FIELD_A) return FRESH_FIELD_A;
@@ -172,23 +185,42 @@ public final class ShinyCharm {
         return stored != null && stored >= FIELD && stored <= FIELD + SHINY ? (byte) (stored - FIELD) : 0;
     }
 
-    static byte fieldResult(Byte value, boolean horse) {
-        if (horse && value != null) {
-            if (value == HORSE_ROAN) return 2;
-            if (value == FIELD + 2) return 0;
+    // Byte 6 belongs to the original second slots, including domestic llama.
+    // Later B additions must never activate an old 6 or each other's saved byte.
+    enum FieldWire {
+        STANDARD(6), HORSE(10), TRADER(11);
+
+        private final byte second;
+
+        FieldWire(int second) {
+            this.second = (byte) second;
         }
-        return fieldResult(value);
+
+        byte decode(Byte value) {
+            if (value == null) return 0;
+            if (value == second) return 2;
+            if (value == FIELD + 2 || (this == TRADER && value == FIELD + SHINY)) return 0;
+            return fieldResult(value);
+        }
+
+        byte encode(byte choice) {
+            return choice == 2 ? second : (byte) (FIELD + choice);
+        }
     }
 
-    static byte encodedField(byte choice, boolean horse) {
-        return horse && choice == 2 ? HORSE_ROAN : (byte) (FIELD + choice);
+    private static FieldWire wire(Entity animal) {
+        if (animal.getType() == EntityTypes.HORSE) return FieldWire.HORSE;
+        if (animal.getType() == EntityTypes.TRADER_LLAMA) return FieldWire.TRADER;
+        return FieldWire.STANDARD;
     }
 
     private static byte encoded(Entity entity, byte choice) {
-        return WildlifeMorphs.minecraft(entity) ? encodedField(choice, entity.getType() == EntityTypes.HORSE) : choice;
+        return WildlifeMorphs.minecraft(entity) ? wire(entity).encode(choice) : choice;
     }
 
     private static void remember(Entity entity, byte choice) {
+        // A generic conversion or preservation must never mint a tropical fish decision.
+        if (entity instanceof TropicalFish) return;
         if (saved != null && (choice >= 0 && choice <= SHINY
                 || freshField(entity) && (choice == FRESH_BASE || choice == FRESH_FIELD_A))) {
             ((AttachmentTarget) entity).setAttached(saved, encoded(entity, choice));
@@ -270,6 +302,28 @@ public final class ShinyCharm {
         return fieldDraw(id) == 0 ? FRESH_FIELD_A : FRESH_BASE;
     }
 
+    static byte dwarfChoice(UUID id, boolean fynbos) {
+        return fynbos && fieldDraw(id) == 1 ? FRESH_FIELD_A : freshFieldChoice(id);
+    }
+
+    // Only the first, server-side choice reads the habitat. World generation supplies
+    // the new chunk directly and never consults players or the live chunk source.
+    static byte localChoice(Entity animal, ServerLevel level, ChunkAccess generated) {
+        UUID id = animal.getUUID();
+        if (WildlifeMorphs.eligible(animal)) {
+            long draw = roll(id, WildlifeMorphs.legacyRoll(animal));
+            if (draw == 0 || level != null && bonusCandidate(draw) && carrier(level, animal) != null) return SHINY;
+        }
+        if (!needsHabitat(id)) return ExtraCoats.ordinary(id);
+        return BirthHabitat.sample(animal, level, generated).ordinary(id);
+    }
+
+    // Only buckets 0..14 differ from NONE under any current bias. Check after rarity
+    // and the charm, before even fetching a chunk or probing up to 25 canopy columns.
+    static boolean needsHabitat(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 15;
+    }
+
     static byte fieldOrdinary(String species, UUID id) {
         int draw = fieldDraw(id);
         if (draw > 1) return 0;
@@ -281,13 +335,34 @@ public final class ShinyCharm {
     // The synced attachment setter calls PlayerLookup.tracking even before a mob is tracked.
     // Decide here without a charm, then persist directly in the one new, worker-owned record.
     public static void insertGenerated(ServerLevelAccessor level, Entity animal, Runnable insert) {
-        if (level instanceof WorldGenRegion region && saved != null && WildlifeMorphs.minecraft(animal)
-                && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && !restoredHorse(animal)
+        // These new field coats have no UUID fallback after the proto record is loaded.
+        boolean fieldHost = animal instanceof FreshFieldHost || animal instanceof Gharial;
+        if (level instanceof WorldGenRegion region && saved != null && !(animal instanceof TropicalFish)
+                && (WildlifeMorphs.minecraft(animal) || fieldHost || animal instanceof DwarfChameleon
+                    || animal instanceof LocalHost host && !host.restoredLocalCoat())
+                && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && !restoredMount(animal)
                 && WildlifeMorphs.canRoll(animal)
                 && region.getCenter().equals(animal.chunkPosition())
                 && region.getChunk(region.getCenter().x(), region.getCenter().z()) instanceof ProtoChunk chunk
                 && !(chunk instanceof ImposterProtoChunk)) {
-            appendGenerated(chunk.getEntities(), animal.getUUID(), encoded(animal, generatedChoice(animal)), insert);
+            byte choice;
+            if (animal instanceof LocalHost) choice = localChoice(animal, null, chunk);
+            else if (animal instanceof DwarfChameleon dwarf) {
+                if (!dwarf.claimFreshCoat()) {
+                    insert.run();
+                    return;
+                }
+                choice = dwarfChoice(animal.getUUID(), BirthHabitat.fynbos(null, chunk, animal.blockPosition()));
+            } else if (fieldHost) {
+                boolean fresh = animal instanceof Gharial gharial ? gharial.claimFreshCoat()
+                        : ((FreshFieldHost) animal).claimFreshCoat();
+                if (!fresh) {
+                    insert.run();
+                    return;
+                }
+                choice = freshFieldChoice(animal.getUUID());
+            } else choice = generatedChoice(animal);
+            appendGenerated(chunk.getEntities(), animal.getUUID(), encoded(animal, choice), insert);
             return;
         }
         insert.run();
@@ -337,8 +412,22 @@ public final class ShinyCharm {
         if (!data.contains(COAT_KEY)) data.putByte(COAT_KEY, encodedCoat);
     }
 
+    // Only the natural pack insertion site knows the dyes are final and the fish is new.
+    public static void naturalClownfish(TropicalFish fish) {
+        if (saved == null || fish.fromBucket() || !Clownfish.host(fish)
+                || !WildlifeMorphs.canRoll(fish) || stored(fish) != null) return;
+        byte choice = fieldOrdinary("minecraft_tropical_fish", fish.getUUID());
+        ((AttachmentTarget) fish).setAttached(saved, choice == 1 ? Clownfish.BAR : Clownfish.NATIVE);
+    }
+
     public static void onSpawn(ServerLevel level, Entity animal) {
-        if (saved == null || !WildlifeMorphs.hasRoll(animal) || stored(animal) != null || restoredHorse(animal)) return;
+        if (animal instanceof TropicalFish) return;
+        if (saved == null || !WildlifeMorphs.hasRoll(animal) || stored(animal) != null || restoredMount(animal)) return;
+        if (animal instanceof LocalHost host) {
+            if (!host.restoredLocalCoat() && WildlifeMorphs.canRoll(animal))
+                remember(animal, localChoice(animal, level, null));
+            return;
+        }
         boolean freshOnly = freshField(animal);
         if (freshOnly) {
             boolean fresh = animal instanceof DwarfChameleon c ? c.claimFreshCoat()
@@ -346,7 +435,9 @@ public final class ShinyCharm {
                     : animal instanceof GardenEel eel ? eel.claimFreshCoat()
                     : animal instanceof Seahorse fish ? fish.claimFreshCoat()
                     : animal instanceof Sunfish sunfish ? sunfish.claimFreshCoat()
-                    : ((RedPanda) animal).claimFreshCoat();
+                    : animal instanceof Gharial gharial ? gharial.claimFreshCoat()
+                    : animal instanceof RedPanda panda ? panda.claimFreshCoat()
+                    : animal instanceof FreshFieldHost host && host.claimFreshCoat();
             if (!fresh) return;
         }
         if (freshOnly || WildlifeMorphs.minecraft(animal)) {
@@ -356,6 +447,8 @@ public final class ShinyCharm {
                     && (roll == 0 || bonusCandidate(roll) && carrier(level, animal) != null);
             // Keep natural and charm-promoted jungle tigers ahead of the independent field draw.
             if (rare) remember(animal, SHINY);
+            else if (animal instanceof DwarfChameleon)
+                remember(animal, dwarfChoice(animal.getUUID(), BirthHabitat.fynbos(level, null, animal.blockPosition())));
             else remember(animal, freshOnly ? freshFieldChoice(animal.getUUID())
                     : atAge(animal, fieldOrdinary(WildlifeMorphs.species(animal), animal.getUUID())));
             return;
@@ -404,6 +497,13 @@ public final class ShinyCharm {
 
     public static void saveBucket(Mob mob, ItemStack stack) {
         if (saved == null || (!WildlifeMorphs.hasRoll(mob) && !(mob instanceof Canary))) return;
+        if (mob instanceof TropicalFish) {
+            // The native dye components are copied onto the stack only after this hook.
+            Byte value = stored(mob);
+            if (Clownfish.known(value) && Clownfish.host(mob) && stack.is(Items.TROPICAL_FISH_BUCKET))
+                CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, value));
+            return;
+        }
         if (mob instanceof Seahorse) {
             // Preserve the actual hit OR miss. Never manufacture a legacy UUID coat on capture.
             Byte choice = stored(mob);
@@ -417,7 +517,17 @@ public final class ShinyCharm {
         });
     }
 
+    public static void releaseClownfish(TropicalFish fish, ItemStack source, CompoundTag tag) {
+        if (saved == null || !Clownfish.host(fish) || !WildlifeMorphs.canRoll(fish)
+                || !source.is(Items.TROPICAL_FISH_BUCKET)
+                || !Clownfish.components(source) || stored(fish) != null) return;
+        if (tag.get(STORED_COAT) instanceof ByteTag code && Clownfish.known(code.byteValue()))
+            ((AttachmentTarget) fish).setAttached(saved, code.byteValue());
+    }
+
     public static void loadBucket(Mob mob, CompoundTag tag) {
+        // Only MobBucketItem.spawn has the original stack to validate all three components.
+        if (mob instanceof TropicalFish) return;
         if (saved != null && WildlifeMorphs.hasRoll(mob)) {
             byte value = tag.getByteOr(STORED_COAT, (byte) -1);
             // The common hook precedes Seahorse.setVariant. Inspect the saved host, not constructor yellow.

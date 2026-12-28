@@ -1,5 +1,7 @@
 package org.realisticworldgen.fabric;
 
+import org.realisticworldgen.fabric.fauna.ShinyCharm;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ItemParticleOption;
@@ -37,6 +39,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdSeason;
+import org.realisticworldgen.fabric.fauna.WildCompanions;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Bursts;
 import org.realisticworldgen.fabric.mob.Cling;
@@ -82,7 +85,10 @@ import java.util.function.Function;
  *  <h2>Where it lives</h2>
  *  In a HOLLOW (R303). It takes the nearest one nothing else has -- a rot hole, or a woodpecker's old nest -- and sleeps
  *  in it through the night and through the rain with its face in the opening, and it stores nuts in it. */
-public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.Keeps {
+public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.Keeps, ShinyCharm.LocalHost {
+    private boolean restoredLocalCoat;
+    @Override public boolean restoredLocalCoat() { return restoredLocalCoat; }
+
     /** What it is doing, which is what the model draws. */
     public enum Work {SIT,RUN,FREEZE,CLIMB,CLING,LEAP,DIG,EAT,STRIP,SCOLD,DEN,SNIFF}
     /** R433. What it knows, wants and fears ({@link Mind}), ticked from its own AI on the server. */
@@ -171,6 +177,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     }
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
+        WildCompanions.register(this,goalSelector);
         goalSelector.addGoal(2,new BreedGoal(this,1.0));
         offer=new NutOfferGoal();
         goalSelector.addGoal(3,offer);
@@ -224,18 +231,29 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     // ---------------------------------------------------------------- the tick
 
     @Override public void aiStep() {
+        // The woodland routine uses manual travel outside the goal selector.
+        // Release the old path before a companion goal installs its own.
+        boolean companion=!level().isClientSide()&&(WildCompanions.bonded(this)||WildCompanions.eating(this));
+        if(companion) {
+            if(bursts.going()) bursts.stop();
+            if(inDen||cling.on()||leapTicks>0||errand!=Errand.NONE||raid!=null) leaveErrand();
+            if(entityData.get(HELD)!=0) entityData.set(HELD,(byte)0);
+            threat=null;
+        }
         super.aiStep();
         if(level().isClientSide()) {ease();return;}
         if(!isLocalInstanceAuthoritative()) return;
-        if(!stillAtTree()) {
-            if(inDen&&den!=null) org.realisticworldgen.fabric.wood.WoodIndex.tenants(level(),den,0);
-            if(errand==Errand.RAID&&raid!=null&&level() instanceof ServerLevel server) {
-                org.realisticworldgen.fabric.mob.Spots.Claims.of(server).release(raid,org.realisticworldgen.fabric.mob.EggRaidGoal.CLAIM,getUUID());
-                raid=null;
+        if(companion) {
+            // Finish any food already in its paws without modifying a cache or nest.
+            if(carrying()!=null&&getDeltaMovement().horizontalDistanceSqr()<.001) {
+                setWork(Work.EAT);
+                eating();
+            } else {
+                setWork(getDeltaMovement().horizontalDistanceSqr()>=.001?Work.RUN:Work.SIT);
             }
-            inDen=false;leapTicks=0;errandAt=null;
-            toGround();
+            return;
         }
+        if(!stillAtTree()) leaveErrand();
         byte held=(byte)((cling.on()?1:0)|(inDen?2:0)|(leapTicks>0?4:0));
         if(entityData.get(HELD)!=held) entityData.set(HELD,held);
         if(fed>0) fed--;
@@ -252,6 +270,15 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         }
         entityData.set(DOWN,false);
         groundWork();
+    }
+    private void leaveErrand() {
+        if(inDen&&den!=null) org.realisticworldgen.fabric.wood.WoodIndex.tenants(level(),den,0);
+        if(raid!=null&&level() instanceof ServerLevel server) {
+            org.realisticworldgen.fabric.mob.Spots.Claims.of(server).release(raid,org.realisticworldgen.fabric.mob.EggRaidGoal.CLAIM,getUUID());
+            raid=null;
+        }
+        inDen=false;leapTicks=0;errandAt=null;
+        toGround();
     }
     private boolean ready(BlockPos pos) {
         return level().getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4)!=null;
@@ -270,7 +297,10 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
     }
     /** What it runs from: a player who is not a spectator, and anything that hunts small animals in a wood. */
     private boolean fears(Entity entity) {
-        if(entity instanceof Player player) return !player.isSpectator()&&!player.isCreative()||player.isCreative()&&entity.distanceToSqr(this)<36;
+        if(entity instanceof Player player) {
+            if(!player.isSprinting()&&player.isHolding(stack->WildCompanions.likes(this,stack))) return false;
+            return !player.isSpectator()&&(!player.isCreative()||entity.distanceToSqr(this)<36);
+        }
         return entity instanceof net.minecraft.world.entity.animal.fox.Fox||entity instanceof net.minecraft.world.entity.animal.wolf.Wolf
                 ||entity instanceof net.minecraft.world.entity.animal.feline.Cat||entity instanceof net.minecraft.world.entity.animal.feline.Ocelot
                 ||entity instanceof BrownBear;
@@ -293,7 +323,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         private Player visitor;
         private boolean shown;
 
-        NutOfferGoal() {super(Squirrel.this,1.1,Squirrel.this::isFood,true);}
+        NutOfferGoal() {super(Squirrel.this,1.1,stack->WildCompanions.likes(Squirrel.this,stack),true);}
 
         @Override protected void navigateTowards(Player target) {
             if(work!=Work.SNIFF) super.navigateTowards(target);
@@ -310,7 +340,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         private boolean offered() {
             if(!isRunning()||player==null||!player.isAlive()||player.isRemoved()||player.level()!=level()
                     ||!player.isShiftKeyDown()||player.isSpectator()||player.isPassenger()
-                    ||!isFood(player.getMainHandItem())&&!isFood(player.getOffhandItem())) return false;
+                    ||!player.isHolding(stack->WildCompanions.likes(Squirrel.this,stack))) return false;
             if(!isAlive()||isNoAi()||bursts.going()||!onGround()||isPassenger()||isVehicle()||isInWater()||isInLava()
                     ||isOnFire()||isInPowderSnow||hurtTime>0||isInLove()||carrying()!=null||threat!=null
                     ||mind().threat()!=null&&mind().threat()!=player||mind().fear()>=.8F) return false;
@@ -336,6 +366,12 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
 
     private void groundWork() {
         if(offer!=null&&offer.sniff()) return;
+        // Don't start a new foraging trip while vanilla temptation is bringing us to a hand.
+        if(offer!=null&&offer.isRunning()&&threat==null&&errand==Errand.NONE&&!bursts.going()
+                &&(work==Work.SIT||work==Work.RUN)) {
+            setWork(getDeltaMovement().horizontalDistanceSqr()>=.001?Work.RUN:Work.SIT);
+            return;
+        }
         // Something coming, and close: for the nearest tree, in hard bursts. A tree is the only safety a squirrel has.
         if(threat!=null&&threatDistance()<BOLT&&errand!=Errand.FLEE) {
             var trunk=nearestTrunk(TREE_RUN);
@@ -1097,7 +1133,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
 
     @Override public boolean hurtServer(ServerLevel level,DamageSource source,float damage) {
         boolean hurt=super.hurtServer(level,source,damage);
-        if(hurt&&isAlive()) {
+        if(hurt&&isAlive()&&!WildCompanions.bonded(this)&&!WildCompanions.eating(this)) {
             // The normal hurt event already plays on impact. Keep the den squeak separate.
             if(inDen&&den!=null) {inDen=false;}
             if(!cling.on()) {
@@ -1119,6 +1155,7 @@ public final class Squirrel extends Animal implements Mind.Holder,MobBehaviour.K
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        restoredLocalCoat = true;
         super.readAdditionalSaveData(input);
         fed=input.getIntOr("Fed",FED);
         entityData.set(CARRY,input.getByteOr("Carry",(byte)0));

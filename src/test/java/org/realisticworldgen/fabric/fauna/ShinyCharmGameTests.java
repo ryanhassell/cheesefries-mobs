@@ -8,9 +8,12 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.RandomSource;
+import net.minecraft.util.StaticCache2D;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.Entity;
@@ -26,6 +29,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.TypedEntityData;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -33,6 +37,11 @@ import net.minecraft.world.level.block.WeatheringCopper;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity.Occupant;
 import net.minecraft.world.level.block.entity.CopperGolemStatueBlockEntity;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkPyramid;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.feature.treedecorators.BeehiveDecorator;
 import net.minecraft.world.level.levelgen.feature.treedecorators.TreeDecorator;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -80,6 +89,70 @@ public class ShinyCharmGameTests {
         animal.snapTo(pos, 0, 0);
         h.assertTrue(h.getLevel().addFreshEntity(animal), "insert animal " + seed);
         return animal;
+    }
+
+    @GameTest
+    public void generatedCoatUsesTheProtoChunkAndSurvivesAdmissionAndReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var feet = new BlockPos(2, 2, 2);
+        var pos = h.absolutePos(feet);
+        h.setBlock(feet.below(), Blocks.STONE);
+        var center = ChunkPos.containing(pos);
+        var chunk = new ProtoChunk(center, UpgradeData.EMPTY, level,
+                PalettedContainerFactory.create(level.registryAccess()), null);
+        chunk.setBlockState(pos.below(), Blocks.RED_SAND.defaultBlockState());
+
+        // Give vanilla's WorldGenRegion a single isolated center, never a server-owned chunk.
+        var holder = new GenerationChunkHolder(center) {
+            @Override public ProtoChunk getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+            @Override protected void addSaveDependency(java.util.concurrent.CompletableFuture<?> future) {}
+            @Override public int getTicketLevel() { return 0; }
+            @Override public int getQueueLevel() { return 0; }
+        };
+        var cache = StaticCache2D.<GenerationChunkHolder>create(center.x(), center.z(), 0, (x, z) -> holder);
+        var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
+        var type = HornedLizardContent.TYPE;
+        var animal = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
+        animal.setUUID(new UUID(0x5a11, 0x5a15)); // ordinary draw 4, native without a local bias
+        animal.snapTo(Vec3.atBottomCenterOf(pos));
+        animal.finalizeSpawn(region, level.getCurrentDifficultyAt(pos), EntitySpawnReason.CHUNK_GENERATION, null);
+        h.assertTrue(ShinyCharm.coat(animal) == 0 && ShinyCharm.localChoice(animal, level, null) == 2,
+                "UUID alone gives base, live stone gives gray");
+        ShinyCharm.insertGenerated(region, animal, () -> region.addFreshEntityWithPassengers(animal));
+        var rows = chunk.getEntities();
+        var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        h.assertTrue(rows.size() == 1 && rows.getFirst().getCompoundOrEmpty(key)
+                .getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == 1 && ShinyCharm.coat(animal) == 0,
+                "only the new proto record receives the red-sand decision");
+
+        var inputs = TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows);
+        level.addWorldGenChunkEntities(EntityType.loadEntitiesRecursive(inputs, level, EntitySpawnReason.LOAD));
+        var admitted = level.getEntity(animal.getUUID());
+        h.assertTrue(admitted instanceof HornedLizard, "generated identity admitted");
+        Entity restored;
+        try {
+            h.assertTrue("warm".equals(WildlifeJournal.form("texas_horned_lizard", admitted)),
+                    "generated appearance visible before any fresh insertion");
+            restored = FormLifecycleGameTests.reload(h, admitted);
+        } finally {
+            admitted.discard();
+        }
+        h.assertTrue(level.addFreshEntity(restored), "saved identity reinserted");
+        try {
+            h.assertTrue(ShinyCharm.coat(restored) == 1, "saved red-sand result survives on stone");
+        } finally {
+            restored.discard();
+        }
+
+        // The worker object was never marked. Its own save mirrors an older UUID-only resident.
+        var legacy = FormLifecycleGameTests.reload(h, animal);
+        h.assertTrue(level.addFreshEntity(legacy), "old identity reinserted");
+        try {
+            h.assertTrue(ShinyCharm.coat(legacy) == 0, "an old resident cannot gain the stone marking");
+        } finally {
+            legacy.discard();
+        }
+        h.succeed();
     }
 
     @GameTest

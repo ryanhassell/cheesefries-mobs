@@ -25,6 +25,7 @@ import net.minecraft.world.entity.ai.goal.BreedGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
+import net.minecraft.world.entity.ai.goal.TemptGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.player.Player;
@@ -146,10 +147,21 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
 
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
+        WildCompanions.register(this,goalSelector);
+        // A nearby owner can request a greeting or a scent cue without an AI walk.
+        goalSelector.addGoal(-2,new SableGoals.FollowTrusted(this,true));
         Minds.wire(this,mind(),goalSelector);
         goalSelector.addGoal(1,new SableGoals.Tree(this));
         // Alarmed with no tree to run to: it simply runs.
         goalSelector.addGoal(2,new AvoidEntityGoal<>(this,LivingEntity.class,(float)SableGoals.Tree.ALARM,1.2,1.6,this::afraidOf));
+        // A quiet offer can draw an untrusted sable close enough for the first feed.
+        // Once trust is earned, FollowTrusted handles greetings and larder searches.
+        goalSelector.addGoal(2,new TemptGoal(this,1.1,Sable::likes,false) {
+            @Override public boolean canUse() {
+                return !WildCompanions.bonded(Sable.this)&&!isInLove()&&!isBaby()
+                        &&super.canUse()&&player!=null&&trustOf(player)<TRUST_FULL;
+            }
+        });
         goalSelector.addGoal(3,new SableGoals.Den(this));
         goalSelector.addGoal(4,new SableGoals.Hunt(this));
         goalSelector.addGoal(5,new StripBerriesGoal(this,this,1.0,this::wantsBerries,age->mind().ate(blockPosition(),.2F)));
@@ -189,7 +201,7 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
      *  .375, autumn .625, winter .875 at their middles). */
     public static final float LATE_SUMMER=.42F,WINTER_FROM=.75F;
     private boolean wantsBerries() {
-        return active()&&!isBaby()&&alarm<=0&&berrySeason()&&mind().hunger()>.3F;
+        return !WildCompanions.bonded(this)&&active()&&!isBaby()&&alarm<=0&&berrySeason()&&mind().hunger()>.3F;
     }
 
     // ---------------------------------------------------------------- what it fears, and whom it trusts
@@ -197,24 +209,38 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
     /** A player it does not trust fully, or one of the animals that take a marten ({@link Minds#SMALL_HUNTERS}). A creative or
      *  spectating player is no threat, the reindeer's rule. */
     public boolean afraidOf(Entity entity) {
-        if(entity instanceof Player player) return !player.isSpectator()&&!player.isCreative()&&trustOf(player)<TRUST_FULL;
+        if(WildCompanions.bonded(this)||WildCompanions.eating(this)) return false;
+        if(entity instanceof Player player) return !player.isSpectator()&&!player.isCreative()&&trustOf(player)<TRUST_FULL
+                &&(player.isSprinting()||!likes(player.getMainHandItem())&&!likes(player.getOffhandItem()));
         return Minds.SMALL_HUNTERS.test(entity);
     }
     /** How near a feared thing has to be before it is alarmed: {@link SableGoals.Tree#ALARM}, halved for a sneaking player. */
     public double alarmRadius(Entity entity) {
         return entity instanceof Player player&&player.isShiftKeyDown()?SableGoals.Tree.ALARM*.5:SableGoals.Tree.ALARM;
     }
-    public int trustOf(Player player) {return trust.getOrDefault(player.getUUID(),0);}
-    public int trustOf(UUID id) {return trust.getOrDefault(id,0);}
+    public int trustOf(Player player) {return trustOf(player.getUUID());}
+    public int trustOf(UUID id) {
+        // A kit born to companions inherits the owner even without a hand-feeding history.
+        return id!=null&&id.equals(WildCompanions.ownerId(this))?TRUST_FULL:trust.getOrDefault(id,0);
+    }
     /** One accepted feed from {@code id}: the player's trust grows by one (full at {@link #TRUST_FULL}); the oldest face is forgotten
      *  past {@link #TRUST_FACES}. */
     void trusted(UUID id,long now) {
-        int was=trust.getOrDefault(id,0);
+        rememberTrust(id,Math.min(TRUST_FULL,trustOf(id)+1),now);
+        if(trustOf(id)>=TRUST_FULL) {followed=id;followUntil=now+FOLLOWS_FOR;}
+    }
+    private void rememberTrust(UUID id,int feeds,long now) {
         trust.remove(id);
-        trust.put(id,Math.min(TRUST_FULL,was+1));
+        trust.put(id,feeds);
         while(trust.size()>TRUST_FACES) trust.remove(trust.keySet().iterator().next());
         lastFeed=now;
-        if(trust.get(id)>=TRUST_FULL) {followed=id;followUntil=now+FOLLOWS_FOR;}
+    }
+    /** The permanent bond supersedes a brief visit to a previous feeder. */
+    public void trustOwner(Player player) {
+        rememberTrust(player.getUUID(),TRUST_FULL,level().getGameTime());
+        followed=null;
+        followUntil=0;
+        setAlarm(false);
     }
     public int faces() {return trust.size();}
     public static boolean likes(ItemStack stack) {return stack.is(Items.CHICKEN)||stack.is(Items.RABBIT)||stack.is(Items.SWEET_BERRIES);}
@@ -223,7 +249,7 @@ public final class Sable extends Animal implements Mind.Holder,MobBehaviour.Busy
 
     @Override public InteractionResult mobInteract(Player player,InteractionHand hand) {
         var held=player.getItemInHand(hand);
-        if(isBaby()||!likes(held)) return super.mobInteract(player,hand);
+        if(isBaby()||!likes(held)||WildCompanions.bonded(this)) return super.mobInteract(player,hand);
         // Trusted and offered chicken: that is the breeding offer, vanilla's.
         if(held.is(Items.CHICKEN)&&trustOf(player)>=TRUST_FULL) return super.mobInteract(player,hand);
         if(level().isClientSide()) return InteractionResult.SUCCESS;

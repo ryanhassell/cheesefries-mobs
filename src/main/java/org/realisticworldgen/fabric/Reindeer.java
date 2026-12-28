@@ -27,6 +27,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.realisticworldgen.fabric.fauna.ShinyCharm;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.CraterSnowGoal;
 import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
@@ -60,7 +61,8 @@ import org.realisticworldgen.fabric.mob.ScatterGoal;
  *  A grown reindeer in health OUTRUNS A WOLF PACK and is meant to -- see
  *  {@link org.realisticworldgen.fabric.mob.PackHunt#TIRES}. What a pack takes is a calf or a hurt animal, which is
  *  R312's "singles out the weak or the young" made true by arithmetic rather than by a dice roll. */
-public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Follower,MobBehaviour.Alarmable {
+public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Follower,MobBehaviour.Alarmable,
+        ShinyCharm.FreshFieldHost {
     /** Sent to the client: whether it is running, and how far through a dig it is. */
     private static final EntityDataAccessor<Byte> RUNNING=SynchedEntityData.defineId(Reindeer.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DIG=SynchedEntityData.defineId(Reindeer.class,EntityDataSerializers.BYTE);
@@ -93,6 +95,14 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
     private int alarm;
     /** Client only, eased: the run, the head down in the snow, the alarm. */
     public float run,runO,dig,digO,alert,alertO;
+
+    private transient boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first=freshCoat;
+        freshCoat=false;
+        return first;
+    }
 
     public Reindeer(EntityType<? extends Reindeer> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
@@ -239,6 +249,7 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
         output.putBoolean("Antlers",antlered());
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false; // A resident without a saved choice must keep its original appearance.
         super.readAdditionalSaveData(input);
         entityData.set(ANTLERS,(byte)(input.getBooleanOr("Antlers",true)?1:0));
         alarm=0;

@@ -75,7 +75,10 @@ import java.util.concurrent.ConcurrentHashMap;
  *  THE RENDER CONTRACT (2.3 and 2.29): {@link #individual()}, {@link #inWater()}, {@link #swim()}, {@link #flee()}, {@link #variant()}
  *  (0), {@link #wind()} (0..1 gait phase), {@link #buried()} (0..{@link #BURIED_DEPTH}), {@link #coil()} (0..1),
  *  {@link #rattle()} (0..1) and {@link #strike()} (0 rest, .5 aimed, 1 lunge). */
-public final class Sidewinder extends PathfinderMob implements Mind.Holder,SmallFauna,StrikeGoal.Striker {
+public final class Sidewinder extends PathfinderMob implements Mind.Holder,SmallFauna,StrikeGoal.Striker, ShinyCharm.LocalHost {
+    private boolean restoredLocalCoat;
+    @Override public boolean restoredLocalCoat() { return restoredLocalCoat; }
+
     private static final EntityDataAccessor<Byte> BURIED=SynchedEntityData.defineId(Sidewinder.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> COIL=SynchedEntityData.defineId(Sidewinder.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> RATTLE=SynchedEntityData.defineId(Sidewinder.class,EntityDataSerializers.BYTE);
@@ -548,6 +551,7 @@ public final class Sidewinder extends PathfinderMob implements Mind.Holder,Small
         mind().save(output);
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        restoredLocalCoat = true;
         super.readAdditionalSaveData(input);
         mind().load(input);
     }

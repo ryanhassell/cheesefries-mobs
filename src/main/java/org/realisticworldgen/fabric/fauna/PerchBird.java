@@ -410,9 +410,14 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
 
     // ---------------------------------------------------------------- flush
 
+    /** A companion may wait for a hand feeding instead of taking alarm at the visitor. */
+    protected boolean calmAround(Player visitor) {return false;}
+    protected final void companionPerch(boolean settled) {entityData.set(PERCHED,settled);}
+
     private boolean checkFlush() {
         if(isBaby()||nestBusy()) return false;
         Player player=level().getNearestPlayer(this,flushDistance());
+        if(calmAround(player)) return false;
         Vec3 from=null;
         if(player!=null&&!player.isSpectator()&&Flush.should(player.distanceTo(this),player.isShiftKeyDown(),flushDistance())) from=player.position();
         else if(BirdBehaviour.startled(this,mind())) from=mind().threatAt();

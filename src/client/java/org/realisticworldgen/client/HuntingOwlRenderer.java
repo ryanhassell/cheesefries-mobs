@@ -13,6 +13,7 @@ import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.bird.BirdFlight;
 import org.realisticworldgen.fabric.fauna.HuntingOwl;
 import org.realisticworldgen.fabric.fauna.HuntingOwls;
+import org.realisticworldgen.fabric.fauna.WildCompanions;
 
 public final class HuntingOwlRenderer extends MobRenderer<HuntingOwl,HuntingOwlModel.State,HuntingOwlModel> {
     private final Identifier skin;
@@ -44,6 +45,9 @@ public final class HuntingOwlRenderer extends MobRenderer<HuntingOwl,HuntingOwlM
         s.individual=MobAnimations.individual(owl.getUUID());
         s.listening=owl.listening(partial);
         s.heardYaw=owl.heardYaw();
+        boolean settled=owl.onGround()&&!owl.isPassenger()&&!owl.isInWater()&&!owl.isOnFire()&&owl.hurtTime==0;
+        s.treat=settled?WildCompanions.treat(owl,partial):0;
+        s.rest=settled?WildCompanions.rest(owl,partial):0;
         s.act=owl.perchAct();
         s.progress=s.act.ticks==0?0:Math.clamp((owl.actTicks()+partial)/s.act.ticks,0,1);
     }

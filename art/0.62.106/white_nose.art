@@ -1,0 +1,64 @@
+@art 1
+@name white_nose
+@size 17x19
+@kind flat
+@palette-limit 6-6
+@style Hand-pixelled upper muzzle marks on the adult and calf UV nets
+
+[palette base]
+h = fcf2df cap.light
+w = eee4d3 cap.wool
+m = dfd6c4 cap.mid
+s = d0c4b2 cap.turn
+t = bfb3a0 cap.tuft
+b = b1a08d cap.root
+
+# Adult crop 0,0 17x10 to the intact sheet at 90,35.
+[adult.top 5x6 @ 6,0]
+.....
+.....
+...s.
+.m.mm
+mmsww
+whhhw
+
+[adult.right 6x4 @ 0,6]
+....mm
+....t.
+......
+......
+
+[adult.front 5x4 @ 6,6]
+mwwmm
+.....
+.....
+.....
+
+[adult.left 6x4 @ 11,6]
+mms...
+.sb...
+......
+......
+
+# Calf crop 1,11 15x8 to the intact sheet at 52,31.
+[calf.top 5x5 @ 6,11]
+.....
+.....
+...m.
+s..mm
+wwwwm
+
+[calf.right 5x3 @ 1,16]
+...mw
+.....
+.....
+
+[calf.front 5x3 @ 6,16]
+mwwwm
+.....
+.....
+
+[calf.left 5x3 @ 11,16]
+wms..
+.....
+.....

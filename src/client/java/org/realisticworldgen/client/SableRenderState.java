@@ -6,6 +6,7 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
  *  source set): the design's stand, climb, curl, kit, run (the inherited walk position) and tailPuff, plus descend (the
  *  climb head first), chase and eat. Every scalar is the value the entity would have eased to. */
 public final class SableRenderState extends LivingEntityRenderState {
+    final CompanionMotion companion=new CompanionMotion();
     /** 0..1 sat up on its hind legs to look. */
     public float stand;
     /** Focus on a seasonal food store during a stand. */

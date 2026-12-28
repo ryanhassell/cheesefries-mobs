@@ -1,4 +1,4 @@
-# Cheesefries’ Mobs 0.62.111
+# Cheesefries’ Mobs 0.62.112
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
@@ -6,7 +6,27 @@ For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.17
 
 ## What’s new
 
-Look for two new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#new). [Bay roan](https://vgl.ucdavis.edu/test/roan) horses have pale hairs over the shoulder and rump with a dark head and legs. On brown horses and foals, Bay roan and Bay dun each have one chance in sixteen. The other fourteen rolls keep the original coat. A foal keeps its marking as it grows.
+A Naturalist can help you find an animal before your first sighting. Craft a Naturalist’s Table with a book and a feather above two rows of two planks. Place it near an unemployed villager. Each rank adds two different field pages. You can also brush for pages in trail ruins and find them in chests in ruins, temples, shipwrecks and other structures.
+
+Put Fauna Minecraftia and a field page in the table and take the bound book. Press **B** to browse your collection or **N** for field notes. All 259 species have habitat notes and field tips. Look for a heart for favorite treats. Bound pages travel with the book. Personal sightings, variants and coordinates stay with you.
+
+Befriend barn owls, snowy owls, sables, stoats, red pandas, squirrels, American pikas, snowshoe hares and lesser Egyptian jerboas. Offer three favorite treats, waiting for each bite to finish. Right-click with an empty hand to switch between staying and following. Sneak while feeding two of your adult companions to breed them. Watch for new paw, ear, wing and tail gestures.
+
+[The Naturalist’s field guide](docs/naturalist.md) · [Companion treats and commands](docs/companions.md)
+
+Compare [five new markings](https://fauna-minecraftia.reliableion7.chatgpt.site/#new) in Fauna Minecraftia. Look for cream tufts just below a brown trader llama’s blanket and a broad middle bar on an orange and white clownfish. A spotted llama keeps its coat as it grows. A marked fish keeps its pattern in a bucket.
+
+Look along the tail of a gharial for dark blotches, just above a hippo’s nails for patches of pink, and across a reindeer’s muzzle for a white band. All five are ordinary discoveries. New markings roll separately on compatible animals. Your animals, buckets and discoveries keep their saved identities, and all 131 original Minecraft appearances keep their artwork.
+
+Look under trees for white-spotted African Wild Dogs. Open savanna favors tan patches. The ground under a Sidewinder or Texas Horned Lizard can favor reddish or gray markings. Taiga favors Alpine black squirrels, and the Fynbos pattern is twice as common on Cape Dwarf Chameleons in the Fynbos biome. [Local markings](https://fauna-minecraftia.reliableion7.chatgpt.site/#habitat) shows where to look for all eight. The location matters once, when an animal first appears. Shiny odds stay the same.
+
+Enlarge a discovered real-world shiny in the book and hover over its name. Each of the [45 field records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) explains where the marking was observed or studied. Undiscovered entries stay hidden. The collection now covers 530 ordinary and 56 rare forms across 259 species.
+
+The rare Blacktip Reef Shark and Catfish have new markings based on sightings. The squirrel’s rare pattern is now called White tail. Existing animals and sightings keep their place in the collection.
+
+## Earlier changes in r127
+
+Look for two new ordinary markings in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#r127). [Bay roan](https://vgl.ucdavis.edu/test/roan) horses have pale hairs over the shoulder and rump with a dark head and legs. On brown horses and foals, Bay roan and Bay dun each have one chance in sixteen. The other fourteen rolls keep the original coat. A foal keeps its marking as it grows.
 
 On an [ocean sunfish](https://www.jstage.jst.go.jp/article/ichthy/19/0/19_1/_article/-char/en), look for pale spots above the small side fin. Turn the model to compare the two flanks. The spot patterns differ from one side to the other.
 
@@ -34,7 +54,7 @@ A macaw can use another open face of a mineral bank when its flockmate has the f
 
 ## Earlier changes in r125
 
-These five ordinary patterns first appeared in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#r125). A compatible new animal has a one in sixteen chance of its new pattern. The Shiny Charm affects only rare looks.
+These five ordinary patterns first appeared in [Fauna Minecraftia](https://fauna-minecraftia.reliableion7.chatgpt.site/#r125). These five markings normally have a one in sixteen chance on a matching new animal. In the Fynbos biome, the Cape Dwarf Chameleon’s Fynbos pattern has a one in eight chance. The Shiny Charm affects only rare looks.
 
 * Watch an adult bee leave a newly generated tree nest. [Yellow side spots](https://www.mdpi.com/2075-4450/15/4/213) leave a gap across the back. The same bee keeps its spots when it returns to the hive.
 * On red and blue parrots, watch for [green tips](https://parrots.org/encyclopedia/scarlet-macaw/) between the yellow and blue wing feathers. You can still see them when the bird sits on a shoulder.
@@ -176,9 +196,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.111 and World Generator 0.15.111. Biomes 0.6.111 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.112 and World Generator 0.15.112. Biomes 0.6.112 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.111.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.112.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -250,7 +270,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.111 · World Generator 0.15.111 · Biomes 0.6.111 · Mobs 0.62.111 · Weather & Effects 0.1.111
+Core 0.14.112 · World Generator 0.15.112 · Biomes 0.6.112 · Mobs 0.62.112 · Weather & Effects 0.1.112
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

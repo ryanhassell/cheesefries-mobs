@@ -1,0 +1,11 @@
+{
+  "amount": 4,
+  "allow_duplicates": false,
+  "random_sequence": "realistic_worldgen:trade_set/naturalist/level_1",
+  "trades": [
+    "realistic_worldgen:naturalist/paper",
+    "realistic_worldgen:naturalist/journal",
+    "realistic_worldgen:naturalist/study_1",
+    "realistic_worldgen:naturalist/study_2"
+  ]
+}

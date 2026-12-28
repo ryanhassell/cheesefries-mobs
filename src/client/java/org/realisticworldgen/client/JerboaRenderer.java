@@ -23,6 +23,7 @@ public final class JerboaRenderer extends MobRenderer<Jerboa,JerboaRenderer.Stat
     private static final Identifier STANDARD=ID.withPath("textures/entity/lesser_egyptian_jerboa.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
+        final CompanionMotion companion=new CompanionMotion();
         public float phase,spring,bank;
         public boolean grounded;
     }
@@ -39,6 +40,7 @@ public final class JerboaRenderer extends MobRenderer<Jerboa,JerboaRenderer.Stat
     @Override public void extractRenderState(Jerboa e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
+        s.companion.read(e,partial);
         s.spring=Mth.lerp(partial,e.springO,e.spring);
         s.bank=Mth.lerp(partial,e.bankO,e.bank);
         s.phase=(e.getUUID().getMostSignificantBits()>>>40)*Mth.TWO_PI/(1<<24);
@@ -116,7 +118,45 @@ public final class JerboaRenderer extends MobRenderer<Jerboa,JerboaRenderer.Stat
             angle(foot_l,22-74*leap+15*stride,9,0);
             angle(tail,-12-6*leap,-18*(1-leap)-23*s.bank,0);
             angle(brush,-18+20*leap,-12*(1-leap)-19*s.bank+6*Mth.sin(t*.21F),0);
-            if(s.grounded)contact.settle(body);
+            if(s.grounded) {
+                companion(s.companion,t);
+                contact.settle(body);
+            }
+        }
+
+        private void companion(CompanionMotion pet,float t) {
+            float meal=pet.meal(),rest=pet.rest*(1-meal),hold=meal+rest;
+            if(hold<=0)return;
+            // Crouch low with the tail tucked to one side. Eat with both paws,
+            // then clean the nose with the right paw as the tail brush flicks up.
+            float nibble=meal*(pet.beat(.28F,.09F)+pet.beat(.44F,.08F));
+            float wipe=meal*pet.beat(.68F,.18F);
+            float flick=meal*pet.beat(.81F,.16F);
+            body.zRot*=1-hold;
+            head.xRot=head.xRot*(1-hold)+.48F*meal+.13F*nibble-.08F*flick+.56F*rest;
+            head.y+=.28F*rest+.21F*nibble;
+            head.zRot=.22F*wipe-.12F*rest;
+            head.yRot=head.yRot*(1-hold)-.35F*wipe+.16F*rest;
+            ear_r.xRot+=.68F*rest-.32F*flick;
+            ear_l.xRot+=.57F*rest+.42F*wipe;
+            paw_r.xRot=paw_r.xRot*(1-hold)-1.41F*meal-.43F*wipe-.86F*rest;
+            paw_l.xRot=paw_l.xRot*(1-hold)-1.41F*meal+.46F*wipe-.86F*rest;
+            paw_r.x-=.91F*meal;
+            paw_l.x+=.91F*meal;
+            paw_r.zRot*=1-meal;
+            paw_l.zRot*=1-meal;
+            // Fold the knees without changing the global angle of the long toes.
+            hip_l.xRot-=.32F*rest;
+            hip_r.xRot-=.32F*rest;
+            shin_l.xRot+=.51F*rest;
+            shin_r.xRot+=.51F*rest;
+            foot_l.xRot-=.19F*rest;
+            foot_r.xRot-=.19F*rest;
+            tail.xRot+=.12F*meal+.33F*rest;
+            tail.yRot-=.68F*rest+.14F*nibble;
+            brush.xRot+=.31F*flick+.07F*rest;
+            brush.yRot-=.87F*rest-.44F*flick;
+            ear_l.zRot+=rest*.12F*Mth.sin(t*.11F);
         }
     }
 }

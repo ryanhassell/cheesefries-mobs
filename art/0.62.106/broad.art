@@ -1,0 +1,19 @@
+@art 1
+@name broad
+@kind flat
+@size 32x32
+@palette-limit 4
+@style sparse middle bar extension around wild orange and white clownfish
+
+[palette base]
+h = fffefb band.sun
+p = fdfdfc band.turn
+w = fbfdfc band.pearl
+d = f6f9f8 band.belly
+
+[bar 10x5 @ 2,2]
+....hpdd..
+..........
+..........
+..........
+w........p

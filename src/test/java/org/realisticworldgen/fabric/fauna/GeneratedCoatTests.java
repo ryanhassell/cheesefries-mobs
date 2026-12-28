@@ -4,6 +4,7 @@ import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import org.junit.jupiter.api.Test;
+import org.realisticworldgen.fabric.fauna.ShinyCharm.FieldWire;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,21 +36,43 @@ class GeneratedCoatTests {
     }
 
     @Test void horseRoanHasNoHistoricalByteAlias() {
-        assertEquals(0, ShinyCharm.fieldResult(null, true));
+        assertEquals(0, FieldWire.HORSE.decode(null));
         for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++) {
             byte value = (byte) raw;
             assertEquals(raw == 10 ? 2 : raw == 6 ? 0 : ShinyCharm.fieldResult(value),
-                    ShinyCharm.fieldResult(value, true), "horse byte " + raw);
-            assertEquals(ShinyCharm.fieldResult(value), ShinyCharm.fieldResult(value, false));
+                    FieldWire.HORSE.decode(value), "horse byte " + raw);
+            assertEquals(ShinyCharm.fieldResult(value), FieldWire.STANDARD.decode(value));
         }
-        assertEquals(6, ShinyCharm.encodedField((byte) 2, false));
+        assertEquals(6, FieldWire.STANDARD.encode((byte) 2));
         for (byte slot = 0; slot <= 2; slot++) {
             var rows = new ArrayList<CompoundTag>();
-            ShinyCharm.appendGenerated(rows, ID, ShinyCharm.encodedField(slot, true), () -> rows.add(row(ID)));
+            ShinyCharm.appendGenerated(rows, ID, FieldWire.HORSE.encode(slot), () -> rows.add(row(ID)));
             byte actual = rows.getFirst().getCompoundOrEmpty(KEY).getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
             assertEquals(slot == 2 ? 10 : 4 + slot, actual);
-            assertEquals(slot, ShinyCharm.fieldResult(actual, true));
+            assertEquals(slot, FieldWire.HORSE.decode(actual));
         }
+    }
+
+    @Test void traderSecondSlotCannotInheritDomesticSpotsOrRoan() {
+        String species = "minecraft_trader_llama";
+        boolean active = WildlifeMorphs.forms().get(species).contains("real_b");
+        assertEquals(1, ShinyCharm.generatedChoice(species, new UUID(0x4c4c414d41L, 21), false));
+        assertEquals(active ? 2 : 0, ShinyCharm.generatedChoice(species, new UUID(0x4c4c414d41L, 15), false));
+        assertEquals(0, ShinyCharm.generatedChoice(species, new UUID(0x4c4c414d41L, 2), false));
+        assertEquals(0, FieldWire.TRADER.decode(null));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++) {
+            assertEquals(raw == 5 ? 1 : raw == 11 ? 2 : 0, FieldWire.TRADER.decode((byte) raw),
+                    "trader byte " + raw);
+        }
+        for (byte slot = 0; slot <= 2; slot++) {
+            var rows = new ArrayList<CompoundTag>();
+            ShinyCharm.appendGenerated(rows, ID, FieldWire.TRADER.encode(slot), () -> rows.add(row(ID)));
+            byte actual = rows.getFirst().getCompoundOrEmpty(KEY).getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+            assertEquals(slot == 2 ? 11 : 4 + slot, actual);
+            assertEquals(slot, FieldWire.TRADER.decode(actual));
+        }
+        assertEquals(2, FieldWire.STANDARD.decode((byte) 6));
+        assertEquals(2, FieldWire.HORSE.decode((byte) 10));
     }
 
     @Test void onlyTheNewRecordReceivesThePersistentFieldByte() {
@@ -60,7 +83,7 @@ class GeneratedCoatTests {
             var data = new CompoundTag();
             data.putInt("another:decision", 9);
             next.put(KEY, data);
-            ShinyCharm.appendGenerated(rows, ID, ShinyCharm.encodedField(slot, false), () -> rows.add(next));
+            ShinyCharm.appendGenerated(rows, ID, FieldWire.STANDARD.encode(slot), () -> rows.add(next));
             assertEquals(2, rows.size());
             assertEquals(row(ID), prior);
             var stored = next.getCompoundOrEmpty(KEY);
@@ -83,7 +106,7 @@ class GeneratedCoatTests {
         ShinyCharm.appendGenerated(rows, ID, (byte) 7, () -> rows.add(row(other)));
         ShinyCharm.appendGenerated(rows, ID, (byte) 7, () -> rows.addAll(List.of(row(ID), row(other))));
         assertEquals(List.of(row(ID), row(other), row(ID), row(other)), rows);
-        for (int raw = -1; raw <= 10; raw++) {
+        for (int raw = -1; raw <= 11; raw++) {
             var tag = row(ID);
             if (raw < 0) tag.putString(KEY, "unknown");
             else {

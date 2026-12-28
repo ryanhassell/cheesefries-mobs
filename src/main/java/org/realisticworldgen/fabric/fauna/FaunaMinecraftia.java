@@ -13,12 +13,16 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
-/** The book opens the holder's journal. No discovery data travels with the stack. */
+/** Bound pages travel with this copy. Sightings and coordinates stay with the reader. */
 public final class FaunaMinecraftia extends Item {
-    public static Runnable open = () -> {};
+    public static Consumer<ItemStack> open = book -> {};
 
     private FaunaMinecraftia(Properties properties) { super(properties); }
 
@@ -30,13 +34,22 @@ public final class FaunaMinecraftia extends Item {
     }
 
     @Override public InteractionResult use(Level level, Player player, InteractionHand hand) {
-        if (level.isClientSide() && player.isLocalPlayer()) open.run();
+        if (level.isClientSide() && player.isLocalPlayer()) open.accept(player.getItemInHand(hand));
         return InteractionResult.SUCCESS;
     }
 
     @Override public InteractionResult useOn(UseOnContext context) {
         var player = context.getPlayer();
         return player == null ? InteractionResult.PASS : use(context.getLevel(), player, context.getHand());
+    }
+
+    @Override public void appendHoverText(ItemStack stack,TooltipContext context,TooltipDisplay display,
+                                           Consumer<Component> out,TooltipFlag flag) {
+        int count=NaturalistTable.pages(stack).size();
+        out.accept(Component.translatable("gui.realistic_worldgen.fauna.bound",count)
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
+        if (count==0) out.accept(Component.translatable("gui.realistic_worldgen.fauna.bind_hint")
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
     }
 
     public static MutableComponent animalName(String species) {

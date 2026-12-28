@@ -2,6 +2,8 @@
 
 Look for these residents in the right surroundings. A dark cave may have crickets on the dry floor and fish in a pool. Each entry lists possible encounters across a biome, so you might need to explore several sites. Other species can also visit. Light, local terrain, game difficulty, the time of day and Minecraft’s population limits can all affect what you see.
 
+In some habitats you’re more likely to see specific [ordinary markings](field-guide.md#where-to-look-for-local-markings). Look under trees for white-spotted African Wild Dogs and in open savanna for tan patches. A move to a new home won’t change an animal’s markings.
+
 The Nether and End use their own fantasy rosters. These creatures spawn individually. Try bare rock or nylium in the Nether, and look for open space above End stone on the islands.
 
 See the [field guide](field-guide.md) for observations and the [feeding guide](feeding.md) for breeding.
@@ -76,13 +78,13 @@ See the [field guide](field-guide.md) for observations and the [feeding guide](f
 
 ## Cheesefries Overworld
 
-Three encounters below remain unconfirmed. Surveys found suitable sites for six other residents in Caldera and five in Lava Tubes.
+Three encounters remain unconfirmed. Surveys found suitable sites for six other residents in Caldera and all five listed for Lava Tubes.
 
 **Caldera.** Look for Embered and Smoldered in Volcano at night or in the darkness of Volcanic Depths. For a surface encounter, search inside the crater rim, within 40 blocks of a natural lava lake's shore and clear of dangerous gas. A caldera cannot form this kind of lake itself. The shore zone of a neighboring volcano would have to reach into Caldera.
 
-**Lava Tubes.** Look for Blind Squat Lobsters in the warm pools of Volcanic Depths. Lava tubes seal out water as they form. A lobster in Lava Tubes would need a sheltered pool of still water from another source, with a dry bed and no magma blocks or lava sources within two blocks.
+**Lava Tubes.** Look for Bat Colonies under dark ceilings and Cave Crickets on dry rock. Lava tubes seal out water as they form. A Blind Squat Lobster would need a sheltered pool of still water over a dry bed, away from magma and lava. We haven’t found such a pool in Lava Tubes.
 
-On a Small planet with seed 847, all three passed placement checks in **Volcanic Depths**. Look for the undead on the dark obsidian ledge near X -5891, Y 90, Z -4128 and for lobsters in the pool three blocks south and one block lower.
+**Volcanic Depths.** On a Small planet with seed 847, look for a warm pool near X −5891, Y 89, Z −4125. Five Blind Squat Lobsters spawned there during one survey with structures enabled. The dark obsidian ledge three blocks north and one block higher also passed placement checks for Embered and Smoldered.
 
 New planets draw from 62 custom biomes. The Dry Valleys row is here for older saves. A particular planet may contain only some of these biomes.
 
@@ -115,7 +117,7 @@ New planets draw from 62 custom biomes. The Dry Valleys row is here for older sa
 | Ice Shelf | Adélie Penguin, Emperor Penguin, Frostling, Grey Seal, Ice Worm, Snow Bunting Flock, Walrus |
 | Inland Delta | Catfish, Crocodile, Heron, Hippopotamus, Kingfisher, Painted Turtle, Red-crowned Crane, Shoebill |
 | Kelp Forest | Common Cuttlefish, Flounder, Herring, Octopus, Sea Otter, Sea Slug, Seahorse, Starfish |
-| Lava Tubes | Bat Colony, Blind Squat Lobster, Cave Cricket, Cave Swiftlet Flock, Cave Woodrat, Lava Lizard |
+| Lava Tubes | Bat Colony, Cave Cricket, Cave Swiftlet Flock, Cave Woodrat, Lava Lizard |
 | Gas Ground | Andean Condor, Barn Owl, Bearded Vulture, Canary, Canyon Wren, Rock Dove |
 | Lomas | Canary, Crested Porcupine, Garden Snail, Hummingbird, Lesser Egyptian Jerboa, Puddling Butterflies |
 | Luminescent Caves | Bat Colony, Blind Cave Fish, Cave Cricket, Cave Olm, Cave Swiftlet Flock, Cave Woodrat, Oilbird |

@@ -29,7 +29,7 @@ public final class Jerboa extends PathfinderMob {
     public Jerboa(EntityType<? extends Jerboa> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {
         return Mob.createMobAttributes().add(Attributes.MAX_HEALTH,6).add(Attributes.MOVEMENT_SPEED,.23)
-                .add(Attributes.SAFE_FALL_DISTANCE,5);
+                .add(Attributes.SAFE_FALL_DISTANCE,5).add(Attributes.TEMPT_RANGE,8);
     }
     public static boolean range(PlanetModel p,int x,int z) {return HornedLizard.range(p,x,z);}
     static boolean ground(LevelAccessor level,BlockPos pos) {
@@ -43,7 +43,9 @@ public final class Jerboa extends PathfinderMob {
     public int lean() {return entityData.get(LEAN);}
     @Override protected void registerGoals() {
         goalSelector.addGoal(0,new FloatGoal(this));
+        WildCompanions.register(this,goalSelector);
         goalSelector.addGoal(1,new PanicGoal(this,1.52));
+        goalSelector.addGoal(2,new TemptGoal(this,1.08,stack->WildCompanions.likes(this,stack),false));
         goalSelector.addGoal(2,new Bound());
         goalSelector.addGoal(6,new WaterAvoidingRandomStrollGoal(this,.74,129));
         goalSelector.addGoal(7,new RandomLookAroundGoal(this));
@@ -87,7 +89,8 @@ public final class Jerboa extends PathfinderMob {
         private boolean night() {return !Lion.daylight(level().getDefaultClockTime());}
         private boolean free() {
             return isAlive()&&!isNoAi()&&hurtTime==0&&!isLeashed()&&!isPassenger()&&!isVehicle()
-                    &&!isInWater()&&!isInLava()&&!isOnFire();
+                    &&!isInWater()&&!isInLava()&&!isOnFire()
+                    &&!WildCompanions.bonded(Jerboa.this)&&!WildCompanions.eating(Jerboa.this);
         }
         @Override public boolean canUse() {
             if(tickCount<ready||!onGround()||!free())return false;

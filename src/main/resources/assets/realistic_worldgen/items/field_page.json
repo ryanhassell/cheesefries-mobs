@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "realistic_worldgen:item/field_page",
+    "tints": [
+      { "type": "minecraft:constant", "value": 16768923 },
+      { "type": "minecraft:constant", "value": 4558981 }
+    ]
+  }
+}

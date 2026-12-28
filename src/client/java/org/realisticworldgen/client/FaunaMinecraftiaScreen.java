@@ -2,11 +2,16 @@ package org.realisticworldgen.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import java.util.List;
+import net.minecraft.world.item.ItemStack;
+import org.realisticworldgen.fabric.fauna.FaunaNotes;
+import org.realisticworldgen.fabric.fauna.NaturalistTable;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import org.realisticworldgen.atlas.BookBinding;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner;
+import net.minecraft.client.gui.screens.inventory.tooltip.DefaultTooltipPositioner;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
@@ -21,7 +26,7 @@ import org.realisticworldgen.fabric.fauna.FieldMarks;
 final class FaunaMinecraftiaScreen extends Screen {
     private static final int INK = 0xff412b20, MOSS = 0xff23554b, RUST = 0xff923f26;
     private static final int RULE = 0xffc29e69, FADED = 0xff63605c, LIGHT = 0xfffff4d6;
-    private static final int GRID_X = 15, GRID_Y = 53, CELL = 25, ROWS_Y = 106, ROW = 11;
+    private static final int GRID_X = 15, GRID_Y = 51, CELL = 25, ROWS_Y = 106, ROW = 11;
     private record Box(int x, int y, int w, int h) {
         boolean contains(double mx, double my) { return mx >= x && mx < x+w && my >= y && my < y+h; }
         void fill(GuiGraphicsExtractor g, int color) { g.fill(x,y,x+w,y+h,color); }
@@ -32,7 +37,15 @@ final class FaunaMinecraftiaScreen extends Screen {
     private static final Box MODEL = new Box(165,32,124,72), DETAIL = new Box(165,32,124,134);
     private static final Box TOGGLE = new Box(273,20,15,11);
     private static final Box PREVIOUS = new Box(165,169,15,13), FOLLOWING = new Box(274,169,15,13);
-    private final FaunaIndex index = new FaunaIndex();
+    private static final Box NOTES = new Box(165,186,60,16), PIN = new Box(229,186,60,16);
+    private static final Box NOTE_BACK = new Box(165,166,22,15), NOTE_NEXT = new Box(267,166,22,15);
+    private static final Box PAGES = new Box(15,175,123,10), HEART = new Box(162,11,18,14);
+    private final FaunaIndex index;
+    private String newest;
+    private boolean notes;
+    private int sheet;
+    private String layoutSpecies;
+    private FieldNoteLayout layout;
     private final FaunaStudyView study = new FaunaStudyView();
     private String facing;
     private static final float OPENING_ANGLE = -52f;
@@ -44,7 +57,12 @@ final class FaunaMinecraftiaScreen extends Screen {
     private float pitch = Float.NaN, startPitch;
     private int left, top, scale, mx, my;
 
-    FaunaMinecraftiaScreen() { super(Component.translatable("item.realistic_worldgen.fauna_minecraftia")); }
+    FaunaMinecraftiaScreen() { this(ItemStack.EMPTY); }
+    FaunaMinecraftiaScreen(ItemStack book) {
+        super(Component.translatable("item.realistic_worldgen.fauna_minecraftia"));
+        index=new FaunaIndex(NaturalistTable.pages(book));
+        newest=NaturalistTable.latest(book);
+    }
 
     private static String tr(String key, Object... args) {
         return Component.translatable("gui.realistic_worldgen.fauna." + key, args).getString();
@@ -58,10 +76,40 @@ final class FaunaMinecraftiaScreen extends Screen {
         scale = Math.max(1, Math.min(width / 320, height / 240));
         left = (width - 304 * scale) / 2;
         top = (height - 232 * scale) / 2;
+        layout=null;
         tick();
     }
 
-    @Override public void tick() { index.refresh(WildlifeDiscoveries.entries(), dimension()); }
+    @Override public void tick() {
+        index.refresh(WildlifeDiscoveries.entries(),dimension());
+        if(!newest.isEmpty() && index.selectSpecies(newest)) {
+            newest="";
+            notes=true;
+        }
+    }
+
+    private boolean reading() {
+        return !index.empty() && index.readable(index.animal()) && (notes || !index.animal().discovered());
+    }
+
+    private void flipNotes() {
+        if(index.empty() || !index.readable(index.animal())) return;
+        if(reading()&&!index.animal().discovered())return;
+        notes=!notes;
+        enlarged=pressed=false;
+        sheet=0;
+    }
+
+    private void filter() {
+        index.toggleBound();
+        notes=index.boundOnly();
+        enlarged=pressed=false;
+        sheet=0;
+    }
+
+    private void turnSheet(int step) {
+        if(layout!=null) sheet=Math.clamp(sheet+step,0,Math.max(0,layout.count()-1));
+    }
     @Override public boolean isPauseScreen() { return false; }
     @Override public void extractBackground(GuiGraphicsExtractor g) { g.fill(0,0,width,height,0xb5191410); }
 
@@ -83,15 +131,16 @@ final class FaunaMinecraftiaScreen extends Screen {
         if (index.empty()) center(g,tr("loading"),77,100,FADED,124);
         else {
             grid(g);
-            if (index.animal().discovered()) profile(g);
+            if (reading()) drawNotes(g);
+            else if (index.animal().discovered()) profile(g);
             else unknown(g);
         }
         boolean compare = !index.empty() && (enlarged ? index.animal().seen() : index.animal().forms().size()) > 1;
-        String keys = enlarged ? (compare ? "study_keys" : "inspect_keys") : (compare ? "keys" : "single_keys");
+        String keys = reading() ? "notes_keys" : enlarged ? (compare ? "study_keys" : "inspect_keys") : (compare ? "keys" : "single_keys");
         center(g,tr(keys),152,223,LIGHT,304);
         pose.popMatrix();
         // Minecraft's picture-in-picture API takes absolute GUI coordinates, not the book transform.
-        if (!index.empty() && index.entry().seen()) {
+        if (!reading() && !index.empty() && index.entry().seen()) {
             var e = index.entry();
             var view = enlarged ? DETAIL : MODEL;
             if (!study.draw(g,e.species(),e.form(),left+view.x*scale,top+view.y*scale,
@@ -105,7 +154,7 @@ final class FaunaMinecraftiaScreen extends Screen {
 
     private static final net.minecraft.network.chat.FontDescription FACE=
             new net.minecraft.network.chat.FontDescription.Resource(Identifier.fromNamespaceAndPath("realistic_worldgen","folio"));
-    private static Component ink(String text) {return Component.literal(text).withStyle(s->s.withFont(FACE));}
+    static Component ink(String text) {return Component.literal(text).withStyle(s->s.withFont(FACE));}
     private static final Identifier LOUPES=Identifier.fromNamespaceAndPath("realistic_worldgen","textures/gui/fauna_loupes.png");
     private static final Identifier BINDING=Identifier.fromNamespaceAndPath("realistic_worldgen",BookBinding.TEXTURE);
 
@@ -119,7 +168,7 @@ final class FaunaMinecraftiaScreen extends Screen {
     }
 
     private void grid(GuiGraphicsExtractor g) {
-        count(g,tr("species"),index.found(),index.size(),15,29);
+        count(g,tr("species"),index.found(),index.totalAnimals(),15,29);
         count(g,tr("forms"),index.formsFound(),index.totalForms(),15,40);
         String world = dimension();
         int first = index.page()*FaunaIndex.PAGE;
@@ -133,15 +182,34 @@ final class FaunaMinecraftiaScreen extends Screen {
             var face = animal.forms().get(animal.preferred(world));
             FaunaPortraits.stamp(g,face,x+4,y+3);
             if (animal.seen() == animal.forms().size()) g.fill(x+3,y+19,x+20,y+21,MOSS);
+            if (index.bound(animal)) {
+                g.fill(x+16,y+1,x+21,y+8,RUST);
+                g.fill(x+16,y+8,x+18,y+9,RUST);
+                g.fill(x+19,y+8,x+21,y+9,RUST);
+                g.fill(x+17,y+3,x+20,y+4,0xfff3cf70);
+            }
             if (over(cell)) g.setTooltipForNextFrame(Component.literal(name(animal)),g.mouseX(),g.mouseY());
         }
+        if(index.boundOnly()&&index.size()-first<=10) {
+            g.fill(29,107,125,108,RULE);
+            center(g,tr("collection",index.boundCount(),index.totalAnimals()),77,114,MOSS,118);
+            int y=129;
+            for(var line:font.split(ink(tr("bind_hint")),114)) {
+                g.text(font,line,77-font.width(line)/2,y,INK,false);
+                y+=10;
+            }
+        }
+        center(g,index.boundOnly()?tr("all_species"):tr("bound",index.boundCount()),77,176,
+                over(PAGES)?RUST:index.boundCount()>0?MOSS:FADED,122);
+        if (over(PAGES)) g.setTooltipForNextFrame(font.split(Component.literal(tr("sources")+"\n"+tr("bind_hint")),
+                Math.min(173,Math.max(95,width-g.mouseX()-20))),g.mouseX(),g.mouseY());
         button(g,BACK,"<",index.page()>0);
         button(g,NEXT,">",index.page()+1<index.pages());
         center(g,tr("page",index.page()+1,index.pages()),77,190,INK,75);
     }
 
-    private static String name(Animal animal) {
-        return animal.discovered() ? FaunaMinecraftia.animalName(animal.species()).getString() : tr("unknown");
+    private String name(Animal animal) {
+        return index.readable(animal) ? FaunaMinecraftia.animalName(animal.species()).getString() : tr("unknown");
     }
 
     private void unknown(GuiGraphicsExtractor g) {
@@ -149,7 +217,7 @@ final class FaunaMinecraftiaScreen extends Screen {
         center(g,tr("unknown"),227,108,FADED,118);
         g.fill(185,123,269,124,RULE);
         int y = 135;
-        for (var line : font.split(ink(tr("hint")),111)) {
+        for (var line : font.split(ink(tr("guide_unknown")),118)) {
             g.text(font,line,227-font.width(line)/2,y,INK,false);
             y += 11;
         }
@@ -166,6 +234,7 @@ final class FaunaMinecraftiaScreen extends Screen {
         boolean lore = animal.seen() > 0 && lineage != null && lineage.lore();
         center(g,lore ? tr("lore_count",count) : count,220,24,FADED,48);
         if (current.seen()) {
+            companionNote(g,animal.species());
             if (over(TOGGLE)) TOGGLE.fill(g,RUST);
             g.blit(GuiPipeline.TEXTURED,LOUPES,TOGGLE.x,TOGGLE.y,enlarged ? 16 : 0,2,TOGGLE.w,TOGGLE.h,32,16);
             if (over(TOGGLE)) {
@@ -208,24 +277,34 @@ final class FaunaMinecraftiaScreen extends Screen {
             button(g,NEXT_FORM,">",first + FaunaIndex.FORMS_PER_PAGE < animal.forms().size());
             center(g,(first / FaunaIndex.FORMS_PER_PAGE + 1)+" / "+index.formPages(),227,151,MOSS,68);
         }
+        button(g,NOTES,tr("notes"),true);
         location(g,index.entry());
     }
 
+    // Vanilla switches sides only when the text would cross the edge. Reserve the frame as well.
+    static final ClientTooltipPositioner FIELD_NOTE_POSITION = (width, height, x, y, w, h) ->
+            DefaultTooltipPositioner.INSTANCE.positionTooltip(width - 4, height - 1, x, y, w, h);
+
     private void fieldNote(GuiGraphicsExtractor g, Entry entry) {
-        var lines = fieldNoteLines(font, entry, g.mouseX());
-        if (!lines.isEmpty()) g.setTooltipForNextFrame(lines, g.mouseX(), g.mouseY());
+        var lines = fieldNoteLines(font, entry, g.mouseX(), enlarged);
+        if (!lines.isEmpty()) g.setTooltipForNextFrame(font, lines, FIELD_NOTE_POSITION, g.mouseX(), g.mouseY(), false);
     }
 
-    static List<FormattedCharSequence> fieldNoteLines(Font font, Entry entry, int mouseX) {
+    static List<FormattedCharSequence> fieldNoteLines(Font font, Entry entry, int mouseX, boolean closeUp) {
         if (!entry.seen()) return List.of();
         var mark = FieldMarks.describe(entry.species(), entry.form());
         if (mark == null) return List.of();
-        String headingText = mark.relative() ? mark.taxon() : tr(mark.lore() ? "lore" : "field_marks");
-        var heading = Component.literal(headingText + " · " + mark.label())
-                .withStyle(net.minecraft.ChatFormatting.GOLD);
+        var evidence = WildlifeRecord.forEntry(entry);
+        String kind = evidence != null ? evidence.heading() : mark.lore() ? "lore" : "field_marks";
+        String headingText = mark.relative() ? mark.taxon() : tr(kind);
+        var text = Component.literal(headingText + " · " + mark.label())
+                .withStyle(net.minecraft.ChatFormatting.GOLD)
+                .append(Component.literal("\n" + mark.note()).withStyle(net.minecraft.ChatFormatting.WHITE));
+        if (evidence != null && closeUp) {
+            text.append(Component.literal("\n" + evidence.account()).withStyle(net.minecraft.ChatFormatting.GRAY));
+        }
         // Both hover targets are on the right page. Leave room left of the cursor for the tooltip inset.
-        return font.split(heading.append(Component.literal("\n" + mark.note())
-                .withStyle(net.minecraft.ChatFormatting.WHITE)), Math.clamp(mouseX - 20, 1, 220));
+        return font.split(text, Math.clamp(mouseX - 20, 1, 220));
     }
 
     private static String variantName(Entry e) {
@@ -233,6 +312,63 @@ final class FaunaMinecraftiaScreen extends Screen {
         String name = FaunaMinecraftia.variantName(e.species(),e.form());
         if (e.form().equals("shiny")) return name.equals("shiny") ? tr("shiny") : tr("shiny")+" · "+name;
         return name.isEmpty() ? tr("standard") : Character.toUpperCase(name.charAt(0))+name.substring(1);
+    }
+
+    private void drawNotes(GuiGraphicsExtractor g) {
+        var animal=index.animal();
+        String key=animal.species();
+        if(layout==null||!key.equals(layoutSpecies)) {
+            layoutSpecies=key;
+            layout=new FieldNoteLayout(font);
+            layout.add(tr("habit"),FaunaNotes.habitat(key));
+            layout.add(tr("companion"),FaunaNotes.treats(key));
+            layout.add(tr("tip"),FaunaNotes.tip(key));
+            sheet=0;
+        }
+        center(g,name(animal),219,13,MOSS,101);
+        FaunaSilhouettes.draw(g,key,272,19,1,MOSS);
+        center(g,tr(index.bound(animal)?"bound_note":"personal_note"),220,25,RUST,100);
+        g.fill(165,36,289,37,RULE);
+        var lines=layout.page(sheet);
+        int gap=Math.clamp((124-10*lines.size())/2,1,7);
+        int y=40;
+        for(var line:lines) {
+            if(line.title()) {
+                if(y>40)y+=gap;
+                g.fill(166,y+2,169,y+5,RUST);
+                g.fill(167,y+1,168,y+6,RUST);
+            }
+            g.text(font,line.ink(),line.title()?173:166,y,line.title()?MOSS:INK,false);
+            y+=10;
+        }
+        if(layout.count()>1) {
+            button(g,NOTE_BACK,"<",sheet>0);
+            button(g,NOTE_NEXT,">",sheet+1<layout.count());
+            center(g,tr("notes_more",sheet+1,layout.count()),227,169,FADED,66);
+        } else g.fill(180,173,274,174,RULE);
+        if(animal.discovered()) button(g,MAP,tr("smaller"),true);
+        else {
+            int baseline=183;
+            for(var line:font.split(ink(tr("still_hidden")),121)) {
+                g.text(font,line,227-font.width(line)/2,baseline,RUST,false);
+                baseline+=10;
+            }
+        }
+    }
+
+    private void companionNote(GuiGraphicsExtractor g,String species) {
+        var foods=FaunaNotes.treats(species);
+        if (foods.isEmpty()) return;
+        int red=over(HEART)?0xffc34937:RUST;
+        g.fill(166,15,169,16,red);
+        g.fill(170,15,173,16,red);
+        g.fill(165,16,174,19,red);
+        for(int i=1;i<=4;i++)g.fill(165+i,18+i,174-i,19+i,red);
+        g.fill(166,16,168,17,LIGHT);
+        if (!over(HEART)) return;
+        var tip=Component.literal(tr("companion")).withStyle(net.minecraft.ChatFormatting.GOLD);
+        tip.append(Component.literal("\n"+foods+"\n"+tr("read")).withStyle(net.minecraft.ChatFormatting.WHITE));
+        g.setTooltipForNextFrame(font.split(tip,Math.max(1,Math.min(195,g.mouseX()-20))),g.mouseX(),g.mouseY());
     }
 
     private static void star(GuiGraphicsExtractor g, int x, int y) {
@@ -262,8 +398,8 @@ final class FaunaMinecraftiaScreen extends Screen {
         center(g,tr("location",e.x(),e.z()),227,174,INK,124);
         boolean here = FaunaIndex.onMap(e,dimension());
         boolean enabled = here && WildlifeAtlas.canOpen();
-        button(g,MAP,tr("map"),enabled);
-        if (!enabled && over(MAP)) g.setTooltipForNextFrame(Component.literal(tr(here ? "atlas" : "dimension")),g.mouseX(),g.mouseY());
+        button(g,PIN,tr("map"),enabled);
+        if (!enabled && over(PIN)) g.setTooltipForNextFrame(Component.literal(tr(here ? "atlas" : "dimension")),g.mouseX(),g.mouseY());
     }
 
     private void count(GuiGraphicsExtractor g, String label, int n, int total, int x, int y) {
@@ -299,7 +435,7 @@ final class FaunaMinecraftiaScreen extends Screen {
     }
 
     private boolean tiltable() {
-        return !index.empty() && index.entry().seen() && !FaunaStudies.flat(index.entry().species());
+        return !reading() && !index.empty() && index.entry().seen() && !FaunaStudies.flat(index.entry().species());
     }
 
     private float openingPitch() {
@@ -324,12 +460,18 @@ final class FaunaMinecraftiaScreen extends Screen {
         else if (index.empty()) return false;
         else if (BACK.contains(x,y)) index.turn(-1);
         else if (NEXT.contains(x,y)) index.turn(1);
-        else if (MAP.contains(x,y)) {
-            if (enlarged) enlarged = false;
-            else openMap();
-        } else if (index.entry().seen() && TOGGLE.contains(x,y)) {
+        else if (PAGES.contains(x,y)) filter();
+        else if (reading() && NOTE_BACK.contains(x,y)) turnSheet(-1);
+        else if (reading() && NOTE_NEXT.contains(x,y)) turnSheet(1);
+        else if (reading() && MAP.contains(x,y)) flipNotes();
+        else if (!reading() && enlarged && MAP.contains(x,y)) enlarged = false;
+        else if (!reading() && !enlarged && index.animal().discovered() && NOTES.contains(x,y)) flipNotes();
+        else if (!reading() && !enlarged && PIN.contains(x,y)) openMap();
+        else if (!reading() && HEART.contains(x,y) && index.entry().seen()
+                && !FaunaNotes.treats(index.animal().species()).isEmpty()) flipNotes();
+        else if (!reading() && index.entry().seen() && TOGGLE.contains(x,y)) {
             enlarged = !enlarged;
-        } else if (index.entry().seen() && (enlarged ? DETAIL : MODEL).contains(x,y)) {
+        } else if (!reading() && index.entry().seen() && (enlarged ? DETAIL : MODEL).contains(x,y)) {
             startX = event.x();
             startY = event.y();
             startYaw = yaw;
@@ -343,7 +485,7 @@ final class FaunaMinecraftiaScreen extends Screen {
             for (int i = 0; i < FaunaIndex.PAGE && first+i < index.size(); i++) {
                 if (cell(i).contains(x,y)) { index.select(first+i); return true; }
             }
-            if (enlarged || !index.animal().discovered()) return false;
+            if (reading() || enlarged || !index.animal().discovered()) return false;
             if (index.formPages() > 1) {
                 if (PREV_FORM.contains(x,y)) { index.turnForms(-1); return true; }
                 if (NEXT_FORM.contains(x,y)) { index.turnForms(1); return true; }
@@ -384,6 +526,7 @@ final class FaunaMinecraftiaScreen extends Screen {
         if (index.empty() || dy == 0) return false;
         int step = dy > 0 ? -1 : 1;
         if (x < left+152*scale) index.turn(step);
+        else if (reading()) turnSheet(step);
         else if (enlarged && index.animal().seen() > 1) index.cycleKnown(step);
         else if (!enlarged && index.animal().discovered() && index.animal().forms().size() > 1)
             index.chooseVariant(index.variant()+step);
@@ -392,6 +535,24 @@ final class FaunaMinecraftiaScreen extends Screen {
     }
 
     @Override public boolean keyPressed(KeyEvent event) {
+        if(!event.hasControlDown() && !event.hasAltDown()) {
+            if(event.key()==InputConstants.KEY_B) { filter(); return true; }
+            if(event.key()==InputConstants.KEY_N) { flipNotes(); return true; }
+            if(reading()) {
+                switch(event.key()) {
+                    case InputConstants.KEY_TAB -> { turnSheet(event.hasShiftDown()?-1:1); return true; }
+                    case InputConstants.KEY_SPACE,InputConstants.KEY_RETURN -> {
+                        if(layout!=null&&sheet+1<layout.count())turnSheet(1);
+                        else if(index.animal().discovered())flipNotes();
+                        else sheet=0;
+                        return true;
+                    }
+                    case InputConstants.KEY_ESCAPE -> {
+                        if(index.animal().discovered()) { flipNotes(); return true; }
+                    }
+                }
+            }
+        }
         if (tiltable() && !event.hasControlDown() && !event.hasAltDown()) {
             switch (event.key()) {
                 case InputConstants.KEY_R -> { resetView(); return true; }

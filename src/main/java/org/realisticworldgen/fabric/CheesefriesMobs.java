@@ -6,6 +6,8 @@ import net.fabricmc.api.ModInitializer;
 public final class CheesefriesMobs implements ModInitializer {
     static void registerContent() {
         org.realisticworldgen.fabric.fauna.FaunaMinecraftia.register();
+        org.realisticworldgen.fabric.fauna.NaturalistTable.register();
+        org.realisticworldgen.fabric.fauna.NaturalistProfession.register();
         org.realisticworldgen.fabric.fauna.ShinyCharm.register();
         WildlifeSounds.register();
         AnimalHabitats.install(new MobHabitats());
@@ -159,6 +161,7 @@ public final class CheesefriesMobs implements ModInitializer {
         org.realisticworldgen.fabric.fauna.ShinyCharm.install();
         org.realisticworldgen.fabric.fauna.WildlifeJournal.install();
         org.realisticworldgen.fabric.fauna.VanillaWildlife.install();
+        org.realisticworldgen.fabric.fauna.WildCompanions.install();
         org.realisticworldgen.fabric.fauna.WildlifeCourtship.install();
     }
 }

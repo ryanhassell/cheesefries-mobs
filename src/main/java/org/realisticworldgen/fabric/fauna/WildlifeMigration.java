@@ -46,13 +46,16 @@ final class WildlifeMigration {
             "chimpanzee.pale", "chimpanzee.warm", "crocodile.warm", "dipper.warm", "dung_beetle.warm",
             "dwarf_chameleon.pale", "dwarf_chameleon.warm",
             "fennec.pale", "fennec.warm", "fishing_cat.warm", "garter_snake.pale", "garter_snake.warm",
+            "gharial.pale", "gharial.warm",
             "gerenuk.warm", "giant_anteater.pale", "giant_anteater.warm", "giraffe.warm", "grey_seal.warm",
+            "hippo.pale", "hippo.warm",
             "heron.warm", "jaguar.warm", "kakapo.warm", "kingfisher.warm", "lynx.warm", "malayan_colugo.warm",
             "meerkat.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
             "ocean_sunfish.pale", "ocean_sunfish.warm",
             "opossum.warm", "orca.pale", "orca.warm", "ostrich.warm", "painted_turtle.pale",
             "painted_turtle.warm", "pike.warm", "plains_zebra.warm", "rhinoceros_hornbill.warm",
             "red_panda.pale", "red_panda.warm",
+            "reindeer.pale", "reindeer.warm",
             "river_otter.warm", "robin.pale", "robin.warm", "rock_dove.warm", "sidewinder.pale",
             "sidewinder.warm", "snow_bunting.warm", "snow_leopard.warm", "southern_cassowary.warm",
             "spectacled_flying_fox.warm", "spider_monkey.pale", "spider_monkey.warm", "spotted_hyena.warm",
@@ -199,8 +202,10 @@ final class WildlifeMigration {
     // The previous journal recognized only one base for these species. New independent
     // marks cannot invalidate that credit or tell us which mark was seen.
     private static boolean singleFieldBase(String species, List<String> forms) {
-        return (species.equals("dwarf_chameleon") || species.equals("red_panda")
-                || species.equals("spotted_garden_eel") || species.equals("ocean_sunfish"))
+        return (species.equals("hippo") || species.equals("reindeer")
+                || species.equals("dwarf_chameleon") || species.equals("red_panda")
+                || species.equals("spotted_garden_eel") || species.equals("ocean_sunfish")
+                || species.equals("gharial"))
                 && forms.stream().allMatch(form -> switch (form) {
             case "base", "field_a", "warm", "pale" -> true;
             default -> false;

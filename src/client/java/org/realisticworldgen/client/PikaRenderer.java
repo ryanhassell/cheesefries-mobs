@@ -24,6 +24,7 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private static final Identifier SPECIAL=ID.withPath("textures/entity/american_pika_black.png");
     public static final class State extends LivingEntityRenderState {
+        final CompanionMotion companion=new CompanionMotion();
         public float phase,nibble,sort;
         public boolean grounded,special;
     }
@@ -38,6 +39,7 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
     @Override public void extractRenderState(Pika e,State s,float partial) {
         super.extractRenderState(e,s,partial);
         s.grounded=e.onGround();
+        s.companion.read(e,partial);
         s.nibble=Mth.lerp(partial,e.nibbleO,e.nibble);
         s.sort=e.sprig().isAir()?Mth.lerp(partial,e.sortO,e.sort):0;
         s.special=e.black();
@@ -115,7 +117,34 @@ public final class PikaRenderer extends MobRenderer<Pika,PikaRenderer.State,Pika
                 ear_r.xRot+=weight*(.32F*dip-.19F);
                 ear_l.zRot+=weight*.25F*(1-dip);
             }
-            if(s.grounded)contact.settle(body);
+            if(s.grounded) {
+                companion(s.companion,t);
+                contact.settle(body);
+            }
+        }
+
+        private void companion(CompanionMotion pet,float t) {
+            float meal=pet.meal(),rest=pet.rest*(1-meal),hold=meal+rest;
+            if(hold<=0)return;
+            // Rise on the hind feet, cup a sprig, take three quick bites and perk up one ear.
+            float bite=meal*(pet.beat(.27F,.09F)+pet.beat(.43F,.07F)+pet.beat(.59F,.08F));
+            float perk=meal*pet.beat(.79F,.17F);
+            body.xRot=body.xRot*(1-hold)-.58F*meal-.04F*rest;
+            body.zRot*=1-hold;
+            head.y+=.62F*rest+.21F*bite-.30F*perk;
+            head.xRot=head.xRot*(1-hold)+.57F*meal+.17F*bite-.19F*perk+.14F*rest;
+            head.zRot=.18F*perk+.09F*rest;
+            head.yRot=head.yRot*(1-hold)-.24F*perk+.09F*rest*Mth.sin(t*.08F);
+            ear_r.xRot+=.71F*rest+.34F*bite-.37F*perk;
+            ear_l.xRot+=.79F*rest-.14F*bite+.43F*perk;
+            fore_l.xRot=fore_l.xRot*(1-hold)-1.42F*meal-.54F*rest+.15F*bite;
+            fore_r.xRot=fore_r.xRot*(1-hold)-1.42F*meal-.54F*rest+.15F*bite;
+            fore_l.x+=.58F*meal;
+            fore_r.x-=.58F*meal;
+            fore_r.y-=.42F*rest;
+            fore_l.y-=.42F*rest;
+            hind_l.xRot=hind_l.xRot*(1-hold)+.51F*meal;
+            hind_r.xRot=hind_r.xRot*(1-hold)+.51F*meal;
         }
     }
 }

@@ -1,0 +1,203 @@
+package org.realisticworldgen.fabric.fauna;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.LandStock;
+import org.realisticworldgen.fabric.mob.WildPrey;
+import java.util.Map;
+import java.util.UUID;
+
+import static net.minecraft.world.InteractionHand.MAIN_HAND;
+import static net.minecraft.world.InteractionHand.OFF_HAND;
+
+public class WildCompanionGameTests {
+    private static Mob create(GameTestHelper h,String id) {
+        var type=BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.parse("realistic_worldgen:"+id)).orElseThrow();
+        Mob mob=(Mob)type.create(h.getLevel(),EntitySpawnReason.COMMAND);
+        mob.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3,3,3))));
+        mob.setOnGround(true);
+        return mob;
+    }
+
+    private static Mob reload(GameTestHelper h,Mob original) {
+        var level=h.getLevel();
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        original.saveWithoutId(out);
+        var restored=(Mob)original.getType().create(level,EntitySpawnReason.COMMAND);
+        restored.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+        restored.setOnGround(true);
+        return restored;
+    }
+
+    @GameTest
+    public void threeMealsRememberOnlyTheirFeederAcrossSaves(GameTestHelper h) {
+        var player=h.makeMockPlayer(GameType.SURVIVAL);
+        var other=h.makeMockPlayer(GameType.SURVIVAL);
+        other.setUUID(UUID.randomUUID());
+        for(var entry:Map.of("barn_owl",Items.CHICKEN,"snowy_owl",Items.RABBIT,"sable",Items.SWEET_BERRIES,
+                "stoat",Items.RABBIT,"red_panda",Items.BAMBOO,"squirrel",Items.PUMPKIN_SEEDS,
+                "snowshoe_hare",Items.CARROT,"american_pika",Items.DANDELION,
+                "lesser_egyptian_jerboa",Items.WHEAT_SEEDS).entrySet()) {
+            var id=entry.getKey();
+            Mob pet=create(h,id);
+            pet.addTag(LandStock.TAG);
+            if(pet instanceof SmallFauna small)small.setStocked(true);
+            var food=new ItemStack(entry.getValue(),3);
+            player.setItemInHand(OFF_HAND,food);
+            for(int n=1;n<=3;n++) {
+                h.assertTrue(WildCompanions.offer(player,OFF_HAND,pet)==InteractionResult.SUCCESS,id+" takes treat "+n);
+                WildCompanions.offer(player,OFF_HAND,pet);
+                h.assertTrue(food.getCount()==3-n&&WildCompanions.eating(pet),id+" one bite per meal");
+                h.assertTrue(WildCompanions.bonded(pet)==(n==3),id+" bonds on third meal");
+                pet=reload(h,pet);
+            }
+            h.assertTrue(pet.shouldBeSaved()&&pet.isPersistenceRequired()&&!LandStock.stocked(pet)
+                    &&!WildPrey.ok(pet)&&player.getUUID().equals(WildCompanions.ownerId(pet)),id+" owned after reload");
+            other.setItemInHand(MAIN_HAND,new ItemStack(entry.getValue()));
+            h.assertTrue(WildCompanions.offer(other,MAIN_HAND,pet)==InteractionResult.FAIL
+                    &&other.getMainHandItem().getCount()==1,id+" cannot be reclaimed");
+            other.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+            WildCompanions.offer(other,MAIN_HAND,pet);
+            h.assertFalse(WildCompanions.staying(pet),id+" ignores other players");
+            WildCompanions.offer(player,MAIN_HAND,pet);
+            pet=reload(h,pet);
+            h.assertTrue(WildCompanions.staying(pet)&&WildCompanions.rest(pet,0)==1,id+" stays after load");
+            WildCompanions.offer(player,MAIN_HAND,pet);
+            h.assertFalse(WildCompanions.staying(pet),id+" follows again");
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void onlyDryLandBesideOwnerAndNeverWhenWaiting(GameTestHelper h) {
+        var player=h.makeMockPlayer(GameType.SURVIVAL);
+        var center=new BlockPos(3,5,3);
+        player.snapTo(Vec3.atBottomCenterOf(h.absolutePos(center)));
+        Mob pet=create(h,"stoat");
+        pet.snapTo(player.position().add(15,0,0));
+        WildCompanions.bond(pet,player);
+        h.setBlock(center.east(2).below(),Blocks.MAGMA_BLOCK);
+        h.assertFalse(WildCompanions.catchUp(pet,player),"no safe spot");
+        h.setBlock(center.west(2).below(),Blocks.STONE);
+        WildCompanions.offer(player,MAIN_HAND,pet);
+        h.assertFalse(WildCompanions.catchUp(pet,player),"ordered stay");
+        WildCompanions.offer(player,MAIN_HAND,pet);
+        h.assertTrue(WildCompanions.catchUp(pet,player)&&pet.blockPosition().equals(h.absolutePos(center.west(2))),
+                "safe catch up");
+        h.succeed();
+    }
+
+    @GameTest(maxTicks=125)
+    public void threeLiveMealsUseTheRealInteractionRoute(GameTestHelper h) {
+        var feeder=h.makeMockPlayer(GameType.SURVIVAL);
+        var pet=create(h,"red_panda");
+        pet.setNoAi(true);
+        h.setBlock(new BlockPos(3,2,3),Blocks.STONE);
+        h.getLevel().addFreshEntity(pet);
+        feeder.snapTo(pet.position().add(1,0,0));
+        var food=new ItemStack(Items.BAMBOO,4);
+        feeder.setItemInHand(MAIN_HAND,food);
+        Runnable click=()->net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker()
+                .interact(feeder,h.getLevel(),MAIN_HAND,pet,null);
+        click.run();
+        h.runAfterDelay(24,()->{
+            click.run();
+            float phase=WildCompanions.treat(pet,0);
+            h.assertTrue(food.getCount()==3&&phase>.4F&&phase<.6F,"one meal, halfway");
+        });
+        h.runAfterDelay(50,click);
+        h.runAfterDelay(100,()->{
+            click.run();
+            h.assertTrue(food.getCount()==1&&feeder.getUUID().equals(WildCompanions.ownerId(pet)),
+                    "the third meal tames without love mode");
+            h.assertFalse(WildlifeCourtship.seeking(pet,h.getLevel().getGameTime()),"no courtship on tame");
+            h.succeed();
+        });
+    }
+
+    @GameTest
+    public void companionsBreedOnlyForTheirOwnerAndTheYoungStayInTheFamily(GameTestHelper h) {
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        var guest=h.makeMockPlayer(GameType.SURVIVAL);
+        guest.setUUID(UUID.randomUUID());
+        var first=create(h,"stoat");
+        var second=create(h,"stoat");
+        var visitor=create(h,"stoat");
+        WildCompanions.bond(first,owner);
+        WildCompanions.bond(second,owner);
+        WildCompanions.bond(visitor,guest);
+        owner.setShiftKeyDown(true);
+        guest.setShiftKeyDown(true);
+        owner.setItemInHand(MAIN_HAND,new ItemStack(Items.CHICKEN,2));
+        guest.setItemInHand(MAIN_HAND,new ItemStack(Items.RABBIT,2));
+        var use=net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker();
+        use.interact(guest,h.getLevel(),MAIN_HAND,first,null);
+        h.assertTrue(guest.getMainHandItem().getCount()==2,"cannot feed somebody else's pet");
+        use.interact(owner,h.getLevel(),MAIN_HAND,first,null);
+        use.interact(owner,h.getLevel(),MAIN_HAND,second,null);
+        use.interact(guest,h.getLevel(),MAIN_HAND,visitor,null);
+        h.assertTrue(owner.getMainHandItem().isEmpty()&&guest.getMainHandItem().getCount()==1,"one portion each");
+        h.assertFalse(WildlifeCourtship.birth(h.getLevel(),first,visitor),"no cross-owner pairing");
+        h.assertTrue(WildlifeCourtship.birth(h.getLevel(),first,second),"paired companions");
+        var young=h.getLevel().getEntitiesOfClass(Stoat.class,first.getBoundingBox().inflate(1));
+        h.assertTrue(young.size()==1&&owner.getUUID().equals(WildCompanions.ownerId(young.getFirst())),
+                "same owner at birth");
+        h.succeed();
+    }
+
+    @GameTest(maxTicks=75)
+    public void allGroundCompanionsWalkToTheirOwnerAndWait(GameTestHelper h) {
+        var owner=h.makeMockServerPlayerInLevel();
+        for(int x=0;x<=7;x++)for(int z=0;z<=7;z++)h.setBlock(new BlockPos(x,2,z),Blocks.STONE);
+        var start=Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(0,3,0)));
+        owner.snapTo(start.add(7,0,3));
+        owner.setOnGround(true);
+        var followers=new java.util.ArrayList<Mob>();
+        for(String id:new String[]{"sable","stoat","snowshoe_hare","squirrel","red_panda","american_pika","lesser_egyptian_jerboa"}) {
+            var pet=create(h,id);
+            pet.snapTo(start.add(0,0,followers.size()));
+            WildCompanions.bond(pet,owner);
+            h.getLevel().addFreshEntity(pet);
+            followers.add(pet);
+        }
+        h.runAfterDelay(23,()->{
+            for(var pet:followers) {
+                h.assertTrue(pet.getX()>start.x+.5,WildlifeCourtship.species(pet)+" walks to owner");
+                WildCompanions.offer(owner,MAIN_HAND,pet);
+                h.assertTrue(WildCompanions.staying(pet),"can wait");
+            }
+            owner.snapTo(start.add(20,0,3));
+        });
+        h.runAfterDelay(54,()->{
+            for(var pet:followers)h.assertTrue(pet.getNavigation().isDone()&&pet.getX()<start.x+9
+                    &&WildCompanions.rest(pet,0)==1,WildlifeCourtship.species(pet)+" stays behind");
+            h.succeed();
+        });
+    }
+
+    @GameTest
+    public void aquaticWildlifeAndUnrelatedItemsPassThrough(GameTestHelper h) {
+        var player=h.makeMockPlayer(GameType.SURVIVAL);
+        player.setItemInHand(MAIN_HAND,new ItemStack(Items.CHICKEN));
+        for(String species:new String[]{"reef_shark","squirrel","red_panda"}) {
+            var mob=create(h,species);
+            h.assertTrue(WildCompanions.offer(player,MAIN_HAND,mob)==InteractionResult.PASS
+                    &&!WildCompanions.bonded(mob)&&!WildCompanions.eating(mob),species+" untouched");
+        }
+        h.succeed();
+    }
+}

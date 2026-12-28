@@ -2,15 +2,22 @@ package org.realisticworldgen.fabric.fauna;
 
 import java.util.EnumSet;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.Blocks;
+import org.realisticworldgen.fabric.QuicksandBlock;
 import org.realisticworldgen.fabric.bird.BirdBehaviour;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
@@ -22,6 +29,8 @@ public final class HuntingOwl extends PerchBird implements SmallFauna {
     private final boolean snowy;
     private boolean stocked;
     private int patrol;
+    private int offeringUntil;
+    private Player visitor;
     private long lastListen=Long.MIN_VALUE/2;
     private int heardPlayer;
     private float listenO,listen,heardYaw;
@@ -70,6 +79,10 @@ public final class HuntingOwl extends PerchBird implements SmallFauna {
             listen=code>0?Math.min(1,listen+.25F):Math.max(0,listen-.2F);
             return;
         }
+        if(waitingForFood()||WildCompanions.bonded(this)) {
+            if(code>0)setDisplay(0);
+            return;
+        }
         long now=level().getGameTime(),age=now-lastListen;
         if(code==0&&(age<100||!Mind.senseDue(getId(),now,profile().senseEvery())))return;
         var mind=mind();
@@ -103,7 +116,95 @@ public final class HuntingOwl extends PerchBird implements SmallFauna {
     public float listening(float partial) {return Mth.lerp(partial,listenO,listen);}
     public float heardYaw() {return heardYaw;}
 
+    @Override protected boolean calmAround(Player nearby) {
+        if(WildCompanions.bonded(this))return true;
+        if(nearby!=null&&!nearby.isSpectator()&&nearby.isHolding(stack->WildCompanions.likes(this,stack))
+                &&hurtTime==0&&onGround()&&!flying()&&hasLineOfSight(nearby)) {
+            // A short grace period lets the player swap stacks without causing a panic flight.
+            visitor=nearby;
+            offeringUntil=tickCount+16;
+        } else if(!waitingForFood())visitor=null;
+        return waitingForFood();
+    }
+    private boolean waitingForFood() {return (tickCount<offeringUntil||WildCompanions.eating(this))&&hurtTime==0;}
+    @Override protected void flushFrom(Vec3 from) {
+        if(!WildCompanions.bonded(this))super.flushFrom(from);
+    }
+    @Override protected void registerBirdGoals() {goalSelector.addGoal(1,new CompanionGoal());}
+
+    /** Use the same collision-aware flight as patrols. Don't start a new route every time
+     * the owner takes a step, and never ask the planner to cross an unloaded world. */
+    final class CompanionGoal extends Goal {
+        private int nextFlight;
+        CompanionGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean canUse() {return WildCompanions.bonded(HuntingOwl.this)||waitingForFood();}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public void start() {
+            getNavigation().stop();
+            setAct(Act.NONE);
+            setDisplay(0);
+            if(flying())flight().stop();
+        }
+        @Override public void stop() {visitor=null;companionPerch(false);}
+        @Override public void tick() {
+            boolean bonded=WildCompanions.bonded(HuntingOwl.this);
+            if(bonded)visitor=null;
+            Player friend=bonded?WildCompanions.owner(HuntingOwl.this):visitor;
+            if(friend!=null&&(!friend.isAlive()||friend.isSpectator()||friend.level()!=level()))friend=null;
+            boolean seeking=bonded&&WildlifeCourtship.seeking(HuntingOwl.this,level().getGameTime());
+            boolean follow=bonded&&friend!=null&&!WildCompanions.staying(HuntingOwl.this)&&!seeking
+                    &&!isPassenger()&&!isVehicle()&&!isLeashed()&&pinPoint()==null
+                    &&!WildCompanions.eating(HuntingOwl.this);
+            if(flying()&&!follow)flight().stop();
+            companionPerch(!flying()&&onGround()&&!isInWater()&&!isPassenger());
+            if(friend==null||seeking)return;
+            double distance=distanceToSqr(friend);
+            if(!flying()&&distance<=36)getLookControl().setLookAt(friend,36,20);
+            if(!follow||tickCount<nextFlight||!(level() instanceof ServerLevel world))return;
+            if(!flying()&&distance<=25&&!isInWater())return;
+            // Keep the current glide until its landing is genuinely out of date.
+            if(flying()&&flight().target().distToCenterSqr(friend.position())<64)return;
+            nextFlight=tickCount+20;
+            if(distance>24*24) {
+                if(WildCompanions.catchUp(HuntingOwl.this,friend))flight().stop();
+                return;
+            }
+            var spot=landing(world,friend.blockPosition());
+            if(spot!=null) {
+                getNavigation().stop();
+                companionPerch(false);
+                flight().flyTo(BlockPos.containing(spot),spot.add(
+                        random.nextDouble()*.24-.12,0,random.nextDouble()*.24-.12));
+            } else if(distance>=144&&WildCompanions.catchUp(HuntingOwl.this,friend))flight().stop();
+        }
+    }
+
+    /** Prefer a raised perch just outside the owner's path. Check a bounded ring,
+     * with a different starting direction for each owl and no extra chunk loads. */
+    Vec3 landing(ServerLevel world,BlockPos near) {
+        for(int dy=2;dy>=-2;dy--)for(int i=0;i<8;i++) {
+            var side=Direction.from2DDataValue((getId()+i)&3);
+            var spot=near.above(dy).relative(side,2);
+            if(i>=4)spot=spot.relative(side.getClockWise(),2);
+            if(!world.isInWorldBounds(spot)||!world.getWorldBorder().isWithinBounds(spot)
+                    ||!world.hasChunkAt(spot))continue;
+            var floor=world.getBlockState(spot.below());
+            if(!floor.isFaceSturdy(world,spot.below(),Direction.UP)||getType().isBlockDangerous(floor)
+                    ||floor.getBlock() instanceof QuicksandBlock||!floor.getFluidState().isEmpty()
+                    ||floor.is(Blocks.POWDER_SNOW)||floor.is(Blocks.MAGMA_BLOCK)||floor.is(BlockTags.INVALID_SPAWN_INSIDE))continue;
+            var feet=world.getBlockState(spot);
+            if(!feet.isAir()&&!feet.is(Blocks.SNOW)&&!feet.is(Blocks.SHORT_GRASS)&&!feet.is(Blocks.TALL_GRASS))continue;
+            var shape=feet.getCollisionShape(world,spot);
+            var point=Vec3.atBottomCenterOf(spot).add(0,shape.isEmpty()?0:shape.max(Direction.Axis.Y),0);
+            var box=getBoundingBox().move(point.subtract(position())).inflate(.12,0,.12);
+            if(world.noCollision(this,box)&&!world.containsAnyLiquid(box)&&world.getEntitiesOfClass(LivingEntity.class,box,
+                    e->e!=this&&e.isAlive()).isEmpty())return point;
+        }
+        return null;
+    }
+
     @Override protected void routineTick() {
+        if(waitingForFood()||WildCompanions.bonded(this))return;
         if(isBaby()||!onGround()||--patrol>0||!(level() instanceof ServerLevel world))return;
         patrol=40+random.nextInt(60);
         if(!snowy&&!world.isDarkOutside()&&random.nextInt(5)!=0)return;

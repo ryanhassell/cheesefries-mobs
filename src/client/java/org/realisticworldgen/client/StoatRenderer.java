@@ -21,6 +21,7 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
     private static final Identifier BROWN=ID.withPath("textures/entity/stoat_brown.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {
+        final CompanionMotion companion=new CompanionMotion();
         boolean brown;
         float alert,pounce;
         Stoat.Activity activity=Stoat.Activity.FORAGE;
@@ -33,6 +34,7 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
     @Override public Identifier getTextureLocation(State s) {return s.brown?BROWN:WHITE;}
     @Override public void extractRenderState(Stoat e,State s,float partial) {
         super.extractRenderState(e,s,partial);
+        s.companion.read(e,partial);
         s.brown=RareCoat.present(e);
         s.activity=e.activity();
         s.alert=e.alert(partial);
@@ -40,6 +42,7 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
     }
 
     static final class Model extends GlacierCritterModel<State> {
+        private final CanopyRenderer contact=new CanopyRenderer();
         Model(ModelPart root) {super(root);}
         static LayerDefinition layer() {
             var mesh=new MeshDefinition();
@@ -103,6 +106,25 @@ public final class StoatRenderer extends MobRenderer<Stoat,StoatRenderer.State,S
             head.xRot+=11*DEG*a;
             head.yRot+=DEG*a*key(s.ageInTicks*.12F,SCAN);
             tail.xRot+=DEG*(15*a+11*weight);
+            var pet=s.companion;
+            float meal=pet.meal(),rest=pet.rest*(1-meal),hold=meal+rest;
+            if(hold<=0)return;
+            // Chin on extended paws while waiting. Spring up to take a bite, dip twice and peek sideways.
+            float dip=meal*(pet.beat(.31F,.10F)+pet.beat(.52F,.12F));
+            float peek=meal*pet.beat(.78F,.16F);
+            float breath=Mth.sin(s.ageInTicks*.12F);
+            body.xRot=body.xRot*(1-hold)-.54F*meal+.026F*rest*breath;
+            head.xRot=head.xRot*(1-hold)+.31F*meal+.24F*dip-.14F*peek+.06F*rest;
+            head.yRot=head.yRot*(1-hold)+.34F*peek+.14F*rest;
+            head.zRot=.29F*peek+.09F*rest;
+            head.y+=.74F*rest;
+            fr.xRot=fr.xRot*(1-hold)-.81F*meal-1.35F*rest+.15F*dip;
+            fl.xRot=fl.xRot*(1-hold)-.71F*meal-1.35F*rest-.22F*peek;
+            br.xRot=br.xRot*(1-hold)+.47F*meal+1.42F*rest;
+            bl.xRot=bl.xRot*(1-hold)+.47F*meal+1.42F*rest;
+            tail.xRot=tail.xRot*(1-hold)+.51F*meal-.055F*rest;
+            tail.yRot=tail.yRot*(1-hold)+1.30F*rest+.35F*meal-.51F*peek;
+            contact.settle(body);
         }
     }
 }

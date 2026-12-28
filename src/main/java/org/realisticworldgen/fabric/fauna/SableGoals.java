@@ -181,7 +181,7 @@ public final class SableGoals {
         }
 
         @Override public boolean canUse() {
-            if(sable.level().isClientSide()) return false;
+            if(sable.level().isClientSide()||WildCompanions.bonded(sable)) return false;
             if(--look>0) return false;
             look=LOOK_EVERY;
             if(alarming()==null) return false;
@@ -194,7 +194,9 @@ public final class SableGoals {
             perch=Math.min(top.getY(),foot.getY()+WATCH_LOW+sable.getRandom().nextInt(WATCH_HIGH-WATCH_LOW+1));
             return true;
         }
-        @Override public boolean canContinueToUse() {return !done&&foot!=null;}
+        @Override public boolean canContinueToUse() {
+            return !done&&foot!=null&&!WildCompanions.bonded(sable)&&!WildCompanions.eating(sable);
+        }
         @Override public boolean isInterruptable() {return stage==Stage.RUN;}
         @Override public void start() {
             stage=Stage.RUN;spent=0;watched=0;calm=0;done=false;look=0;
@@ -225,7 +227,7 @@ public final class SableGoals {
             sable.getLookControl().setLookAt(foot.getX()+.5,sable.getY()+2,foot.getZ()+.5);
         }
         @Override public void tick() {
-            if(foot==null) return;
+            if(foot==null||WildCompanions.bonded(sable)||WildCompanions.eating(sable)) return;
             if(!ready(sable.level(),foot)) {done=true;return;}
             spent++;
             switch(stage) {
@@ -284,7 +286,7 @@ public final class SableGoals {
         public Den(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
 
         @Override public boolean canUse() {
-            if(sable.level().isClientSide()||sable.active()||sable.denCool>0||sable.alarmed()||sable.isBaby()) return false;
+            if(sable.level().isClientSide()||WildCompanions.bonded(sable)||sable.active()||sable.denCool>0||sable.alarmed()||sable.isBaby()) return false;
             var level=sable.level();
             den=sable.kept();
             if(den!=null) {
@@ -314,7 +316,7 @@ public final class SableGoals {
             return true;
         }
         @Override public boolean canContinueToUse() {
-            return !woke&&den!=null&&!sable.active()&&!sable.alarmed()&&sable.denCool<=0&&walking<GIVE_UP;
+            return !woke&&den!=null&&!WildCompanions.bonded(sable)&&!sable.active()&&!sable.alarmed()&&sable.denCool<=0&&walking<GIVE_UP;
         }
         @Override public void start() {walking=0;look=0;woke=false;}
         @Override public void stop() {
@@ -404,12 +406,12 @@ public final class SableGoals {
         public boolean hungerDay(long now) {return now-sable.lastHunt>=EVERY;}
 
         @Override public boolean canUse() {
-            if(sable.level().isClientSide()||sable.isBaby()||!sable.active()||sable.alarmed()) return false;
+            if(sable.level().isClientSide()||WildCompanions.bonded(sable)||sable.isBaby()||!sable.active()||sable.alarmed()) return false;
             if(!hungerDay(sable.level().getGameTime())) return false;
             return stalk.canUse();
         }
         @Override public boolean canContinueToUse() {
-            return roll!=2&&stalk.canContinueToUse();
+            return roll!=2&&!WildCompanions.bonded(sable)&&stalk.canContinueToUse();
         }
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {
@@ -424,6 +426,7 @@ public final class SableGoals {
             sable.setDoing(MobBehaviour.Doing.IDLE);
         }
         @Override public void tick() {
+            if(WildCompanions.bonded(sable)||WildCompanions.eating(sable)) return;
             var quarry=stalk.quarry();
             // THE SQUIRREL GOES UP A TRUNK: half the time the sable follows up the bark, the other half it gives the hunt up.
             if(quarry!=null&&quarry.isAlive()&&stalk.stage()==StalkGoal.Stage.RUSH&&quarry.getY()-sable.getY()>=2.5) {
@@ -543,7 +546,19 @@ public final class SableGoals {
         private long greetingUntil,nextGreeting,nextSearch;
         private SableLarder berries;
 
-        public FollowTrusted(Sable sable) {this.sable=sable;setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        private final boolean ownerCue;
+        public FollowTrusted(Sable sable) {this(sable,false);}
+        FollowTrusted(Sable sable,boolean ownerCue) {
+            this.sable=sable;
+            this.ownerCue=ownerCue;
+            setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));
+        }
+        private boolean available(Player p) {
+            return p!=null&&p.isAlive()&&!p.isSpectator()&&p.isShiftKeyDown()&&p.onGround()&&!p.isPassenger()
+                    &&p.getDeltaMovement().horizontalDistanceSqr()<=.0004&&sable.distanceToSqr(p)<=NEAR*NEAR
+                    &&!WildCompanions.staying(sable)&&!WildCompanions.eating(sable)
+                    &&!WildlifeCourtship.seeking(sable,sable.level().getGameTime())&&SableLarder.ready(sable);
+        }
         private boolean current(Player p) {
             return p!=null&&p.isAlive()&&p.level()==sable.level()&&!p.isSpectator()
                     &&p.getUUID().equals(sable.followed)&&sable.trustOf(p)>=Sable.TRUST_FULL;
@@ -555,6 +570,24 @@ public final class SableGoals {
                     &&SableLarder.ready(sable)&&sable.hasLineOfSight(p);
         }
         @Override public boolean canUse() {
+            if(ownerCue) {
+                if(!WildCompanions.bonded(sable)||--look>0) return false;
+                look=10;
+                long now=sable.level().getGameTime();
+                if(now<nextGreeting||now<nextSearch) return false;
+                var p=WildCompanions.owner(sable);
+                if(!available(p)) return false;
+                if(p.getMainHandItem().isEmpty()&&p.getOffhandItem().isEmpty()) {
+                    if(!sable.hasLineOfSight(p)) return false;
+                } else {
+                    if(!offersBerries(p)) return false;
+                    nextSearch=now+GREET_GAP;
+                    berries=SableLarder.findBerries(sable);
+                    if(berries==null) return false;
+                }
+                player=p;
+                return true;
+            }
             if(sable.level().isClientSide()||sable.isBaby()||sable.alarmed()||sable.followed==null) return false;
             long now=sable.level().getGameTime();
             if(now>=sable.followUntil) return false;
@@ -578,7 +611,9 @@ public final class SableGoals {
         }
         @Override public boolean canContinueToUse() {
             long now=sable.level().getGameTime();
-            if(!current(player)||!sable.isAlive()||sable.isBaby()||sable.alarmed()||now>=sable.followUntil) return false;
+            if(ownerCue) {
+                if(!available(player)||player!=WildCompanions.owner(sable)) return false;
+            } else if(!current(player)||!sable.isAlive()||sable.isBaby()||sable.alarmed()||now>=sable.followUntil) return false;
             double distance=sable.distanceToSqr(player);
             if(berries!=null) return distance<=NEAR*NEAR&&now<greetingUntil&&offersBerries(player);
             if(distance>NEAR*NEAR) return distance<(FAR+8)*(FAR+8);

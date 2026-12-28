@@ -17,6 +17,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.*;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.entity.player.Player;
@@ -24,7 +25,14 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** The lizard settles into loose sand without disturbing the floor block. */
-public final class HornedLizard extends PathfinderMob {
+public final class HornedLizard extends PathfinderMob implements ShinyCharm.LocalHost {
+    private boolean restoredLocalCoat;
+    @Override public boolean restoredLocalCoat() { return restoredLocalCoat; }
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        restoredLocalCoat = true;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final Identifier GYPSUM_SAND=Identifier.fromNamespaceAndPath("realistic_worldgen","gypsum_sand");
     private static final EntityDataAccessor<Integer> DEPTH=SynchedEntityData.defineId(HornedLizard.class,EntityDataSerializers.INT);
     private static final int COVER=24,HIDE_TICKS=152;
