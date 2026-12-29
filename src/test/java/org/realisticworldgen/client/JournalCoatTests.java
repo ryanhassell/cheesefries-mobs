@@ -199,7 +199,7 @@ class JournalCoatTests {
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
                     || key.equals("bearded_vulture.field_a") || key.equals("bison.field_a")
-                    || key.equals("white_rhinoceros.field_a") || key.equals("mole.field_a") || key.equals("bluegill.field_a")
+                    || key.equals("white_rhinoceros.field_a") || key.equals("crab.field_a") || key.equals("mole.field_a") || key.equals("snowshoe_hare.field_a") || key.equals("bluegill.field_a")
                     || key.equals("platypus.field_a") || key.equals("thorny_devil.field_a")
                     || key.equals("burrowing_owl.field_a")
                     || key.equals("red_deer.field_a")
@@ -210,6 +210,7 @@ class JournalCoatTests {
                     || key.equals("common_basilisk.field_a")
                     || key.equals("duck.field_a")
                     || key.equals("oarfish.field_a")
+                    || key.equals("elephant.field_a")
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("shoebill.field_a")
@@ -533,6 +534,43 @@ class JournalCoatTests {
         assertArrayEquals(new int[]{6, 5, 6, 6}, regions);
         assertEquals(0xfff1af5d, marked.getRGB(7, 1));
         assertEquals(0xfffcf4df, marked.getRGB(2, 6));
+    }
+
+    @Test void snowshoeBlazeOnlyWrapsTheBrownAdultForehead() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("snowshoe_hare", "field_a");
+        assertEquals("snowshoe_hare.field_a", ink.design());
+        var summer = Identifier.parse("realistic_worldgen:textures/entity/snowshoe_hare/snowshoe_hare.png");
+        for (String form : java.util.List.of("base", "field_a"))
+            assertEquals(summer, FaunaStudies.body("snowshoe_hare", form).texture());
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:" + summer.getPath()), ink));
+        assertNull(MorphTextures.paintedId(summer.withPath("textures/entity/other/snowshoe_hare.png"), ink));
+        var patch = java.util.Map.of(3, 0xffb58c63, 34, 0xff956a49, 35, 0xfff6ebd8, 67, 0xffebdcc0, 68, 0xff634430);
+        int drawn = 0;
+        for (var coat : org.realisticworldgen.planet.season.SeasonCoat.Coat.values())
+            for (boolean baby : new boolean[]{false, true}) for (boolean asleep : new boolean[]{false, true}) {
+                var source = SnowshoeHareRenderer.textureFor(coat, baby, asleep);
+                var target = MorphTextures.paintedId(source, ink);
+                String name = SnowshoeHareRenderer.skinName(coat, baby, asleep) + ".png";
+                String path = "textures/coat/snowshoe_hare.field_a/" + name;
+                if (baby || coat == org.realisticworldgen.planet.season.SeasonCoat.Coat.WINTER) {
+                    assertNull(target, name);
+                    assertNull(getClass().getResource("/assets/realistic_worldgen/" + path));
+                    continue;
+                }
+                assertEquals("realistic_worldgen:" + path, target.toString());
+                var base = open(source);
+                var marked = open(target);
+                assertEquals(32, marked.getWidth());
+                assertEquals(32, marked.getHeight());
+                for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                    int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+                    assertEquals(before >>> 24, after >>> 24);
+                    assertEquals(patch.getOrDefault(y * 32 + x, before).intValue(), after, name);
+                }
+                assertNotEquals(base.getRGB(3, 2), marked.getRGB(3, 2));
+                drawn++;
+            }
+        assertEquals(4, drawn);
     }
 
     @Test void bluegillFinRimsFollowBothSidesOfTheMovingFinsOnEachSex() throws IOException {
@@ -1642,6 +1680,39 @@ class JournalCoatTests {
         assertEquals(0xff788da7, marked.getRGB(27, 22));
     }
 
+    @Test void forkedVeinsOnlyTouchTheTwoAdultElephantEarPlanes() throws IOException {
+        String id = "elephant";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals(ElephantRenderer.ADULT, host);
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Forked ear veins", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(ElephantRenderer.CALF, ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/elephant.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/elephant.field_a/elephant.png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        assertEquals(256, marked.getWidth());
+        assertEquals(192, marked.getHeight());
+        int left = 0, right = 0;
+        for (int y = 0; y < 192; y++) for (int x = 0; x < 256; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            assertTrue(y >= 22 && y < 37, "outside ear height at " + x + "," + y);
+            if (x >= 136 && x < 152) left++;
+            else if (x >= 196 && x < 212) right++;
+            else fail("outside both ears at " + x + "," + y);
+        }
+        assertEquals(63, left);
+        assertEquals(59, right);
+        assertEquals(0xff554d55, marked.getRGB(151, 30));
+        assertEquals(0xff4c4551, marked.getRGB(197, 29));
+    }
+
     @Test void snapperBlotchesAreConfinedToCrownAndTemples() throws IOException {
         String id = "alligator_snapping_turtle";
         var host = FaunaStudies.body(id, "base").texture();
@@ -1957,5 +2028,39 @@ class JournalCoatTests {
         assertEquals(0xff57544e, marked.getRGB(10, 82));
         assertEquals(0xff57544e, marked.getRGB(37, 81));
         assertEquals(0xffcac1ae, marked.getRGB(15, 76));
+    }
+
+    @Test void crabMottlesStayOnTheShellAndUpperWalkingLegs() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("crab", "field_a");
+        var host = CrabRenderer.TEXTURE;
+        assertEquals("crab.field_a", ink.design());
+        assertEquals("realistic_worldgen:textures/entity/crab.png", host.toString());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("crab", form).texture());
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/hermit_crab.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/crab.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/crab.png"), ink));
+        assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/crab.field_a/crab_young.png"));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/crab.field_a/crab.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertEquals(64, marked.getWidth());
+        assertEquals(32, marked.getHeight());
+        int[] regions = new int[5];
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (y < 2 && (x >= 2 && x < 9 || x >= 20 && x < 29 || x >= 42 && x < 49)) regions[0]++;
+            else if (y >= 2 && y < 4 && (x >= 18 && x < 20 || x >= 29 && x < 31)) regions[1]++;
+            else if (y >= 4 && y < 6 && (x >= 2 && x < 9 || x >= 20 && x < 25)) regions[2]++;
+            else if (x >= 2 && x < 6 && y >= 12 && y < 28) regions[y < 20 ? 3 : 4]++;
+            else fail("Outside crab markings at " + x + "," + y);
+        }
+        assertArrayEquals(new int[]{26, 7, 8, 12, 10}, regions);
+        assertEquals(0xff25251b, marked.getRGB(28, 0));
+        assertEquals(0xffc5ba6f, marked.getRGB(6, 0));
     }
 }

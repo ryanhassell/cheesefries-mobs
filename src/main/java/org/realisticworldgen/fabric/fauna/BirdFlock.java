@@ -31,6 +31,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.mob.GroundForage;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 
 import java.util.ArrayList;
@@ -202,7 +203,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
         var box=new AABB(getX()-half,getY()-.5,getZ()-half,getX()+half,getY()+1.5,getZ()+half);
         for(var e:level().getEntitiesOfClass(Entity.class,box,x->x instanceof MobBehaviour.Prey)) {
             var prey=(MobBehaviour.Prey)e;
-            if(!prey.takeableBy(this)) continue;
+            if(!GroundForage.wild(e)||!prey.takeableBy(this)) continue;
             prey.taken(this);
             nextTake=tickCount+PREY_EVERY;
             return e;

@@ -42,7 +42,7 @@ chimpanzee	base,warm,pale	-	ink	ink	-
 chorus_oracle	base,warm,pale	shiny	cobalt	lavender	legacy
 comb_jelly	base	-	-	-	-
 common_basilisk	base,field_a	-	ink	-	-
-crab	base	-	-	-	-
+crab	base,field_a	-	ink	-	-
 crayfish	olive,rusty,red,blue,orange,ghost,white_river,calico	shiny	-	-	standard
 crested_porcupine	base	-	-	-	-
 crocodile	base,warm	-	ink	-	-
@@ -57,7 +57,7 @@ dung_beetle	base,warm	-	ink	-	-
 dwarf_chameleon	base,field_a	-	ink	-	-
 earthworm	base	-	-	-	-
 eel	base	-	-	-	-
-elephant	base	-	-	-	-
+elephant	base,field_a	-	ink	-	-
 embered	base	-	-	-	-
 emperor_penguin	base	shiny	-	-	standard
 fennec	base,warm,pale	-	ink	ink	-
@@ -219,7 +219,7 @@ smoldered	base	-	-	-	-
 snow_bunting	base,warm	-	ink	-	-
 snow_leopard	base,warm	-	ink	-	-
 snow_monkey	base	-	-	-	-
-snowshoe_hare	base	-	-	-	-
+snowshoe_hare	base,field_a	-	ink	-	-
 snowy_owl	base,field_a	-	ink	-	-
 soul_lantern	base,warm,pale	shiny	teal	frost	legacy
 southern_cassowary	base,warm	-	ink	-	-

@@ -408,6 +408,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         long now=level.getGameTime();
         if(!forage.mayLook(now,playerNear())) return false;
         var found=GroundForage.onLand(level,this);
+        found.removeIf(e->!GroundForage.wild(e));
         if(found.isEmpty()) return false;
         var claims=org.realisticworldgen.fabric.mob.Spots.Claims.of(level);
         // BIRDS-NESTS 2.7 (BN-6): of the worms in sight one by softmax over the distance, one nobody else has claimed.
@@ -426,6 +427,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         long now=level.getGameTime();
         if(!forage.mayLook(now,playerNear())) return false;
         var found=GroundForage.nearAtHand(level,this);
+        found.removeIf(e->!GroundForage.wild(e));
         var prey=found.isEmpty()?null:forage.nearest(found,e->e.distanceToSqr(this),now);
         if(prey==null||distanceToSqr(prey)>GroundForage.TAKE_REACH*GroundForage.TAKE_REACH) {
             sieve(level,now);
@@ -473,7 +475,7 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     private void foraging() {
         var prey=forage.target();
         var level=level();
-        if(prey==null||!prey.isAlive()||!(prey instanceof MobBehaviour.Prey held)) {
+        if(prey==null||!prey.isAlive()||!(prey instanceof MobBehaviour.Prey held)||!GroundForage.wild(prey)) {
             forage.abandon(level.getGameTime(),false);setWork(isInWater()?Work.PADDLE:Work.LOAF);return;
         }
         var act=forage.tick(level.getGameTime(),distanceToSqr(prey),playerNear(),()->held.takeableBy(this));

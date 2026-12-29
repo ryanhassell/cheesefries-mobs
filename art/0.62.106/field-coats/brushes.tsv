@@ -512,6 +512,17 @@ chorus_oracle	33,42	c7582e,f39a37,ffe38a	33/23/12
 chorus_oracle	43,42	c7582e,f39a37,ffe38a	33/32/21
 chorus_oracle	4,32	421d26,803c2d,b2683e,e9a455	.3./23./.12/.32/342/231/.1.
 chorus_oracle	18,32	421d26,803c2d,b2683e,e9a455	.3./.32/21./23./243/132/.1.
+crab.field_a	crab.png:2,4	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	.34.6../.5.....
+crab.field_a	crab.png:2,0	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	42.67../.23.6..
+crab.field_a	crab.png:20,0	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	.432...21/3165..532
+crab.field_a	crab.png:42,0	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	...564./.32.62.
+crab.field_a	crab.png:20,4	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	.45../32...
+crab.field_a	crab.png:18,2	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	23/.4
+crab.field_a	crab.png:29,2	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	22/34
+crab.field_a	crab.png:2,12	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	..24/.43./.32./..46
+crab.field_a	crab.png:2,18	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	.324/.4..
+crab.field_a	crab.png:2,20	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	32../.4../.63./.32.
+crab.field_a	crab.png:2,26	25251b,323224,41402a,555431,717038,a29c51,c5ba6f	..43/..3.
 crayfish	calico:4,0	153a56,235e86,348bbf,6dbfd7,3d4736,64745b,9b9f70,d7ca90	276165/386276/487386/.8.275
 crayfish	calico:0,4	153a56,235e86,348bbf,6dbfd7,3d4736,64745b,9b9f70,d7ca90	2342.7.6765683/12213755765572
 crayfish	calico:16,0	5a695a,abb591,e5d69a,c3ccbd	32/41
@@ -3399,6 +3410,10 @@ stoat.field_a	stoat.png:28,17	cf915d,bf804f,ad6f43,985e3c,824e35,fbf1d7,eedfc1,d
 stoat.field_a	stoat.png:38,0	bf804f,ad6f43,985e3c,824e35,4e4546,393336,29262b,17161c	6688/5578/6577/3274/2144/1133/1243/2234
 stoat.field_a	stoat.png:30,8	bf804f,ad6f43,985e3c,824e35,4e4546,393336,29262b,17161c	65533223/87764334
 stoat.field_a	stoat.png:38,8	bf804f,ad6f43,985e3c,824e35,4e4546,393336,29262b,17161c	333221255666/444333477678
+snowshoe_hare.field_a	snowshoe_hare.png:2,0	634430,956a49,b58c63,ebdcc0,f6ebd8	.3./25./.41
+snowshoe_hare.field_a	snowshoe_hare_sleep.png:2,0	634430,956a49,b58c63,ebdcc0,f6ebd8	.3./25./.41
+snowshoe_hare.field_a	snowshoe_hare_moult.png:2,0	634430,956a49,b58c63,ebdcc0,f6ebd8	.3./25./.41
+snowshoe_hare.field_a	snowshoe_hare_moult_sleep.png:2,0	634430,956a49,b58c63,ebdcc0,f6ebd8	.3./25./.41
 # Barred Snowy Owl. Changed UV cells from art/snowy_owl.field_a/snowy_owl.art against art/0.21.0.
 snowy_owl.field_a	snowy_owl.png:7,0	393339,554d4b,757478,dae2e8,eef2f4,fcfbf6	42135/..5.2/124.4/45215/....4/45.6./5..6.
 snowy_owl.field_a	snowy_owl.png:12,0	554d4b,757478,909ca8,bbc8d3,dae2e8,eef2f4	.3.../.124./54..2/215../5...1/.12.5/55.6.
@@ -3567,3 +3582,5 @@ oarfish.field_a	oarfish.png:101,17	27314d,364565,475979,5d7090,788da7	.2......1.
 oarfish.field_a	oarfish.png:82,17	27314d,364565,475979,5d7090,788da7	....22.....2./..4.2.....22./.44.3....33../...4.....4...
 oarfish.field_a	oarfish.png:94,40	27314d,364565,475979,5d7090,788da7	.3......../.33....4../..4....45.
 oarfish.field_a	oarfish.png:77,40	27314d,364565,475979,5d7090,788da7	.......2../..4...32../.54...3...
+elephant.field_a	elephant.png:136,22	b3a194,a18e86,8c8080,675d61,554d55,4c4551	.......4......../..33...43......./...442..42....../.....442.52...../......552252..../...44...55511.../..44.555..66122./.......4555.6655/........52....55/......452......./.....44.53....../........43....../.......43......./.......4......../......4.........
+elephant.field_a	elephant.png:196,22	b3a194,a18e86,8c8080,675d61,554d55,4c4551	.........4....../.........4..33../.......24444..../......25.4....../.....25........./....25.....3344./..1155522255..4./26665..555....../55..52...43...../.....52...43..../.....55....4..../.....4.43......./.......43......./........4......./........4.......

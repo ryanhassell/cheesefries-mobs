@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.realisticworldgen.fabric.mob.BurrowGoal;
 import org.realisticworldgen.fabric.mob.FleeToWaterGoal;
 import org.realisticworldgen.fabric.mob.HoldGroundGoal;
+import org.realisticworldgen.fabric.fauna.ShinyCharm;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -48,7 +49,15 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
  *  It is passive and it fights nothing: the threat display is a bluff and does no harm, which is what a shore crab's
  *  display is. It drops crab meat, which cooks. */
 public final class Crab extends PathfinderMob implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Displays,
-        MobBehaviour.Burrower,MobBehaviour.Keeps {
+        MobBehaviour.Burrower,MobBehaviour.Keeps,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     private static final EntityDataAccessor<Byte> MOOD=SynchedEntityData.defineId(Crab.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> BURROW=SynchedEntityData.defineId(Crab.class,EntityDataSerializers.FLOAT);
     static final int ALARMED=1,DISPLAYING=2;
@@ -217,6 +226,7 @@ public final class Crab extends PathfinderMob implements Mind.Holder,MobBehaviou
         if(kept!=null) {output.putInt("BurrowX",kept.getX());output.putInt("BurrowY",kept.getY());output.putInt("BurrowZ",kept.getZ());}
     }
     @Override protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         leading=input.getIntOr("Leading",1)>=0?1:-1;
         mind().load(input);

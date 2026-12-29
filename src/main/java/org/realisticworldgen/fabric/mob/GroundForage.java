@@ -1,8 +1,11 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.level.Level;
+import org.realisticworldgen.fabric.fauna.FoodWeb;
+import org.realisticworldgen.fabric.fauna.SwarmEntity;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -13,7 +16,7 @@ import java.util.function.ToDoubleFunction;
  *  the land -- an earthworm, a lizard's dropped tail -- or, for a dabbling duck, floating at hand.
  *
  *  It is one small per-bird state machine and a bounded scan, and nothing else. The PREY decides whether it can be taken
- *  ({@link MobBehaviour.Prey#takeableBy}); this class never asks the food web, so it works before the web exists. A bird:
+ *  ({@link MobBehaviour.Prey#takeableBy}) after the bird excludes kept animals. A bird:
  *  <ol>
  *  <li>looks every {@link #LOOK_EVERY} ticks, in one box of {@link #SPOT} blocks, and never while a player is within
  *      {@link #SHY} or while it is resting from its last meal;</li>
@@ -24,6 +27,13 @@ import java.util.function.ToDoubleFunction;
  *  </ol>
  *  Cheap by construction: one box query per look, no radius search, no per-tick scan, one remembered refusal. */
 public final class GroundForage<P> {
+    /** A prey's own consent can still discard a kept individual. Keep the usual partial
+     *  meals from unnamed swarms, but protect named animals even on the last bite. */
+    public static boolean wild(Entity prey) {
+        if(prey instanceof LivingEntity living&&!WildPrey.ok(living)) return false;
+        return prey instanceof SwarmEntity||!FoodWeb.kept(prey);
+    }
+
     /** Ticks between looks. */
     public static final int LOOK_EVERY=40;
     /** How far a bird sees prey on the land, and how far up and down. */

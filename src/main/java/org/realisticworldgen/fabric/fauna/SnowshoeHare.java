@@ -74,7 +74,15 @@ import org.realisticworldgen.planet.season.SeasonCoat;
  *  Never attacks. No breeding (no food): leverets come from spawns, in summer. Contract for the install card: {@link State},
  *  {@link #state()}, {@link #coat()}, {@link #jink()}, {@link #individual()}, {@link #isBaby()}. */
 public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehaviour.Busy,MobBehaviour.Keeps,MobBehaviour.Alarmable,
-        CoatCamo.Wearer {
+        CoatCamo.Wearer,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     /** What the render contract shows (page 9). The order is the synced byte. */
     public enum State {IDLE,HOP,BOLT,WATCH,THUMP,FREEZE,GRAZE,BROWSE,FORM,SLEEP}
 
@@ -560,6 +568,7 @@ public final class SnowshoeHare extends Animal implements Mind.Holder,MobBehavio
         if(form!=null) {output.putInt("FormX",form.getX());output.putInt("FormY",form.getY());output.putInt("FormZ",form.getZ());}
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         mind().load(input);
         form=input.getInt("FormY").isPresent()?new BlockPos(input.getIntOr("FormX",0),input.getIntOr("FormY",0),input.getIntOr("FormZ",0)):null;

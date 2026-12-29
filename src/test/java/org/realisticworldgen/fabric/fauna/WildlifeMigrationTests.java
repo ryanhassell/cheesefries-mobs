@@ -518,6 +518,30 @@ class WildlifeMigrationTests {
         assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
     }
 
+    @Test void snowshoeHareBlazeNeedsOneNewSightingAndKeepsItsFirstLocation() throws Exception {
+        checkFreshEntry("snowshoe_hare");
+        checkRetiredSlots("snowshoe_hare");
+        String base = "snowshoe_hare.base", blaze = "snowshoe_hare.field_a";
+        assertFalse(file("rare_sightings_v2").getAsJsonObject("criteria").has("snowshoe_hare"));
+        var progress = loaded("field_guide_v2", base, FIRST);
+        var original = progress.getCriterion(base).getObtained();
+        assertFalse(progress.getCriterion(blaze).isDone());
+        assertTrue(progress.grantProgress(blaze));
+        assertFalse(progress.grantProgress(blaze));
+        var encoded = AdvancementProgress.CODEC.encodeStart(JsonOps.INSTANCE, progress).getOrThrow();
+        var saved = AdvancementProgress.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+        saved.update(AdvancementRequirements.allOf(file("field_guide_v2").getAsJsonObject("criteria").keySet()));
+        assertFalse(saved.grantProgress(blaze));
+        assertEquals(original, saved.getCriterion(base).getObtained());
+        assertTrue(saved.getCriterion(blaze).isDone());
+        var pins = Locations.EMPTY.first(base, HOME).first(blaze, FAR);
+        var restored = Locations.CODEC.parse(JsonOps.INSTANCE,
+                Locations.CODEC.encodeStart(JsonOps.INSTANCE, pins).getOrThrow()).getOrThrow();
+        assertSame(restored, restored.first(blaze, HOME));
+        assertEquals(FAR.dimension().toString(), restored.row(blaze, true).dimension());
+        assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
+    }
+
     @Test void archivedZebraColorsDoNotUnlockTheNewFork() throws Exception {
         String fork = "plains_zebra.field_a", base = "plains_zebra.base", old = "plains_zebra.pale";
         var plan = WildlifeMigration.plan(loaded("field_guide", old, FIRST),
@@ -616,6 +640,11 @@ class WildlifeMigrationTests {
     @Test void retiredOarfishColorsDoNotRevealSlantedBars() throws Exception {
         checkFreshEntry("oarfish");
         checkRetiredSlots("oarfish");
+    }
+
+    @Test void retiredElephantColorsDoNotRevealEarVeins() throws Exception {
+        checkFreshEntry("elephant");
+        checkRetiredSlots("elephant");
     }
 
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {
@@ -815,5 +844,29 @@ class WildlifeMigrationTests {
         assertTrue(book.getCriterion(yellow).isDone() && book.getCriterion("seahorse.brown").isDone());
         assertFalse(book.getCriterion("seahorse.orange").isDone());
         assertEquals(FAR,places.first(extra,FAR).first(extra,HOME).positions().get(extra));
+    }
+
+    @Test void crabMottleNeedsOneNewSightingAndKeepsItsFirstLocation() throws Exception {
+        checkFreshEntry("crab");
+        checkRetiredSlots("crab");
+        String base = "crab.base", mottle = "crab.field_a";
+        assertFalse(file("rare_sightings_v2").getAsJsonObject("criteria").has("crab"));
+        var progress = loaded("field_guide_v2", base, FIRST);
+        var original = progress.getCriterion(base).getObtained();
+        assertFalse(progress.getCriterion(mottle).isDone());
+        assertTrue(progress.grantProgress(mottle));
+        assertFalse(progress.grantProgress(mottle));
+        var encoded = AdvancementProgress.CODEC.encodeStart(JsonOps.INSTANCE, progress).getOrThrow();
+        var saved = AdvancementProgress.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+        saved.update(AdvancementRequirements.allOf(file("field_guide_v2").getAsJsonObject("criteria").keySet()));
+        assertFalse(saved.grantProgress(mottle));
+        assertEquals(original, saved.getCriterion(base).getObtained());
+        assertTrue(saved.getCriterion(mottle).isDone());
+        var pins = Locations.EMPTY.first(base, HOME).first(mottle, FAR);
+        var restored = Locations.CODEC.parse(JsonOps.INSTANCE,
+                Locations.CODEC.encodeStart(JsonOps.INSTANCE, pins).getOrThrow()).getOrThrow();
+        assertSame(restored, restored.first(mottle, HOME));
+        assertEquals(FAR.dimension().toString(), restored.row(mottle, true).dimension());
+        assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
     }
 }

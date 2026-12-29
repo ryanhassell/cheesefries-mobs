@@ -66,7 +66,15 @@ import java.util.UUID;
  *  THE RENDER CONTRACT: {@link Work} (the states of 1.7), {@link #digTick()}, {@link #pushTick()}, {@link #tellSync()}, {@link #male()},
  *  {@link #individual()}; the client half is {@code ElephantRenderState}. There is no renderer here: the install card (BF-I6) writes it. */
 public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Displays,MobBehaviour.Busy,
-        FollowLeaderGoal.Follower,DigSeepGoal.Digger,PushTreeGoal.Pusher {
+        FollowLeaderGoal.Follower,DigSeepGoal.Digger,PushTreeGoal.Pusher,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     /** The states of BIG-FAUNA 1.7: idle (ear fan, trunk sway), walk, amble, drink, dig, push, browse, dust, ring, mock charge, sleep (standing).
      *  New values go on the END. */
     public enum Work {IDLE,WALK,AMBLE,DRINK,DIG,PUSH,BROWSE,DUST,RING,MOCK_CHARGE,SLEEP,SALT,SPRAY}
@@ -479,6 +487,8 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // Even a resident without coat data has already had its first admission.
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         entityData.set(MALE,input.getBooleanOr("Male",false));
         nextDig=input.getLongOr("NextDig",0L);

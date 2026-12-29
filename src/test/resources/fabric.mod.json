@@ -13,6 +13,7 @@
     "org.realisticworldgen.fabric.fauna.OwlCompanionGameTests",
     "org.realisticworldgen.fabric.fauna.WildCompanionGameTests",
     "org.realisticworldgen.fabric.fauna.HabitatGameTests",
+    "org.realisticworldgen.fabric.fauna.SwiftletRoostGameTests",
     "org.realisticworldgen.fabric.fauna.OuterSpawnGameTests",
     "org.realisticworldgen.fabric.BearCompanionGameTests",
     "org.realisticworldgen.fabric.fauna.NewtWormGameTests",

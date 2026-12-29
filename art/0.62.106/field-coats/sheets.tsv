@@ -41,6 +41,7 @@ chimpanzee	pale	realistic_worldgen:textures/entity/chimpanzee.png	64	64	all
 chorus_oracle	warm	realistic_worldgen:textures/entity/outer_fauna/chorus_oracle.png	64	64	all
 chorus_oracle	pale	realistic_worldgen:textures/entity/outer_fauna/chorus_oracle.png	64	64	all
 chorus_oracle	shiny	realistic_worldgen:textures/entity/outer_fauna/chorus_oracle.png	64	64	all
+crab	field_a	realistic_worldgen:textures/entity/crab.png	64	32	selected
 crayfish	shiny	realistic_worldgen:textures/entity/crayfish/calico.png	64	32	all
 crocodile	warm	realistic_worldgen:textures/entity/crocodile/crocodile.png	128	64	all
 crocodile	warm	realistic_worldgen:textures/entity/crocodile/crocodile_young.png	64	32	selected
@@ -337,6 +338,10 @@ reindeer	field_a	realistic_worldgen:textures/entity/reindeer.png	128	64	selected
 reindeer	field_a	realistic_worldgen:textures/entity/reindeer_calf.png	128	64	selected
 hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo.png	128	128	selected
 hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo_young.png	64	64	selected
+snowshoe_hare	field_a	realistic_worldgen:textures/entity/snowshoe_hare/snowshoe_hare.png	32	32	selected
+snowshoe_hare	field_a	realistic_worldgen:textures/entity/snowshoe_hare/snowshoe_hare_sleep.png	32	32	selected
+snowshoe_hare	field_a	realistic_worldgen:textures/entity/snowshoe_hare/snowshoe_hare_moult.png	32	32	selected
+snowshoe_hare	field_a	realistic_worldgen:textures/entity/snowshoe_hare/snowshoe_hare_moult_sleep.png	32	32	selected
 snowy_owl	field_a	realistic_worldgen:textures/entity/snowy_owl.png	64	64	selected
 plains_zebra	field_a	realistic_worldgen:textures/entity/plains_zebra.png	128	64	selected
 springbok	field_a	realistic_worldgen:textures/entity/springbok.png	64	64	selected
@@ -360,3 +365,4 @@ komodo_dragon	field_a	realistic_worldgen:textures/entity/komodo_dragon.png	128	6
 common_basilisk	field_a	realistic_worldgen:textures/entity/common_basilisk.png	64	64	selected
 duck	field_a	realistic_worldgen:textures/entity/duck_hen.png	64	64	selected
 oarfish	field_a	realistic_worldgen:textures/entity/oarfish.png	128	128	selected
+elephant	field_a	realistic_worldgen:textures/entity/elephant/elephant.png	256	192	selected

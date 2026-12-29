@@ -143,10 +143,16 @@ public final class MorphTextures {
         if (key.equals("shoebill.field_a") && !source.getPath().equals("textures/entity/shoebill.png")) return null;
         if (key.equals("komodo_dragon.field_a") && !source.getPath().equals("textures/entity/komodo_dragon.png")) return null;
         if (key.equals("common_basilisk.field_a") && !source.getPath().equals("textures/entity/common_basilisk.png")) return null;
+        if (key.equals("elephant.field_a") && !ElephantRenderer.ADULT.equals(source)) return null;
         if (key.equals("bison.field_a") && !BisonRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("white_rhinoceros.field_a") && !RhinocerosRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("mole.field_a") && !MoleRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("oarfish.field_a") && !source.getPath().equals("textures/entity/oarfish.png")) return null;
+        if (key.equals("snowshoe_hare.field_a") && !switch (source.getPath()) {
+            case "textures/entity/snowshoe_hare/snowshoe_hare.png", "textures/entity/snowshoe_hare/snowshoe_hare_sleep.png",
+                 "textures/entity/snowshoe_hare/snowshoe_hare_moult.png", "textures/entity/snowshoe_hare/snowshoe_hare_moult_sleep.png" -> true;
+            default -> false;
+        }) return null;
         if (key.equals("narwhal.field_a") && !NarwhalRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("alligator_snapping_turtle.field_a")
                 && !source.getPath().equals("textures/entity/alligator_snapping_turtle.png")) return null;
@@ -163,6 +169,7 @@ public final class MorphTextures {
         if (!source.getNamespace().equals(vanilla ? "minecraft" : RealisticWorldgen.ID)
                 || !palette.equals(WildlifeMorphs.skinPalette(species, form))) return null;
         String path = source.getPath();
+        if (key.equals("crab.field_a") && !CrabRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("duck.field_a") && !DuckRenderer.HEN.equals(source)) return null;
         if (key.equals("pupfish.field_a") && !PupfishModel.TEXTURE_DULL.equals(source)) return null;
         var allowed = STRICT_SHEETS.get(key);

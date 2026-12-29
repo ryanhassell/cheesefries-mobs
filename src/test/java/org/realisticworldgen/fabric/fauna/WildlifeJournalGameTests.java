@@ -392,6 +392,12 @@ public class WildlifeJournalGameTests {
                 new UUID(0x4f415246, 23000), new UUID(0x4f415246, 1000));
     }
 
+    @GameTest
+    public void forkedEarVeinsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "elephant", ElephantContent.ELEPHANT, Elephant.EYES,
+                new UUID(0x454c4550, 42000), new UUID(0x454c4550, 1000));
+    }
+
     private static void observeOrdinaryMark(GameTestHelper h, String species, EntityType<?> type,
             double eyeHeight, UUID markedId, UUID plainId) {
         var level = h.getLevel();

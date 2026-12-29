@@ -39,6 +39,7 @@ chimpanzee.pale	field	*	Eastern bronze face	Dark hair frames the bronze-brown sk
 chorus_oracle.warm	lore	*	Void bud	Deep blue petals fold around a seed that once fell into the void.	-
 chorus_oracle.pale	lore	*	Orchid crown	Pale petals crown the oracle like the last blossoms of a chorus grove.	-
 chorus_oracle.shiny	lore	*	Amber blossom	A single golden flower marks an oracle that remembers an older End.	-
+crab.field_a	field	base	Mottled shell	Look down on the olive shell for uneven dark patches. Smaller marks run across the upper legs.	https://doi.org/10.1371/journal.pone.0115586
 crayfish.shiny	field	calico	Blue right half	Follow the line down the back. The right half is blue and the left is gray-green, right down to the tail.	https://scholarworks.uni.edu/pias/vol76/iss1/64/
 crocodile.warm	field	*	Unblotched back	The back is evenly olive, with dark bars across the tail.	https://www.worldlandtrust.org/species/nile-crocodile/?sci=Crocodylus+niloticus
 dart_frog.shiny	field	strawberry	Orange flanks	Orange flanks separate the brown back from the blue-marbled legs.	https://journals.ku.edu/reptilesandamphibians/article/view/14158
@@ -48,6 +49,7 @@ dipper.warm	field	*	Black-bellied	The white bib meets the charcoal belly with no
 duck.field_a	field	base	Dark bill saddle	On some adult mallard hens, a broad dark patch crosses the orange upper bill near the face. A sliver of orange separates it from the dark tip.	https://doi.org/10.34080/os.v26.22530
 dung_beetle.warm	field	*	Bronze	A narrow seam divides the bronze wing cases just behind the thorax.	https://researchspace.ukzn.ac.za/server/api/core/bitstreams/0eea9e8b-c75b-4642-8ef0-a0c87bc79155/content#page=45
 dwarf_chameleon.field_a	field	base	Fynbos	Small green scales run along the flanks without a bright stripe.	https://opus.sanbi.org/sanbiserver/api/core/bitstreams/fd60b487-796e-49a3-a067-e2e4a6a245d8/content#page=2
+elephant.field_a	field	base	Forked ear veins	When an adult fans its ears, look for veins branching out from the head. The forks take a different path on each ear.	https://www.elephantvoices.org/using-ear-notches-and-tears-to-id-african-elephant
 emperor_penguin.shiny	field	*	Flecked black	Scattered white flecks stand out on the penguin’s dark belly below faint golden ear patches.	https://polarjournal.net/black-emperor-penguin-spotted-during-filming/
 fennec.warm	field	*	Dorsal stripe	A thin sand-brown stripe follows the spine between nearly white flanks.	https://ielc.libguides.com/sdzg/factsheets/fennec-fox/characteristics
 fennec.pale	field	*	Rufous upper legs	Reddish fur high on the legs gives way to pale fur near the paws.	https://ielc.libguides.com/sdzg/factsheets/fennec-fox/characteristics
@@ -191,6 +193,7 @@ sidewinder.pale	field	*	Gray sand	Dark brown blotches stand out on sandy gray sc
 sidewinder.shiny	field	*	Partly striped	The dark stripe along the back breaks into blotches near the tail.	https://www.californiaherps.com/snakes/pages/c.c.cerastes.html
 snow_bunting.warm	field	*	Icelandic	In breeding plumage, the male has black centers on the rump feathers just above the tail.	https://www.haldimandbirdobservatory.com/wp-content/uploads/2014/01/Winters-2013-SNBU-Aging-Sexing-Guide.pdf#page=5
 snow_leopard.warm	field	*	Grey-brown	Dark rosettes with pale centers cover the gray-brown flanks, giving way to solid spots on the legs.	https://www.catsg.org/living-species-snowleopard
+snowshoe_hare.field_a	field	base	Forehead blaze	A small white spot sits high on the brown forehead, between the ears and above the eyes. Look for it on adults before the head turns white.	https://www.esf.edu/aec/adks/mammals/snowshoe_hare.php
 snowy_owl.field_a	field	base	Barred plumage	Broken brown bars cross the white breast and wings. Look for darker bands on the tail.	https://www.irbc.ie/notes/snowy/snowy.php
 soul_lantern.warm	lore	*	Silt flame	A teal glow hangs close to the sand that first cradled the flame.	-
 soul_lantern.pale	lore	*	Frost wick	Pale light gathers around a wick woven from the threads of a lost soul.	-

@@ -2594,7 +2594,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "mole", "mountain_goat", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2612,7 +2612,9 @@ public class FormLifecycleGameTests {
                     case "duck" -> DuckContent.DUCK;
                     case "mountain_goat" -> MountainGoatContent.TYPE;
                     case "springbok" -> SpringbokContent.TYPE;
+                    case "crab" -> org.realisticworldgen.fabric.ShoreLife.CRAB;
                     case "mole" -> MoleContent.MOLE;
+                    case "elephant" -> ElephantContent.ELEPHANT;
                     case "bison" -> BisonContent.BISON;
                     case "white_rhinoceros" -> RhinoContent.WHITE_RHINOCEROS;
                     case "gemsbok" -> GemsbokContent.TYPE;
@@ -2620,6 +2622,7 @@ public class FormLifecycleGameTests {
                     case "komodo_dragon" -> KomodoContent.TYPE;
                     case "common_basilisk" -> BasiliskContent.TYPE;
                     case "oarfish" -> OarfishContent.TYPE;
+                    case "snowshoe_hare" -> SnowshoeHareContent.SNOWSHOE_HARE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
                     case "greater_roadrunner" -> RoadrunnerContent.TYPE;
                     case "bearded_vulture" -> VultureContent.TYPE;
@@ -2648,8 +2651,8 @@ public class FormLifecycleGameTests {
                 loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
                 String expected = hit ? "field_a" : "base";
                 String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion")
-                        || id.equals("mountain_goat") || id.equals("bison") || id.equals("duck")
-                        || id.equals("white_rhinoceros") ? "base" : expected;
+                        || id.equals("mountain_goat") || id.equals("bison") || id.equals("elephant") || id.equals("duck")
+                        || id.equals("snowshoe_hare") || id.equals("white_rhinoceros") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
                 if (loaded instanceof Bluegill fish) checkBluegill(h, fish, Bluegill.maleOf(uuid), hit ? 9 : 8);
@@ -3459,6 +3462,47 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void elephantKeepOneDrawAndCalvesShowItOnlyAfterGrowth(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean calf : new boolean[]{false, true}) for (boolean hit : new boolean[]{false, true}) {
+            var elephant = ElephantContent.ELEPHANT.create(level, EntitySpawnReason.NATURAL);
+            elephant.snapTo(center(h));
+            elephant.finalizeSpawn(level, level.getCurrentDifficultyAt(elephant.blockPosition()), EntitySpawnReason.NATURAL, null);
+            if (calf) {
+                var mate = ElephantContent.ELEPHANT.create(level, EntitySpawnReason.NATURAL);
+                elephant = (Elephant) elephant.getBreedOffspring(level, mate);
+                elephant.snapTo(center(h));
+                elephant.setAge(-24000);
+            }
+            elephant.setUUID(new UUID(0x454c4550, hit ? 5000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(elephant.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(elephant.getUUID()) == stored, "ordinary elephant draw at rare UUID");
+            checkFieldMark(h, "elephant", elephant, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (Elephant) withOldCoat(h, elephant, raw);
+                old.setAge(0);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "elephant", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(elephant), "admit elephant");
+            try {
+                h.assertFalse(elephant.claimFreshCoat(), "elephant admission consumed its draw");
+                checkFieldMark(h, "elephant", elephant, stored, hit && !calf);
+                var saved = (Elephant) reload(h, elephant);
+                h.assertFalse(saved.claimFreshCoat(), "saved elephant cannot draw again");
+                h.assertTrue(saved.male() == elephant.male(), "saved elephant sex");
+                saved.setUUID(new UUID(0x454c4550, hit ? 0 : 5000));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "elephant", saved, stored, hit && !calf);
+                saved.setAge(0);
+                checkFieldMark(h, "elephant", reload(h, saved), stored, hit);
+            } finally { elephant.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void bisonKeepOneDrawAndCalvesShowItOnlyAfterGrowth(GameTestHelper h) {
         var level = h.getLevel();
         for (boolean calf : new boolean[]{false, true}) for (boolean hit : new boolean[]{false, true}) {
@@ -3531,6 +3575,44 @@ public class FormLifecycleGameTests {
             WildlifeJournal.observe(level, watcher);
             h.assertTrue(first.equals(base.getObtained()) && discovered.equals(fold.getObtained())
                     && !journal.award(book, "white_rhinoceros.field_a"), "one award per visible coat");
+        } finally { calf.discard(); }
+        h.succeed();
+    }
+
+    @GameTest
+    public void elephantJournalFollowsOnlyTheVisibleCoat(GameTestHelper h) {
+        var level = h.getLevel();
+        var watcher = h.makeMockServerPlayerInLevel();
+        watcher.setGameMode(GameType.SURVIVAL);
+        var eyeLine = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 1)));
+        watcher.snapTo(eyeLine, 0, 0);
+        watcher.setYHeadRot(0);
+        watcher.yHeadRotO = 0;
+        var book = level.getServer().getAdvancements().get(
+                net.minecraft.resources.Identifier.parse("realistic_worldgen:wildlife/field_guide_v2"));
+        var journal = watcher.getAdvancements();
+        var progress = journal.getOrStartProgress(book);
+        var base = progress.getCriterion("elephant.base");
+        var veins = progress.getCriterion("elephant.field_a");
+        var calf = ElephantContent.ELEPHANT.create(level, EntitySpawnReason.BREEDING);
+        calf.setAge(-24000);
+        calf.setUUID(new UUID(0x454c4550, 7000));
+        calf.snapTo(eyeLine.add(0, watcher.getEyeHeight() - Elephant.EYES * Elephant.CALF_SCALE, 3));
+        h.assertTrue(level.addFreshEntity(calf), "admit marked calf");
+        try {
+            checkFieldMark(h, "elephant", calf, 9, false);
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(base.isDone() && !veins.isDone(), "calf earns only the original");
+            var first = base.getObtained();
+            calf.setAge(0);
+            calf.snapTo(eyeLine.add(0, watcher.getEyeHeight() - calf.getEyeHeight(), 3));
+            checkFieldMark(h, "elephant", calf, 9, true);
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(veins.isDone(), "grown elephant earns its own veins");
+            var discovered = veins.getObtained();
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(first.equals(base.getObtained()) && discovered.equals(veins.getObtained())
+                    && !journal.award(book, "elephant.field_a"), "one award per visible coat");
         } finally { calf.discard(); }
         h.succeed();
     }
@@ -3637,6 +3719,80 @@ public class FormLifecycleGameTests {
             h.assertTrue(!base.isDone() && discovered.equals(streak.getObtained())
                     && !journal.award(book, "mole.field_a"), "one award per visible coat");
         } finally { mole.discard(); }
+        h.succeed();
+    }
+
+    @GameTest
+    public void snowshoeHaresKeepOneDrawAcrossGrowthAndSeasonalFur(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var hare = SnowshoeHareContent.SNOWSHOE_HARE.create(level, EntitySpawnReason.NATURAL);
+            hare.snapTo(center(h));
+            hare.finalizeSpawn(level, level.getCurrentDifficultyAt(hare.blockPosition()), EntitySpawnReason.NATURAL, null);
+            hare.setUUID(new UUID(0x48415245, hit ? 6 : 0));
+            hare.setAge(0);
+            hare.wearCoat(Coat.SUMMER);
+            int stored = hit ? 9 : 8;
+            checkFieldMark(h, "snowshoe_hare", hare, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (SnowshoeHare) withOldCoat(h, hare, raw);
+                ShinyCharm.onSpawn(level, old);
+                old.wearCoat(Coat.SUMMER);
+                checkFieldMark(h, "snowshoe_hare", old, raw, false);
+            }
+            hare.setAge(-24000);
+            h.assertTrue(level.addFreshEntity(hare), "admit leveret");
+            try {
+                h.assertFalse(hare.claimFreshCoat(), "no second draw");
+                checkFieldMark(h, "snowshoe_hare", hare, stored, false);
+                var saved = (SnowshoeHare) reload(h, hare);
+                saved.setUUID(new UUID(0x48415245, hit ? 0 : 6));
+                ShinyCharm.onSpawn(level, saved);
+                h.assertTrue(saved.isBaby(), "restored leveret");
+                checkFieldMark(h, "snowshoe_hare", saved, stored, false);
+                saved.setAge(0);
+                for (var coat : java.util.List.of(Coat.SUMMER, Coat.MOULT, Coat.WINTER, Coat.MOULT, Coat.SUMMER)) {
+                    saved.wearCoat(coat);
+                    checkFieldMark(h, "snowshoe_hare", saved, stored, hit && coat != Coat.WINTER);
+                }
+                checkFieldMark(h, "snowshoe_hare", reload(h, saved), stored, hit);
+            } finally { hare.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void snowshoeJournalWaitsForTheVisibleBlaze(GameTestHelper h) {
+        var level = h.getLevel();
+        var watcher = h.makeMockServerPlayerInLevel();
+        watcher.setGameMode(GameType.SURVIVAL);
+        var eyeLine = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 1)));
+        watcher.snapTo(eyeLine, 0, 0);
+        watcher.setYHeadRot(0);
+        watcher.yHeadRotO = 0;
+        var book = level.getServer().getAdvancements().get(
+                net.minecraft.resources.Identifier.parse("realistic_worldgen:wildlife/field_guide_v2"));
+        var journal = watcher.getAdvancements();
+        var progress = journal.getOrStartProgress(book);
+        var base = progress.getCriterion("snowshoe_hare.base");
+        var blaze = progress.getCriterion("snowshoe_hare.field_a");
+        var hare = SnowshoeHareContent.SNOWSHOE_HARE.create(level, EntitySpawnReason.NATURAL);
+        hare.setUUID(new UUID(0x48415245, 28));
+        hare.snapTo(eyeLine.add(0, watcher.getEyeHeight() - .10, 4));
+        hare.wearCoat(Coat.WINTER);
+        h.assertTrue(level.addFreshEntity(hare), "admit winter hare");
+        try {
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(base.isDone() && !blaze.isDone(), "winter only shows the base");
+            hare.wearCoat(Coat.MOULT);
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(blaze.isDone(), "brown head reveals the mark");
+            var first = blaze.getObtained();
+            hare.wearCoat(Coat.SUMMER);
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(first.equals(blaze.getObtained()) && !journal.award(book, "snowshoe_hare.field_a"),
+                    "no duplicate award after moult");
+        } finally { hare.discard(); }
         h.succeed();
     }
 
@@ -4328,6 +4484,73 @@ public class FormLifecycleGameTests {
                 fish.discard();
             }
         }
+        h.succeed();
+    }
+
+    @GameTest
+    public void shoreCrabsKeepTheirBurrowAndTheirFirstDraw(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var crab = org.realisticworldgen.fabric.ShoreLife.CRAB.create(level, EntitySpawnReason.NATURAL);
+            crab.snapTo(center(h));
+            crab.finalizeSpawn(level, level.getCurrentDifficultyAt(crab.blockPosition()), EntitySpawnReason.NATURAL, null);
+            crab.setUUID(new UUID(0x43524142, hit ? 7 : 0));
+            var burrow = crab.blockPosition().below();
+            crab.keep(burrow);
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.freshFieldChoice(crab.getUUID()) == stored, "crab field draw");
+            checkFieldMark(h, "crab", crab, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (org.realisticworldgen.fabric.Crab) withOldCoat(h, crab, raw);
+                h.assertTrue(burrow.equals(old.kept()), "old burrow survives");
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "crab", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(crab), "admit crab");
+            try {
+                h.assertFalse(crab.claimFreshCoat(), "crab admission consumed its draw");
+                checkFieldMark(h, "crab", crab, stored, hit);
+                var saved = (org.realisticworldgen.fabric.Crab) reload(h, crab);
+                saved.setUUID(new UUID(0x43524142, hit ? 0 : 7));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "crab", saved, stored, hit);
+                h.assertTrue(burrow.equals(saved.kept()), "mottling preserves burrow");
+                saved.setAlarm(true);
+                saved.setBurrowing(.45f);
+                checkFieldMark(h, "crab", reload(h, saved), stored, hit);
+            } finally { crab.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void crabJournalFollowsOnlyTheVisibleCoat(GameTestHelper h) {
+        var level = h.getLevel();
+        var watcher = h.makeMockServerPlayerInLevel();
+        watcher.setGameMode(GameType.SURVIVAL);
+        var eyeLine = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 1)));
+        watcher.snapTo(eyeLine, 0, 0);
+        watcher.setYHeadRot(0);
+        watcher.yHeadRotO = 0;
+        var book = level.getServer().getAdvancements().get(
+                net.minecraft.resources.Identifier.parse("realistic_worldgen:wildlife/field_guide_v2"));
+        var journal = watcher.getAdvancements();
+        var progress = journal.getOrStartProgress(book);
+        var base = progress.getCriterion("crab.base");
+        var mottle = progress.getCriterion("crab.field_a");
+        var crab = org.realisticworldgen.fabric.ShoreLife.CRAB.create(level, EntitySpawnReason.NATURAL);
+        crab.setUUID(new UUID(0x43524142, 52));
+        crab.snapTo(eyeLine.add(0, watcher.getEyeHeight() - .25, 4));
+        h.assertTrue(level.addFreshEntity(crab), "admit shore crab");
+        try {
+            h.assertTrue("field_a".equals(WildlifeJournal.form("crab", crab)), "visible mottled shell");
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(!base.isDone() && mottle.isDone(), "credit only the mottle");
+            var discovered = mottle.getObtained();
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(!base.isDone() && discovered.equals(mottle.getObtained())
+                    && !journal.award(book, "crab.field_a"), "one award per visible coat");
+        } finally { crab.discard(); }
         h.succeed();
     }
 }
