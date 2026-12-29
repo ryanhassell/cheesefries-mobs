@@ -83,7 +83,7 @@ public final class MacawFlock extends BirdFlock {
 
     private void fly(BlockPos dest,Direction face) {
         outward=face.getAxis().isHorizontal();
-        int y=Math.max(dest.getY(),blockPosition().getY())+6;
+        int y=Math.max(dest.getY(),blockPosition().getY())+MacawCanopy.APPROACH_RISE;
         var end=Vec3.atBottomCenterOf(dest);
         var high=new Vec3(end.x,y,end.z);
         var start=position();
@@ -100,17 +100,16 @@ public final class MacawFlock extends BirdFlock {
         beginStream(new Stream(start.distanceToSqr(position())>4?List.of(start,up,high,end):List.of(up,high,end),End.ROOST,dest,face));
     }
     private void returnHome() {
-        if(home==null||!MacawCanopy.holds(level(),home)) {
-            var near=home!=null&&level().hasChunkAt(home)?home:blockPosition();
-            var choices=MacawCanopy.seats(level(),near,1);
-            if(choices.isEmpty()&&!near.equals(blockPosition()))choices=MacawCanopy.seats(level(),blockPosition(),1);
-            if(choices.isEmpty()) {
-                startWheel(getX()+1,getZ());
-                return;
-            }
-            home=choices.getFirst().air();
+        var near=home!=null&&level().hasChunkAt(home)?home:blockPosition();
+        var target=MacawCanopy.landing(level(),near);
+        if(target==null&&!near.equals(blockPosition()))target=MacawCanopy.landing(level(),blockPosition());
+        if(target==null) {
+            startWheel(getX()+1,getZ());
+            return;
         }
-        fly(home,Direction.UP);
+        // A blocked approach alone must not replace the flock's saved home.
+        if(home==null||!target.equals(home)&&!MacawCanopy.holds(level(),home))home=target;
+        fly(target,Direction.UP);
     }
     @Override protected void onWheelEnd() {
         if((home==null||!level().hasChunkAt(home))&&stocked()&&!isPersistenceRequired()&&!requiresCustomPersistence())discard();

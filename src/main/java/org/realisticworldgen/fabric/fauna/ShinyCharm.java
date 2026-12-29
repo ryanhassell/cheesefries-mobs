@@ -324,7 +324,7 @@ public final class ShinyCharm {
 
     // The existing natural and charm draws must still use the old path, including
     // generated packs where a nearby charm cannot be checked until admission.
-    static boolean sableFieldCandidate(UUID id) {
+    static boolean standardFieldCandidate(UUID id) {
         long draw = roll(id, false);
         return draw != 0 && !bonusCandidate(draw);
     }
@@ -337,7 +337,7 @@ public final class ShinyCharm {
 
     private static boolean admitsField(Entity animal) {
         if (animal instanceof ManedWolf) return manedWolfFieldCandidate(animal.getUUID());
-        if (animal instanceof Sable) return sableFieldCandidate(animal.getUUID());
+        if (animal instanceof Sable || animal instanceof BrookTrout) return standardFieldCandidate(animal.getUUID());
         return !(animal instanceof PlainsZebra) || zebraFieldCandidate(animal.getUUID());
     }
 
@@ -492,7 +492,8 @@ public final class ShinyCharm {
             return;
         }
         boolean freshOnly = freshField(animal) && admitsField(animal);
-        if (freshOnly) {
+        // Even a trout on the original Aurora path must not gain a charm roll when restored.
+        if (freshOnly || animal instanceof BrookTrout) {
             boolean fresh = animal instanceof DwarfChameleon c ? c.claimFreshCoat()
                     : animal instanceof Tiger tiger ? tiger.claimFreshCoat()
                     : animal instanceof GardenEel eel ? eel.claimFreshCoat()
@@ -578,7 +579,10 @@ public final class ShinyCharm {
             });
             return;
         }
-        CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, encoded(mob, coat(mob))));
+        // A trout's visible base decodes to zero. Carry its explicit ordinary miss too.
+        byte choice = mob instanceof BrookTrout && Byte.valueOf(FRESH_BASE).equals(stored(mob))
+                ? FRESH_BASE : encoded(mob, coat(mob));
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, choice));
     }
 
     public static void releaseClownfish(TropicalFish fish, ItemStack source, CompoundTag tag) {
@@ -598,6 +602,13 @@ public final class ShinyCharm {
         }
         if (saved != null && WildlifeMorphs.hasRoll(mob)) {
             byte value = tag.getByteOr(STORED_COAT, (byte) -1);
+            if (mob instanceof BrookTrout) {
+                // A release UUID must not turn a blank or retired tag into a new Aurora trout.
+                boolean known = tag.get(STORED_COAT) instanceof ByteTag
+                        && (value >= 0 && value <= SHINY || value == FRESH_BASE || value == FRESH_FIELD_A);
+                remember(mob, known ? value : (byte) 0);
+                return;
+            }
             if (mob instanceof Bluegill || mob instanceof Mudskipper || mob instanceof Pupfish || mob instanceof Canary) {
                 // A retired slot cannot become a fresh marking on release.
                 if (tag.get(STORED_COAT) instanceof ByteTag && (value == FRESH_BASE || value == FRESH_FIELD_A))

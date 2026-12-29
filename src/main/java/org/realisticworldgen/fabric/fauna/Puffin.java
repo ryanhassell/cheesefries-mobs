@@ -98,6 +98,14 @@ public final class Puffin extends ForestBird {
         }
         return null;
     }
+    // A 0.79-tall bird cruising 1.3 above the ledge can catch its head on a two-block opening.
+    static boolean descend(LevelAccessor level,BlockPos ledge,double distanceSq,boolean blocked) {
+        if(distanceSq<.42)return true;
+        if(!blocked||distanceSq>=1||!Scree.step(level,ledge))return false;
+        var lip=ledge.above(2);
+        return !level.getBlockState(lip).getCollisionShape(level,lip).isEmpty();
+    }
+
     private final class Trip extends Goal {
         private AbstractFish prey;
         private BlockPos ledge;
@@ -139,6 +147,9 @@ public final class Puffin extends ForestBird {
             ready=tickCount+353;
             prey=null;
         }
+        private boolean atBurrow() {
+            return nest!=null&&blockPosition().equals(ledge)&&sheltered(nest);
+        }
         private void steer(Vec3 target,double speed,double vy) {
             var d=target.subtract(position()).multiply(1,0,1);
             if(d.horizontalDistanceSqr()>.01)face(d);
@@ -179,15 +190,15 @@ public final class Puffin extends ForestBird {
                 }
                 case HOME -> {
                     double distance=home.subtract(position()).horizontalDistanceSqr();
-                    steer(home,.396,distance<.42?-.21:Math.clamp((home.y+1.3-getY())*.25,-.2,.21));
+                    steer(home,.396,descend(level(),ledge,distance,horizontalCollision)?-.21:Math.clamp((home.y+1.3-getY())*.25,-.2,.21));
                     if(distance<.24&&onGround()) {
                         setDeltaMovement(Vec3.ZERO);
-                        if(fish()>0&&nest!=null&&sheltered(nest))enter(FEED);
+                        if(fish()>0&&atBurrow())enter(FEED);
                         else done=true;
                     }
                 }
                 case FEED -> {
-                    if(!sheltered(nest)) {done=true;return;}
+                    if(!atBurrow()) {done=true;return;}
                     face(Vec3.atCenterOf(nest).subtract(position()));
                     if(age>=21) {
                         entityData.set(LOAD,0);

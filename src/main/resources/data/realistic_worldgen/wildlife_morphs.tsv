@@ -27,7 +27,7 @@ blind_cave_fish	base,warm	-	ink	-	-
 bluegill	base,field_a	-	ink	-	-
 bobbit_worm	base	-	-	-	-
 brine_shrimp_swarm	base	-	-	-	-
-brook_trout	base	shiny	-	-	standard
+brook_trout	base,field_a	shiny	ink	-	standard
 brown_bear	coat_0,coat_1,coat_2	shiny	-	-	legacy
 burrowing_owl	base,field_a	-	ink	-	-
 canary	base,field_a	-	ink	-	-

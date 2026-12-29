@@ -81,17 +81,25 @@ class WildlifeMigrationTests {
     }
 
     @Test void aSableFieldMarkNeedsItsOwnSighting() throws IOException {
-        String id = "sable", stripe = "sable.field_a";
+        assertNewMarkNeedsSighting("sable");
+    }
+
+    @Test void brookTroutRecordsDoNotRevealMarblingOrReplaceAurora() throws IOException {
+        assertNewMarkNeedsSighting("brook_trout");
+    }
+
+    private static void assertNewMarkNeedsSighting(String id) throws IOException {
+        String stripe = id + ".field_a";
         var rare = loaded("rare_sightings_v2", id, LATER);
-        var guide = loaded("field_guide_v2", "sable.base", FIRST);
-        var places = Locations.EMPTY.first("sable.base", HOME).first("sable.shiny", FAR);
-        assertTrue(guide.getCriterion("sable.base").isDone());
+        var guide = loaded("field_guide_v2", id + ".base", FIRST);
+        var places = Locations.EMPTY.first(id + ".base", HOME).first(id + ".shiny", FAR);
+        assertTrue(guide.getCriterion(id + ".base").isDone());
         assertFalse(guide.getCriterion(stripe).isDone());
         assertTrue(guide.grantProgress(stripe));
         assertTrue(rare.getCriterion(id).isDone());
         var oldForms = new java.util.HashMap<>(WildlifeMorphs.forms());
         oldForms.put(id, List.of("base", "shiny"));
-        var common = loaded("field_guide", "sable.warm", FIRST, "sable.pale", LATER);
+        var common = loaded("field_guide", id + ".warm", FIRST, id + ".pale", LATER);
         var prior = loaded("rare_sightings", id, FIRST);
         var oldPlan = WildlifeMigration.plan(common, prior, oldForms, places, WildlifeMigration.WITHHELD_RARE);
         var plan = WildlifeMigration.plan(common, prior, WildlifeMorphs.forms(), places, WildlifeMigration.WITHHELD_RARE);

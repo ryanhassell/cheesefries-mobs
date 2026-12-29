@@ -72,7 +72,8 @@ public final class FlamingoRules {
         double depth=depth(shore,cell);
         if(depth<WADE_LEAST||depth>WADE_MOST) return false;
         var top=cell.above((int)depth);
-        return shore.free(top)&&shore.free(top.above());
+        // Waterlogged roots can block the foot cell even with clear air overhead.
+        return shore.free(cell)&&shore.free(top)&&shore.free(top.above());
     }
     /** A dry cell beside the shallows (within 2) where it may stand: solid under it, free over it. */
     public static boolean shoreCell(Shore shore,BlockPos cell) {

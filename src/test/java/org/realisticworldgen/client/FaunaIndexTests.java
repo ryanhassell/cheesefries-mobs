@@ -241,7 +241,15 @@ class FaunaIndexTests {
     }
 
     @Test void oldManedWolfPageKeepsItsRareSelectionAndSkipsUnknownStockings() {
-        String id = "maned_wolf";
+        assertRareSelectionSurvivesNewMark("maned_wolf");
+    }
+
+    @Test void aBoundTroutPageHidesMarblingAndKeepsASelectedAurora() {
+        assertHiddenUntilSeen("brook_trout");
+        assertRareSelectionSurvivesNewMark("brook_trout");
+    }
+
+    private static void assertRareSelectionSurvivesNewMark(String id) {
         var index = new FaunaIndex(java.util.Set.of(id));
         var base = new Entry(id, "base", true, WORLD, 1, 2);
         var rare = new Entry(id, "shiny", true, WORLD, 3, 4);

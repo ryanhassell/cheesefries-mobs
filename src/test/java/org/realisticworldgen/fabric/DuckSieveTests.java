@@ -37,9 +37,11 @@ class DuckSieveTests {
                     }
                     default->throw new AssertionError(method);
                 });
-        var result=Duck.surfaceGrass(column,HERE.above(rise),lift);
+        var result=Duck.surfaceFood(column,HERE.above(rise),lift);
         assertEquals(reads,count[0]);
-        return result;
+        if(result==null)return null;
+        assertEquals(HERE.getY()+rise+lift+.12,result.height(),1e-9);
+        return result.plant();
     }
 
     @Test void exposedTipsStayInReachDuringTheSurfaceLift() {
@@ -59,7 +61,9 @@ class DuckSieveTests {
         for(var cover:new BlockState[]{Blocks.WATER.defaultBlockState(),Blocks.LILY_PAD.defaultBlockState(),
                 Blocks.GLASS.defaultBlockState()})
             assertNull(sample(true,Blocks.SEAGRASS.defaultBlockState(),cover,0,.65,2));
-        for(var block:new net.minecraft.world.level.block.Block[]{Blocks.WATER,Blocks.KELP,Blocks.SEA_PICKLE,Blocks.SHORT_GRASS})
+        for(var cover:new BlockState[]{Blocks.AIR.defaultBlockState(),Blocks.LILY_PAD.defaultBlockState(),Blocks.GLASS.defaultBlockState()})
+            assertNull(sample(true,Blocks.WATER.defaultBlockState(),cover,0,.65,2));
+        for(var block:new net.minecraft.world.level.block.Block[]{Blocks.KELP,Blocks.SEA_PICKLE,Blocks.SHORT_GRASS})
             assertNull(sample(true,block.defaultBlockState(),Blocks.AIR.defaultBlockState(),0,.65,1));
     }
 }

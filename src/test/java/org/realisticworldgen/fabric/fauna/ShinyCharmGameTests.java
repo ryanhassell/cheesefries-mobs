@@ -341,6 +341,20 @@ public class ShinyCharmGameTests {
                 h.assertTrue(RareCoat.present(restored) == expected, "saved pair result " + mask + " roll " + roll);
                 mob.discard();
             }
+            // All five would draw marbling. Only the last is outside the Aurora window.
+            for (int low : new int[]{6000, 3001, 7002, 15003, 7004}) {
+                var fish = BrookTroutContent.BROOK_TROUT.create(level, EntitySpawnReason.NATURAL);
+                fish.snapTo(pos);
+                fish.setUUID(new UUID(0x42524f4f, low));
+                ShinyCharm.onSpawn(level, fish);
+                int roll = low % 1000;
+                boolean rare = roll == 0 || mask != 0 && roll < 4;
+                String expected = rare ? "shiny" : roll == 4 ? "field_a" : "base";
+                var restored = FormLifecycleGameTests.reload(h, fish);
+                h.assertTrue(RareCoat.present(restored) == rare
+                        && WildlifeJournal.form("brook_trout", restored).equals(expected),
+                        "trout carrier mask " + mask + " roll " + roll);
+            }
             for (int low : new int[]{7000, 1, 19002, 2003, 12004}) {
                 var deer = RedDeerContent.RED_DEER.create(level, EntitySpawnReason.NATURAL);
                 deer.snapTo(pos, 0, 0);

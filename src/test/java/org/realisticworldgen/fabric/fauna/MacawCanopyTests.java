@@ -83,4 +83,33 @@ class MacawCanopyTests {
         assertTrue(MacawCanopy.seats(level,crown,20).isEmpty());
         assertTrue(reads<=49*5);
     }
+
+    @Test void aBranchBlocksArrivalButLeavesPerchedBirdsAndTheirSeatsAlone() {
+        var leaves=Blocks.JUNGLE_LEAVES.defaultBlockState();
+        var nearby=crown.south(3);
+        map.put(crown.below(),leaves);
+        map.put(nearby.below(),leaves);
+        assertEquals(crown,MacawCanopy.landing(level,crown));
+        for(int dy=2;dy<=6;dy++) {
+            map.put(crown.above(dy),Blocks.JUNGLE_LOG.defaultBlockState());
+            assertTrue(MacawCanopy.holds(level,crown));
+            assertEquals(crown,MacawCanopy.seats(level,crown,1).getFirst().air());
+            assertEquals(nearby,MacawCanopy.landing(level,crown));
+            map.remove(crown.above(dy));
+        }
+        assertEquals(crown,MacawCanopy.landing(level,crown));
+    }
+
+    @Test void returnChecksOnlyTheLocalApproachAndLoadedAlternatives() {
+        map.put(crown.below(),Blocks.JUNGLE_LEAVES.defaultBlockState());
+        map.put(crown.above(7),Blocks.JUNGLE_LOG.defaultBlockState());
+        map.put(crown.above(2),Blocks.VINE.defaultBlockState());
+        assertEquals(crown,MacawCanopy.landing(level,crown));
+        map.put(crown.above(2),Blocks.JUNGLE_LOG.defaultBlockState());
+        map.put(crown.east().below(),Blocks.JUNGLE_LEAVES.defaultBlockState());
+        edge=true;
+        assertNull(MacawCanopy.landing(level,crown));
+        edge=false;
+        assertEquals(crown.east(),MacawCanopy.landing(level,crown));
+    }
 }

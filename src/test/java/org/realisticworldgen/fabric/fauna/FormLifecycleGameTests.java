@@ -2589,6 +2589,17 @@ public class FormLifecycleGameTests {
         var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
         var rows = chunk.getEntities();
         String key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        for (int low : new int[]{4, 7004, 6000, 3001, 7002, 15003}) {
+            var fish = BrookTroutContent.BROOK_TROUT.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            fish.snapTo(Vec3.atBottomCenterOf(pos));
+            fish.setUUID(new UUID(0x42524f4f, low));
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, fish, () -> region.addFreshEntityWithPassengers(fish));
+            int expected = low == 4 ? 8 : low == 7004 ? 9 : -1;
+            h.assertTrue(rows.size() == index + 1 && savedFieldCoat(h, fish) == -1
+                    && rows.get(index).getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == expected,
+                    "trout proto coat or protected Aurora draw " + low);
+        }
         for (boolean hit : new boolean[]{false, true}) {
             var saiga = SaigaContent.SAIGA.create(level, EntitySpawnReason.CHUNK_GENERATION);
             saiga.snapTo(Vec3.atBottomCenterOf(pos));
@@ -4974,6 +4985,80 @@ public class FormLifecycleGameTests {
             h.assertTrue(released.size() == 1 && released.getFirst().fromBucket(), "one mudskipper from blank bucket");
             checkFieldMark(h, "mudskipper", released.getFirst(), -1, false);
         } finally { released.forEach(Entity::discard); }
+        h.succeed();
+    }
+
+    private static void checkTrout(GameTestHelper h, Entity fish, String expected) {
+        ShinyCharm.onSpawn(h.getLevel(), fish);
+        h.assertTrue(expected.equals(WildlifeJournal.form("brook_trout", fish))
+                && RareCoat.present(fish) == expected.equals("shiny")
+                && java.util.Objects.equals(WildlifeMorphs.skinPalette("brook_trout", expected),
+                        WildlifeMorphs.skinPalette(fish)), "trout appearance " + expected);
+    }
+
+    private static BrookTrout releaseTrout(GameTestHelper h, CompoundTag tag, int low) {
+        var fish = BrookTroutContent.BROOK_TROUT.create(h.getLevel(), EntitySpawnReason.BUCKET);
+        fish.setUUID(new UUID(0x42524f4f, low));
+        fish.loadFromBucketTag(tag);
+        fish.setFromBucket(true);
+        h.assertTrue(fish.shouldBeSaved() && !fish.claimFreshCoat(), "released trout persists without a draw");
+        return fish;
+    }
+
+    private static void troutBucket(GameTestHelper h, BrookTrout fish, int stored, String expected) {
+        var bucket = fish.getBucketItemStack();
+        fish.saveToBucketTag(bucket);
+        var tag = bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+        h.assertTrue(tag.getByteOr("realistic_worldgen:coat", (byte) -1) == stored, "bucket coat " + stored);
+        var released = releaseTrout(h, tag, stored == 3 ? 7004 : 6000);
+        checkTrout(h, released, expected);
+        h.assertTrue(savedFieldCoat(h, released) == stored, "released coat " + stored);
+        checkTrout(h, reload(h, released), expected);
+    }
+
+    @GameTest
+    public void brookTroutKeepMarblingOriginalAndAuroraAcrossReloadsAndBuckets(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.snapTo(center(h));
+        for (int low : new int[]{4, 7004, 6000}) {
+            var fish = BrookTroutContent.BROOK_TROUT.create(level, EntitySpawnReason.NATURAL);
+            fish.snapTo(center(h));
+            fish.setUUID(new UUID(0x42524f4f, low));
+            for (int raw = -1; raw < 8; raw++) {
+                var old = (BrookTrout) withOldCoat(h, fish, raw);
+                boolean rare = raw == 3 || (raw == -1 || raw > 3) && low == 6000;
+                checkTrout(h, old, rare ? "shiny" : "base");
+                if (raw >= 0 && raw <= 3) troutBucket(h, old, raw, rare ? "shiny" : "base");
+            }
+            fish.setStocked(true);
+            h.assertTrue(level.addFreshEntity(fish), "stock brook trout");
+            try {
+                h.assertFalse(fish.shouldBeSaved(), "ordinary stock remains temporary");
+                var name = new ItemStack(Items.NAME_TAG);
+                name.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("Brook"));
+                player.setItemInHand(InteractionHand.MAIN_HAND, name);
+                player.interactOn(fish, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                h.assertTrue(fish.hasCustomName() && fish.shouldBeSaved(), "name-tagged trout persists");
+                String expected = low == 6000 ? "shiny" : low == 7004 ? "field_a" : "base";
+                int stored = low == 6000 ? 3 : low == 7004 ? 9 : 8;
+                checkTrout(h, fish, expected);
+                var copy = (BrookTrout) reload(h, fish);
+                if (stored != 3) {
+                    h.assertTrue(savedFieldCoat(h, copy) == stored, "saved ordinary hit or miss");
+                    copy.setUUID(new UUID(0x42524f4f, 6000));
+                }
+                checkTrout(h, copy, expected);
+                troutBucket(h, copy, stored, expected);
+            } finally { fish.discard(); }
+        }
+        var malformed = new CompoundTag();
+        malformed.putInt("realistic_worldgen:coat", 9);
+        for (var tag : java.util.List.of(new CompoundTag(), malformed)) {
+            checkTrout(h, releaseTrout(h, tag, 6000), "base");
+            checkTrout(h, releaseTrout(h, tag, 7004), "base");
+        }
         h.succeed();
     }
 

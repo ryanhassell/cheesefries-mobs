@@ -1,0 +1,40 @@
+@art 1
+@name marble
+@kind flat
+@size 32x16
+@palette-limit 5-7
+@style chunky native brook trout UV inlay
+
+[palette base]
+h = e6db96 straw.lit
+g = d5c87b straw.gold
+y = bfb267 straw.turn
+s = a59954 straw.shade
+o = 606b3d pool.light
+d = 434d2d pool.shade
+
+[shoulder 3x4 @ 4,0]
+dhg
+dgo
+ggo
+yoo
+
+[port 4x2 @ 0,4]
+gdyg
+s..d
+
+[starboard 4x2 @ 7,4]
+odyg
+y..s
+
+[saddle 2x4 @ 4,8]
+og
+og
+gy
+do
+
+[portrear 4x1 @ 0,12]
+.gyd
+
+[starrear 4x1 @ 6,12]
+sd.y

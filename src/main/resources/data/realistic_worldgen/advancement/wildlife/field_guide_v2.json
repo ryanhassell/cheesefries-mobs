@@ -64,6 +64,7 @@
     "bobbit_worm.base": {"trigger": "minecraft:impossible"},
     "brine_shrimp_swarm.base": {"trigger": "minecraft:impossible"},
     "brook_trout.base": {"trigger": "minecraft:impossible"},
+    "brook_trout.field_a": {"trigger": "minecraft:impossible"},
     "brown_bear.coat_0": {"trigger": "minecraft:impossible"},
     "brown_bear.coat_1": {"trigger": "minecraft:impossible"},
     "brown_bear.coat_2": {"trigger": "minecraft:impossible"},

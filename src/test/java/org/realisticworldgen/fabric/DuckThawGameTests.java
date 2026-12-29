@@ -13,6 +13,32 @@ import org.realisticworldgen.planet.season.SeasonLaws;
 
 public class DuckThawGameTests {
     @GameTest
+    public void mallardSkimsAnOpenDuckweedMatAtEitherSurfaceHeight(GameTestHelper h) {
+        var level=h.getLevel();
+        var water=h.absolutePos(new BlockPos(3,18,3));
+        var mat=water.above();
+        var film=WorldgenContent.DUCKWEED.defaultBlockState();
+        h.assertTrue(level.isEmptyBlock(water)&&level.isEmptyBlock(mat)&&level.isEmptyBlock(mat.above()),"empty column");
+        try {
+            level.setBlock(water,Blocks.WATER.defaultBlockState(),18);
+            level.setBlock(mat,film,18);
+            var low=Duck.surfaceFood(level,water,.68);
+            var high=Duck.surfaceFood(level,mat,.34);
+            h.assertTrue(low!=null&&low.plant()==film&&low.equals(high),"same floating meal through a bob");
+            h.assertTrue(low.height()>mat.getY()&&low.height()<mat.getY()+.2,"flecks above the mat");
+            h.assertTrue(Duck.surfaceFood(level,mat,.35)==null,"out of reach");
+            level.setBlock(mat.above(),Blocks.GLASS.defaultBlockState(),18);
+            h.assertTrue(Duck.surfaceFood(level,water,.68)==null,"no covered mat");
+            level.setBlock(mat.above(),Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(water,Blocks.ICE.defaultBlockState(),18);
+            h.assertTrue(Duck.surfaceFood(level,mat,.08)==null,"no feeding through ice");
+        } finally {
+            for(int i=2;i>=0;i--)level.setBlock(water.above(i),Blocks.AIR.defaultBlockState(),18);
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void mallardTestsOpenSpringMudWithoutTakingFood(GameTestHelper h) {
         var level=h.getLevel();
         var mud=h.absolutePos(new BlockPos(3,18,3));

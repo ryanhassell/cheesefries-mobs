@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.134
+# Cheesefries’ Mobs 0.62.135
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Fauna Minecraftia tracks **579 ordinary and 57 rare appearances across 259 species**. Look for **Golden marbling** across the back of an adult brook trout. The original and rare Aurora skins keep their artwork. Bucketing a trout preserves its pattern.
+
+Float duckweed on still water and step back more than seven blocks. A hungry mallard can tip up to feed and scatter green flecks while leaving the mat intact. Flamingos avoid wading through roots, returning macaws can pick a clear landing near home, and puffins can deliver fish under low cliff openings.
+
+## Earlier changes in r150
 
 Fauna Minecraftia now tracks **578 ordinary and 57 rare appearances across 259 species**. Look for a **Narrow back stripe** on adult saiga in their local summer and a **Dark rump stripe** on crested porcupines. The saiga marking stays with the animal through winter and is visible again when the summer coat returns. Existing animals keep their markings.
 
@@ -336,9 +342,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.134 and World Generator 0.15.134. Biomes 0.6.134 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.135 and World Generator 0.15.135. Biomes 0.6.135 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.134.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.135.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -410,7 +416,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.134 · World Generator 0.15.134 · Biomes 0.6.134 · Mobs 0.62.134 · Weather & Effects 0.1.134
+Core 0.14.135 · World Generator 0.15.135 · Biomes 0.6.135 · Mobs 0.62.135 · Weather & Effects 0.1.135
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

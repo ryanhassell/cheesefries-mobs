@@ -344,12 +344,17 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         var pos=blockPosition();
         // The fluid surface lies just below the top of its block.
         if(level().getFluidState(pos).is(FluidTags.WATER))return true;
-        return getY()-pos.getY()<.35&&level().getBlockState(pos).isAir()
-                &&level().getFluidState(pos.below()).is(FluidTags.WATER);
+        if(getY()-pos.getY()>=.35)return false;
+        var top=level().getBlockState(pos);
+        if(top.getBlock() instanceof DuckweedBlock)return openMat(level(),pos,level().getBlockState(pos.below()));
+        return top.isAir()&&level().getFluidState(pos.below()).is(FluidTags.WATER);
     }
 
     private boolean feedingCell(BlockPos pos) {
-        if(!level().getBlockState(pos.above()).isAir())return false;
+        var above=pos.above();
+        var top=level().getBlockState(above);
+        if(top.getBlock() instanceof DuckweedBlock)return openMat(level(),above,level().getBlockState(pos));
+        if(!top.isAir())return false;
         if(level().getFluidState(pos).is(FluidTags.WATER))return true;
         if(!level().getBlockState(pos).isAir()||!level().getBlockState(pos.below()).isSolid())return false;
         for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL) {
@@ -486,30 +491,39 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         entityData.set(PHASE,(byte)1);
         return true;
     }
-    /** Only the exposed tips in the duck's own column. Match the brief lift above water allowed by onPond. */
-    static BlockState surfaceGrass(LevelReader level,BlockPos feet,double lift) {
+    // The feeding trip, the brief bob and the bill must agree on the same floating mat.
+    private static boolean openMat(LevelReader level,BlockPos mat,BlockState support) {
+        return support.is(Blocks.WATER)&&support.getFluidState().isSource()&&level.getBlockState(mat.above()).isAir();
+    }
+    record Sift(BlockState plant,double height) {}
+    /** Read just the duck's own column. Duckweed floats one block above the water, seagrass grows in it. */
+    static Sift surfaceFood(LevelReader level,BlockPos feet,double lift) {
         if(!level.hasChunkAt(feet)) return null;
-        var state=level.getBlockState(feet);
-        boolean lifted=state.isAir();
-        if(lifted) {
-            if(lift>=.35) return null;
-            state=level.getBlockState(feet.below());
+        var here=level.getBlockState(feet);
+        boolean lifted=here.isAir()||here.getBlock() instanceof DuckweedBlock;
+        if(lifted&&lift>=.35) return null;
+        var state=lifted?level.getBlockState(feet.below()):here;
+        if(state.is(Blocks.WATER)) {
+            var mat=lifted?feet:feet.above();
+            var top=lifted?here:level.getBlockState(mat);
+            return top.getBlock() instanceof DuckweedBlock&&openMat(level,mat,state)?new Sift(top,mat.getY()+.08):null;
         }
         if(!state.is(Blocks.SEAGRASS)&&!(state.is(Blocks.TALL_SEAGRASS)
                 &&state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF)==DoubleBlockHalf.UPPER)) return null;
-        return lifted||level.getBlockState(feet.above()).isAir()?state:null;
+        if(!(lifted?here:level.getBlockState(feet.above())).isAir()) return null;
+        return new Sift(state,feet.getY()+lift+.12);
     }
-    /** Once at mid-dip, after the usual prey check. Strain a small meal from the blades without uprooting them. */
+    /** Once at mid-dip, after the usual prey check. Leave the plants intact. */
     private void sieve(ServerLevel level,long now) {
         if(now<nextSieve||!isAlive()||isBaby()||sitting()||nestBusy()||getLeashData()!=null||isPassenger()||isVehicle()
                 ||isNoAi()||hurtTime>0||isOnFire()||mind().fear()>=.2F||!mind().wants(Mind.Need.HUNGER)) return;
         var feet=blockPosition();
-        var grass=surfaceGrass(level,feet,getY()-feet.getY());
-        if(grass==null) return;
+        var food=surfaceFood(level,feet,getY()-feet.getY());
+        if(food==null) return;
         nextSieve=now+GroundForage.COOLDOWN;
         mind().ate(feet,.1F);
         if(trips!=null) trips.fed();
-        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,grass),getX(),getY()+.12,getZ(),3,.1,.04,.1,.015);
+        level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,food.plant()),getX(),food.height(),getZ(),3,.1,.04,.1,.015);
     }
     /** Whether any water is within {@code reach} columns of a spot (a square of columns, the surface and one block under). */
     private static boolean waterNear(ServerLevel level,BlockPos at,int reach) {

@@ -306,6 +306,62 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void brookTroutSightingsFollowVisibleFishAfterBucketRelease(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var guide = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = guide.getCriterion("brook_trout.base");
+        var gold = guide.getCriterion("brook_trout.field_a");
+        var aurora = journal.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2"))).getCriterion("brook_trout");
+        var first = journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var target = origin.add(0, player.getEyeHeight() - .15, 2);
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        for (int low : new int[]{7004, 4, 6000}) {
+            var fish = BrookTroutContent.BROOK_TROUT.create(level, EntitySpawnReason.NATURAL);
+            fish.setUUID(new UUID(0x42524f4f, low));
+            fish.snapTo(target);
+            BrookTrout released = null;
+            try {
+                h.assertTrue(level.addFreshEntity(fish), "admit trout");
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+                player.interactOn(fish, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                var bucket = player.getMainHandItem();
+                h.assertTrue(fish.isRemoved() && bucket.is(BrookTroutContent.BUCKET_OF_BROOK_TROUT), "caught trout");
+                var at = from.south(2);
+                ((net.minecraft.world.item.MobBucketItem) bucket.getItem()).checkExtraContent(player, level, bucket, at);
+                var fishHere = level.getEntitiesOfClass(BrookTrout.class, new net.minecraft.world.phys.AABB(at).inflate(1));
+                h.assertTrue(fishHere.size() == 1, "one released trout");
+                released = fishHere.getFirst();
+                h.assertTrue(released.fromBucket() && !released.getUUID().equals(fish.getUUID()), "fresh release UUID");
+                released.snapTo(target);
+                level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                var slot = low == 7004 ? gold : low == 4 ? base : aurora;
+                h.assertFalse(slot.isDone(), "capture and hidden release grant no credit");
+                level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                h.assertTrue(gold.isDone() && base.isDone() == (low != 7004)
+                        && aurora.isDone() == (low == 6000) && first.isDone() == (low == 6000),
+                        "only the exposed trout earns its own entry " + low);
+            } finally {
+                level.setBlockAndUpdate(wall, before);
+                if (!fish.isRemoved()) fish.discard();
+                if (released != null) released.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void bluegillFinRimsCountOnlyOnASightedFishAfterRelease(GameTestHelper h) {
         var level = h.getLevel();
         var player = h.makeMockServerPlayerInLevel();

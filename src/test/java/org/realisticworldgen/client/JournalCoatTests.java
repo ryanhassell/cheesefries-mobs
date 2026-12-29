@@ -205,7 +205,7 @@ class JournalCoatTests {
                     || key.equals("red_deer.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
                     || key.equals("ptarmigan.field_a") || key.equals("pupfish.field_a")
-                    || key.equals("crested_porcupine.field_a")
+                    || key.equals("crested_porcupine.field_a") || key.equals("brook_trout.field_a")
                     || key.equals("saiga.field_a")
                     || key.equals("sable.field_a") || key.equals("maned_wolf.field_a")
                     || key.equals("hedgehog.field_a")
@@ -386,6 +386,32 @@ class JournalCoatTests {
         for (int face : marks) assertTrue(face > 0);
         assertEquals(original.getRGB(3,7), changed.getRGB(3,7), "left wing line");
         assertEquals(original.getRGB(12,7), changed.getRGB(12,7), "right wing line");
+    }
+
+    @Test void brookTroutMarblingStaysAboveTheRedAndBlueSpots() throws IOException {
+        String id = "brook_trout";
+        var source = BrookTroutRenderer.SKIN;
+        for (var form : WildlifeMorphs.forms().get(id)) assertEquals(source, FaunaStudies.body(id, form).texture());
+        var ink = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(id, "field_a"));
+        assertEquals("textures/coat/brook_trout.field_a/brook_trout.png", ink.getPath());
+        assertEquals("textures/coat/brook_trout/brook_trout.png",
+                MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(id, "shiny")).getPath());
+        var base = open(source);
+        var marked = open(ink);
+        int changed = 0;
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 32; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            boolean back = x >= 4 && (y < 4 && x <= 6 || y >= 8 && y < 12 && x <= 5);
+            boolean shoulder = (x < 4 || x >= 7 && x <= 10)
+                    && (y == 4 || y == 5 && (x == 0 || x == 3 || x == 7 || x == 10));
+            boolean rear = y == 12 && (x >= 1 && x <= 3 || x == 6 || x == 7 || x == 9);
+            assertTrue(back || shoulder || rear, "off the upper flanks and back at " + x + "," + y);
+            changed++;
+        }
+        assertEquals(38, changed);
     }
 
     @Test void stripedSableKeepsBothEyesAndItsDistinctJournalSheet() throws IOException {

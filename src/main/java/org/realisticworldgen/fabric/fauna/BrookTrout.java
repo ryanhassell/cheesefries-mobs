@@ -3,6 +3,7 @@ package org.realisticworldgen.fabric.fauna;
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -24,6 +25,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.RiverFlow;
 import org.realisticworldgen.fabric.RiverLee;
@@ -51,7 +53,25 @@ import java.util.EnumSet;
  *  {@link #hold}, {@link #leap} and {@link #dart} (0..1, client side, eased from the synced {@link Action}); {@link #rise}; the
  *  common ones are the renderer's ({@code inWater}, {@code swim}, {@code individual} from the UUID, {@code flee} from
  *  {@link #flee()}). */
-public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallFauna {
+public final class BrookTrout extends AbstractFish implements Mind.Holder,SmallFauna,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh = freshCoat && !fromBucket();
+        freshCoat = false;
+        return fresh;
+    }
+
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
+    @Override public void loadFromBucketTag(CompoundTag tag) {
+        freshCoat = false;
+        super.loadFromBucketTag(tag);
+    }
+
     /** What it is doing, synced as a byte so a client can ease the show. */
     public enum Action {FREE,HOLD,DART,LEAP,RISE}
     private static final EntityDataAccessor<Byte> ACTION=SynchedEntityData.defineId(BrookTrout.class,EntityDataSerializers.BYTE);

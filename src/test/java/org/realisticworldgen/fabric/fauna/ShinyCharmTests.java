@@ -326,6 +326,29 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void brookTroutMarblingDoesNotTakeAnAuroraOrCharmRoll() {
+        String id = "brook_trout";
+        assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertFalse(WildlifeMorphs.legacyRoll(id));
+        assertEquals("Golden marbling", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("Aurora trout", WildlifeMorphs.label(id, "shiny"));
+        for (String form : List.of("field_a", "shiny")) assertEquals("*", FieldMarks.get(id, form).host());
+        for (int raw = -1; raw <= 13; raw++)
+            assertEquals(raw == 9 ? "field_a" : raw == 3 ? "shiny" : "base",
+                    WildlifeMorphs.rolledForm(id, (byte) raw), "slot " + raw);
+        int natural = 0, protectedRolls = 0;
+        for (int low = 0; low < 1000; low++) {
+            var uuid = new UUID(0x42524f4f, low);
+            if (ShinyCharm.natural(uuid, false) == ShinyCharm.SHINY) natural++;
+            if (!ShinyCharm.standardFieldCandidate(uuid)) protectedRolls++;
+            assertEquals(low >= 4, ShinyCharm.standardFieldCandidate(uuid));
+        }
+        assertEquals(1, natural);
+        assertEquals(4, protectedRolls);
+        for (int low : new int[]{6000, 3001, 7002, 15003, 7004})
+            assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x42524f4f, low)));
+    }
+
     @Test void sableKeepsTheExistingSilverTipsAndTheirWholeCharmWindow() {
         String id = "sable";
         assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
@@ -343,11 +366,11 @@ class ShinyCharmTests {
         for (int low : new int[]{18000, 11001, 17002, 20003}) {
             var uuid = new UUID(0x714752, low);
             assertEquals(9, ShinyCharm.freshFieldChoice(uuid));
-            assertFalse(ShinyCharm.sableFieldCandidate(uuid));
+            assertFalse(ShinyCharm.standardFieldCandidate(uuid));
         }
         for (int low : new int[]{4, 29, 97}) {
             var uuid = new UUID(0x714752, low);
-            assertTrue(ShinyCharm.sableFieldCandidate(uuid));
+            assertTrue(ShinyCharm.standardFieldCandidate(uuid));
             assertEquals("base", WildlifeMorphs.rolledForm(id, ShinyCharm.natural(uuid, false)));
             assertEquals(low == 4 ? 8 : 9, ShinyCharm.freshFieldChoice(uuid));
         }
