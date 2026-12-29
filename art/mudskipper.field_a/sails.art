@@ -1,0 +1,63 @@
+@art 1
+@name sails
+@kind flat
+@size 64x32
+@palette-limit 7-9
+
+[palette base]
+1 = fff3ce rim.cream
+2 = f4ad46 rim.amber
+3 = f77e30 spot.orange
+4 = c14825 spot.brick
+5 = 21191d sail.ink
+6 = 3e2c29 sail.dark
+7 = 674729 sail.brown
+8 = 946a38 sail.ochre
+9 = 9bd3dd cheek.ice
+
+[forward.left 5x6 @ 26,22]
+1.1.1
+66555
+73463
+..764
+..87.
+.....
+
+[forward.right 5x6 @ 31,22]
+1.1.1
+55566
+46337
+467..
+.68..
+.....
+
+[aft.left 5x4 @ 36,22]
+2222.
+76556
+36743
+..8..
+
+[aft.right 5x4 @ 41,22]
+.2222
+65567
+34763
+..8..
+[cheek.left 5x3 @ 0,5]
+78...
+789..
+9....
+
+[cheek.right 5x3 @ 11,5]
+..887
+.987.
+....9
+
+[flank.left 3x3 @ 42,3]
+.87
+9.8
+.8.
+
+[flank.right 3x3 @ 49,3]
+78.
+8.9
+...

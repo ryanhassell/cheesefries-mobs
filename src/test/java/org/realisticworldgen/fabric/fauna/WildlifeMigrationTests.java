@@ -690,6 +690,11 @@ class WildlifeMigrationTests {
         checkRetiredSlots("common_basilisk");
     }
 
+    @Test void retiredMudskipperColorsDoNotRevealTheSpots() throws Exception {
+        checkFreshEntry("mudskipper");
+        checkRetiredSlots("mudskipper");
+    }
+
     @Test void retiredOarfishColorsDoNotRevealSlantedBars() throws Exception {
         checkFreshEntry("oarfish");
         checkRetiredSlots("oarfish");
@@ -743,6 +748,24 @@ class WildlifeMigrationTests {
     @Test void retiredPlatypusColorsCannotRevealTheMottledBill() throws Exception {
         checkFreshEntry("platypus");
         checkRetiredSlots("platypus");
+    }
+
+    @Test void retiredHippoShinyCannotGrantFrecklesOrReuseAnOldPin() throws Exception {
+        var old = loaded("rare_sightings", "hippo", FIRST);
+        var places = Locations.EMPTY.first("hippo.shiny", HOME);
+        var plan = WildlifeMigration.plan(loaded("field_guide"), old, WildlifeMorphs.forms(),
+                places, WildlifeMigration.WITHHELD_RARE);
+        assertEquals(Set.of("hippo.base"), plan.ordinary());
+        assertTrue(plan.rare().isEmpty());
+        assertEquals(HOME, plan.places().positions().get("hippo.base"));
+        assertEquals(HOME, plan.places().positions().get("hippo.shiny"));
+        String pin = WildlifeMigration.locationKey("hippo.shiny");
+        assertEquals("v2:hippo.shiny", pin);
+        assertFalse(plan.places().positions().containsKey(pin));
+        var newPlace = plan.places().first(pin, FAR);
+        assertEquals(FAR, newPlace.positions().get(pin));
+        assertEquals(HOME, newPlace.positions().get("hippo.shiny"));
+        assertTrue(loaded("rare_sightings_v2", "hippo", LATER).getCriterion("hippo").isDone());
     }
 
     @Test void hippoAndReindeerKeepRetiredCriteriaAndPlacesSeparate() throws Exception {

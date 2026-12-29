@@ -259,7 +259,8 @@ public class SettGoal extends Goal {
         mouth=picked;
         var env=new Spots.LevelEnv(level);
         var point=Spots.jitter(env,mouth.cell().below(),mob.getRandom(),LooseSpots.POINT_R);
-        approach=Spots.approach(mob,new Vec3(point.x,mob.getY(),point.z),core.frightened()?rules.dashSpeed:rules.walkSpeed);
+        // The standing surface may be on another floor from the start of the approach.
+        approach=Spots.approach(mob,point,core.frightened()?rules.dashSpeed:rules.walkSpeed);
         core.go();
         return true;
     }
@@ -272,7 +273,9 @@ public class SettGoal extends Goal {
     }
     @Override public boolean canContinueToUse() {
         return core.phase()!=Phase.OUT&&mob.isAlive()&&mouth!=null&&mob instanceof Home home
-                &&home.sett()!=null&&home.sett().mouths().contains(mouth)&&open(mouth);
+                &&home.sett()!=null&&home.sett().mouths().contains(mouth)
+                &&(core.phase()==Phase.GOING||Spots.arrived(mob,approach.target(),Spots.NEAR))
+                &&open(mouth);
     }
     @Override public boolean isInterruptable() {return core.phase()==Phase.GOING;}
     @Override public boolean requiresUpdateEveryTick() {return true;}

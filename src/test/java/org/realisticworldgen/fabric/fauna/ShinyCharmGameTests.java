@@ -354,6 +354,29 @@ public class ShinyCharmGameTests {
                         "deer carrier mask " + mask + " roll " + roll);
             }
 
+            // At each residue the adult would draw Pink feet and the calf would stay native.
+            for (boolean calf : new boolean[]{false, true}) {
+                int[] lows = calf ? new int[]{1000, 1, 2, 3, 4} : new int[]{0, 83001, 50002, 5003, 9004};
+                for (int roll = 0; roll < lows.length; roll++) {
+                    var hippo = HippoContent.HIPPO.create(level, EntitySpawnReason.NATURAL);
+                    hippo.snapTo(pos, 0, 0);
+                    hippo.setUUID(new UUID(0x48495050, lows[roll]));
+                    hippo.setBaby(calf);
+                    boolean rare = roll == 0 || mask != 0 && roll < 4;
+                    int ordinary = calf ? 8 : 9;
+                    h.assertTrue(ShinyCharm.roll(hippo.getUUID(), false) == roll
+                            && ShinyCharm.freshFieldChoice(hippo.getUUID()) == ordinary,
+                            "fixed hippo draw for mask " + mask + " roll " + roll);
+                    ShinyCharm.onSpawn(level, hippo);
+                    FormLifecycleGameTests.checkHippoCoat(h, hippo, rare ? 14 : ordinary);
+                    var restored = (Hippo) FormLifecycleGameTests.reload(h, hippo);
+                    restored.setAge(0);
+                    restored.setUUID(new UUID(0x48495050, rare ? 4 : 0));
+                    ShinyCharm.onSpawn(level, restored);
+                    FormLifecycleGameTests.checkHippoCoat(h, restored, rare ? 14 : ordinary);
+                }
+            }
+
             // These tigers all win the ordinary draw. Only the existing rare decision may supersede it.
             for (int low : new int[]{18000, 11001, 17002, 20003, 7004}) {
                 var tiger = TigerContent.TYPE.create(level, EntitySpawnReason.NATURAL);

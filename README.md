@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.132
+# Cheesefries’ Mobs 0.62.133
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Fauna Minecraftia now tracks **576 ordinary and 57 rare appearances across 259 species**. The new rare **Freckled pink** hippo has a pink body, gray spots high on its back and dark eyes. The ordinary **Pink feet** hippo stays brown. New hippos have a 1 in 1,000 chance of the rare form, or 1 in 250 with a nearby eligible player carrying a Shiny Charm. Existing hippos keep their coats.
+
+Look for **Spotted dorsal fins** on mudskippers. Their markings stay with them when you move them in a bucket. Nestlings now check that a hollow still contains the right bed. Marmots, meerkats and badgers use the height of the burrow entrance when hiding.
+
+## Earlier changes in r148
 
 Fauna Minecraftia now tracks **575 ordinary and 56 rare appearances across 259 species**. Look for the new **Dark shoulder patches** on adult ibex of either sex. Existing animals keep their coats.
 
@@ -324,9 +330,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.132 and World Generator 0.15.132. Biomes 0.6.132 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.133 and World Generator 0.15.133. Biomes 0.6.133 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.132.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.133.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -398,7 +404,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.132 · World Generator 0.15.132 · Biomes 0.6.132 · Mobs 0.62.132 · Weather & Effects 0.1.132
+Core 0.14.133 · World Generator 0.15.133 · Biomes 0.6.133 · Mobs 0.62.133 · Weather & Effects 0.1.133
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

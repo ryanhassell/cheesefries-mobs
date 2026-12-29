@@ -68,6 +68,15 @@ public final class ShinyCharm {
     // A saved miss and a hit on fresh-only field slots live outside both historical
     // 0..3 and Minecraft's 4..7. Neither is a possible UUID fallback.
     static final byte FRESH_BASE = 8, FRESH_FIELD_A = 9;
+    // A hippo's historical byte 3 meant a retired coat. A UUID alone, including
+    // a natural rare residue, must not assign a new skin to a resident.
+    private static final byte FRECKLED_HIPPO = 14;
+    static byte hippoCoat(Byte value) {
+        if (value == null) return 0;
+        if (value == FRECKLED_HIPPO) return SHINY;
+        return value == FRESH_FIELD_A ? FRESH_FIELD_A : 0;
+    }
+
     static final String COAT_KEY = "realistic_worldgen:wildlife_coat";
     private static final String STORED_COAT = "realistic_worldgen:coat";
     private static AttachmentType<Byte> saved;
@@ -170,6 +179,7 @@ public final class ShinyCharm {
 
     static byte coat(Entity entity, boolean legacy) {
         var value = stored(entity);
+        if (entity instanceof Hippo) return hippoCoat(value);
         if (entity instanceof TropicalFish) return Clownfish.host(entity) ? Clownfish.decode(value) : 0;
         if (WildlifeMorphs.minecraft(entity)) return atAge(entity, wire(entity).decode(value));
         if (value != null && freshField(entity)) {
@@ -221,6 +231,7 @@ public final class ShinyCharm {
     }
 
     private static byte encoded(Entity entity, byte choice) {
+        if (entity instanceof Hippo && choice == SHINY) return FRECKLED_HIPPO;
         return WildlifeMorphs.minecraft(entity) ? wire(entity).encode(choice) : choice;
     }
 
@@ -346,7 +357,7 @@ public final class ShinyCharm {
                     generated, animal.blockPosition(), world.getSeaLevel());
             return stoatChoice(animal.getUUID(), snow);
         }
-        return generatedFieldChoice(animal.getUUID(), generated != null && animal instanceof RedDeer);
+        return generatedFieldChoice(animal.getUUID(), generated != null && (animal instanceof RedDeer || animal instanceof Hippo));
     }
 
     static byte dwarfChoice(UUID id, boolean fynbos) {
@@ -415,7 +426,7 @@ public final class ShinyCharm {
         insert.run();
     }
 
-    // Keep the natural white blaze ahead of the ordinary deer draw in proto chunks.
+    // Give natural rare markings priority over the ordinary draw in proto chunks.
     static byte generatedFieldChoice(UUID id, boolean rareEnabled) {
         return rareEnabled && roll(id, false) == 0 ? SHINY : freshFieldChoice(id);
     }
@@ -556,7 +567,8 @@ public final class ShinyCharm {
                 CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, value));
             return;
         }
-        if (mob instanceof Seahorse || mob instanceof Bluegill || mob instanceof Pupfish || mob instanceof Canary) {
+        if (mob instanceof Seahorse || mob instanceof Bluegill || mob instanceof Mudskipper
+                || mob instanceof Pupfish || mob instanceof Canary) {
             // Preserve the actual hit OR miss. Never manufacture a legacy UUID coat on capture.
             Byte choice = stored(mob);
             boolean keep = choice != null && (choice == FRESH_BASE || choice == FRESH_FIELD_A) && WildlifeMorphs.canRoll(mob);
@@ -586,7 +598,7 @@ public final class ShinyCharm {
         }
         if (saved != null && WildlifeMorphs.hasRoll(mob)) {
             byte value = tag.getByteOr(STORED_COAT, (byte) -1);
-            if (mob instanceof Bluegill || mob instanceof Pupfish || mob instanceof Canary) {
+            if (mob instanceof Bluegill || mob instanceof Mudskipper || mob instanceof Pupfish || mob instanceof Canary) {
                 // A retired slot cannot become a fresh marking on release.
                 if (tag.get(STORED_COAT) instanceof ByteTag && (value == FRESH_BASE || value == FRESH_FIELD_A))
                     remember(mob, value);

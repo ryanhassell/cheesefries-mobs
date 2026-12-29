@@ -106,7 +106,7 @@ public final class WildlifeMorphs {
         "bearded_vulture", "bison", "bluegill", "burrowing_owl", "canary", "common_basilisk", "crab", "desert_tortoise",
         "duck", "dwarf_chameleon", "elephant", "gemsbok", "gharial", "glass_frog", "gorilla", "greater_roadrunner",
         "hedgehog", "hippo", "ibex", "komodo_dragon", "lion", "marmot", "mole", "mountain_goat",
-        "narwhal", "oarfish", "ocean_sunfish", "peacock_mantis_shrimp", "platypus", "ptarmigan", "pupfish", "red_kangaroo", "red_panda",
+        "mudskipper", "narwhal", "oarfish", "ocean_sunfish", "peacock_mantis_shrimp", "platypus", "ptarmigan", "pupfish", "red_kangaroo", "red_panda",
         "reindeer", "secretarybird", "shoebill", "snow_monkey", "snowshoe_hare", "snowy_owl", "spotted_garden_eel", "springbok",
         "stoat", "sugar_glider", "superb_lyrebird", "thorny_devil", "wandering_albatross", "white_rhinoceros");
 
@@ -140,7 +140,7 @@ public final class WildlifeMorphs {
                         && row[2].equals("shiny") && row[3].equals("ink")
                         && row[4].equals("ink") && row[5].equals("legacy");
                 boolean independent = freshField || tigerField || yellowField;
-                boolean hasRare = tigerField || freshField && sharedRare;
+                boolean hasRare = tigerField || freshField && (sharedRare || row[0].equals("hippo"));
                 String rareRoll = wolfField ? "legacy" : hasRare ? "standard" : "-";
                 if (ordinary.contains("field_a") && !zebraField && (!independent
                         || !row[2].equals(hasRare ? "shiny" : "-") || !row[3].equals("ink")

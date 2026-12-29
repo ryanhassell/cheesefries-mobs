@@ -2596,7 +2596,28 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "ibex", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        // World generation has no carrier. Only residue zero can displace Pink feet here.
+        for (int low : new int[]{0, 83001, 50002, 5003, 4}) {
+            var hippo = HippoContent.HIPPO.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            hippo.setUUID(new UUID(0x48495050, low));
+            hippo.snapTo(Vec3.atBottomCenterOf(pos));
+            hippo.setBaby(true);
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, hippo, () -> region.addFreshEntityWithPassengers(hippo));
+            int expected = low == 0 ? 14 : low == 4 ? 8 : 9;
+            h.assertTrue(rows.size() == index + 1 && rows.get(index).getCompoundOrEmpty(key)
+                    .getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == expected
+                    && savedFieldCoat(h, hippo) == -1, "hippo decision belongs only to proto row " + low);
+            var restored = HippoContent.HIPPO.create(level, EntitySpawnReason.LOAD);
+            restored.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            h.assertTrue(restored.isBaby() && restored.getUUID().equals(hippo.getUUID()), "generated hippo calf");
+            checkHippoCoat(h, restored, expected);
+            restored.setUUID(new UUID(0x48495050, low == 0 ? 4 : 0));
+            ShinyCharm.onSpawn(level, restored);
+            restored.setAge(0);
+            checkHippoCoat(h, (Hippo) reload(h, restored), expected);
+        }
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "ibex", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "mudskipper", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2638,6 +2659,7 @@ public class FormLifecycleGameTests {
                     case "greater_roadrunner" -> RoadrunnerContent.TYPE;
                     case "bearded_vulture" -> VultureContent.TYPE;
                     case "bluegill" -> SmallFaunaContent.BLUEGILL;
+                    case "mudskipper" -> SmallFaunaContent.MUDSKIPPER;
                     case "thorny_devil" -> ThornyDevilContent.TYPE;
                     case "platypus" -> PlatypusContent.PLATYPUS;
                     case "stoat" -> StoatContent.TYPE;
@@ -3363,6 +3385,59 @@ public class FormLifecycleGameTests {
         h.succeed();
     }
 
+    static void checkHippoCoat(GameTestHelper h, Hippo hippo, int stored) {
+        boolean rare = stored == 14;
+        String form = rare ? "shiny" : stored == 9 ? "field_a" : "base";
+        int decoded = rare ? ShinyCharm.SHINY : stored == 9 ? 9 : 0;
+        h.assertTrue(WildlifeMorphs.eligible(hippo) && savedFieldCoat(h, hippo) == stored
+                && ShinyCharm.coat(hippo) == decoded && RareCoat.present(hippo) == rare
+                && form.equals(WildlifeJournal.form("hippo", hippo))
+                && java.util.Objects.equals(WildlifeMorphs.skinPalette("hippo", form), WildlifeMorphs.skinPalette(hippo)),
+                "hippo " + hippo.getUUID() + " calf=" + hippo.isBaby() + " stored=" + stored + " form=" + form);
+    }
+
+    @GameTest
+    public void freckledHipposRequireANewDrawAndKeepItThroughGrowth(GameTestHelper h) {
+        var level = h.getLevel();
+        var type = HippoContent.HIPPO;
+        var dam = type.create(level, EntitySpawnReason.NATURAL);
+        var sire = type.create(level, EntitySpawnReason.NATURAL);
+        for (boolean calf : new boolean[]{false, true}) {
+            var hippo = calf ? (Hippo) dam.getBreedOffspring(level, sire)
+                    : type.create(level, EntitySpawnReason.NATURAL);
+            // Both win the natural roll. Only the adult would also draw Pink feet.
+            hippo.setUUID(new UUID(0x48495050, calf ? 1000 : 0));
+            hippo.setBaby(calf);
+            if (calf) hippo.setParent(dam.getUUID());
+            hippo.snapTo(center(h));
+            checkHippoCoat(h, hippo, -1);
+            for (int raw = -1; raw <= 13; raw++) {
+                var old = (Hippo) withOldCoat(h, hippo, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkHippoCoat(h, old, raw);
+                old.setAge(0);
+                checkHippoCoat(h, (Hippo) reload(h, old), raw);
+            }
+            h.assertTrue(level.addFreshEntity(hippo), "admit new hippo");
+            try {
+                h.assertFalse(hippo.claimFreshCoat(), "first admission consumed the hippo draw");
+                checkHippoCoat(h, hippo, 14);
+                var loaded = (Hippo) reload(h, hippo);
+                h.assertTrue(loaded.isBaby() == calf && (!calf || dam.getUUID().equals(loaded.parent())),
+                        "freckled calf retains age and parent");
+                checkHippoCoat(h, loaded, 14);
+                loaded.setUUID(new UUID(0x48495050, 4));
+                loaded.setAge(0);
+                ShinyCharm.onSpawn(level, loaded);
+                var grown = (Hippo) reload(h, loaded);
+                h.assertTrue(!grown.isBaby() && (!calf || dam.getUUID().equals(grown.parent())),
+                        "growing up and changing UUID preserve the parent");
+                checkHippoCoat(h, grown, 14);
+            } finally { hippo.discard(); }
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void hippoAndReindeerDrawOnlyAtFirstAdmissionIncludingCalves(GameTestHelper h) {
         var level = h.getLevel();
@@ -3371,8 +3446,9 @@ public class FormLifecycleGameTests {
             var type = hippo ? HippoContent.HIPPO : org.realisticworldgen.fabric.HerdContent.REINDEER;
             String id = hippo ? "hippo" : "reindeer";
             long high = hippo ? 0x48495050 : 0x5245494E;
-            var marked = new UUID(high, hippo ? 0 : 28000);
-            var plain = new UUID(high, hippo ? 1000 : 0);
+            // Keep both ordinary hippo outcomes outside the natural and charm windows.
+            var marked = new UUID(high, hippo ? 9004 : 28000);
+            var plain = new UUID(high, hippo ? 4 : 0);
             for (boolean hit : new boolean[]{false, true}) {
                 var adult = type.create(level, EntitySpawnReason.NATURAL);
                 adult.setUUID(hit ? marked : plain);
@@ -3391,7 +3467,7 @@ public class FormLifecycleGameTests {
                     admitUngulate(h, adult, id, hit, hit ? plain : marked);
                     var mate = type.create(level, EntitySpawnReason.NATURAL);
                     var calf = adult.getBreedOffspring(level, mate);
-                    calf.setUUID(new UUID(high, hit ? 1 : hippo ? 83001 : 12001));
+                    calf.setUUID(new UUID(high, hippo ? (hit ? 5 : 11005) : (hit ? 1 : 12001)));
                     calf.setAge(-24000);
                     calf.snapTo(adult.position());
                     if (calf instanceof Hippo young) young.setParent(adult.getUUID());
@@ -3407,7 +3483,7 @@ public class FormLifecycleGameTests {
                             h.assertTrue(savedFieldCoat(h, oldCalf) == -1
                                     && "base".equals(WildlifeJournal.form(id, oldCalf)), id + " resident calf");
                         }
-                        long opposite = hit ? (hippo ? 50002 : 33003) : 2;
+                        long opposite = hippo ? (hit ? 0 : 1000) : (hit ? 33003 : 2);
                         admitUngulate(h, calf, id, !hit, new UUID(high, opposite));
                     } finally {
                         calf.discard();
@@ -3423,8 +3499,8 @@ public class FormLifecycleGameTests {
     private static void admitUngulate(GameTestHelper h, AgeableMob animal, String id, boolean hit, UUID opposite) {
         var level = h.getLevel();
         level.addFreshEntityWithPassengers(animal);
-        h.assertTrue(level.getEntity(animal.getUUID()) == animal && !WildlifeMorphs.eligible(animal)
-                && WildlifeMorphs.canRoll(animal), id + " admitted ordinary only");
+        h.assertTrue(level.getEntity(animal.getUUID()) == animal && WildlifeMorphs.eligible(animal) == (animal instanceof Hippo)
+                && WildlifeMorphs.canRoll(animal), id + " admitted with expected rare eligibility");
         h.assertTrue(!((ShinyCharm.FreshFieldHost) animal).claimFreshCoat(), id + " consumed first draw");
         var loaded = (AgeableMob) reload(h, animal);
         h.assertTrue(animal.isBaby() == loaded.isBaby(), id + " age retained");
@@ -4691,6 +4767,86 @@ public class FormLifecycleGameTests {
                 checkPupfish(h, fish, male, stored);
             } finally { fish.discard(); }
         }
+        h.succeed();
+    }
+
+    // Force both sexes and both field outcomes at UUIDs with a zero rare draw.
+    static UUID mudskipperId(boolean male, boolean hit) {
+        return male ? new UUID(0x4d554453L, hit ? 46000 : 1000)
+                : new UUID(0x14d554453L, hit ? 12001 : 1001);
+    }
+
+    private static Mudskipper releaseMudskipper(GameTestHelper h, CompoundTag tag, UUID id) {
+        var fish = SmallFaunaContent.MUDSKIPPER.create(h.getLevel(), EntitySpawnReason.BUCKET);
+        fish.setUUID(id);
+        fish.loadFromBucketTag(tag);
+        fish.setFromBucket(true);
+        ShinyCharm.onSpawn(h.getLevel(), fish);
+        h.assertTrue(fish.fromBucket() && fish.shouldBeSaved() && fish.getUUID().equals(id)
+                && !fish.claimFreshCoat(), "bucket keeps its new identity and closes the draw");
+        return fish;
+    }
+
+    @GameTest
+    public void mudskippersKeepTheirMarkSexAndMoistureAcrossBuckets(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = center(h);
+        String key = "realistic_worldgen:coat";
+        for (boolean male : new boolean[]{false, true}) for (boolean hit : new boolean[]{false, true}) {
+            var fish = SmallFaunaContent.MUDSKIPPER.create(level, EntitySpawnReason.NATURAL);
+            fish.setUUID(mudskipperId(male, hit));
+            fish.snapTo(at);
+            fish.setMoist(.625F, .3F);
+            int stored = hit ? 9 : 8;
+            h.assertTrue(fish.male() == male && ShinyCharm.roll(fish.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(fish.getUUID()) == stored, "fixed mudskipper draw");
+            checkFieldMark(h, "mudskipper", fish, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (Mudskipper) withOldCoat(h, fish, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "mudskipper", old, raw, false);
+                var bucket = old.getBucketItemStack();
+                old.saveToBucketTag(bucket);
+                var tag = bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+                h.assertFalse(tag.contains(key), "legacy capture cannot manufacture a marking");
+                if (raw >= 0) tag.putByte(key, (byte) raw);
+                var released = releaseMudskipper(h, tag, mudskipperId(!male, true));
+                h.assertTrue(released.male() == male && released.moist() == .625F, "legacy sex and moisture");
+                checkFieldMark(h, "mudskipper", released, -1, false);
+            }
+            SmallFaunaStock.prepare(fish, at.x, at.y, at.z, 0);
+            fish.finalizeSpawn(level, level.getCurrentDifficultyAt(fish.blockPosition()), EntitySpawnReason.NATURAL, null);
+            h.assertTrue(level.addFreshEntity(fish), "admit stocked mudskipper");
+            try {
+                h.assertFalse(fish.shouldBeSaved() || fish.claimFreshCoat(), "draw once without retaining temporary stock");
+                fish.setPersistenceRequired();
+                checkFieldMark(h, "mudskipper", fish, stored, hit);
+                var saved = (Mudskipper) reload(h, fish);
+                saved.setUUID(mudskipperId(male, !hit));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "mudskipper", saved, stored, hit);
+                var bucket = saved.getBucketItemStack();
+                saved.saveToBucketTag(bucket);
+                var tag = bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+                h.assertTrue(tag.getByteOr(key, (byte) -1) == stored, "bucket holds either field outcome");
+                var released = releaseMudskipper(h, tag, mudskipperId(!male, !hit));
+                checkFieldMark(h, "mudskipper", released, stored, hit);
+                var copy = (Mudskipper) reload(h, released);
+                ShinyCharm.onSpawn(level, copy);
+                h.assertTrue(copy.fromBucket() && copy.male() == male && copy.moist() == .625F, "bucket state survives reload");
+                checkFieldMark(h, "mudskipper", copy, stored, hit);
+                tag.putInt(key, 9);
+                checkFieldMark(h, "mudskipper", releaseMudskipper(h, tag, mudskipperId(!male, true)), -1, false);
+            } finally { fish.discard(); }
+        }
+        var blank = new ItemStack(SmallFaunaContent.BUCKET_OF_MUDSKIPPER);
+        ((net.minecraft.world.item.MobBucketItem) blank.getItem()).checkExtraContent(
+                h.makeMockServerPlayerInLevel(), level, blank, BlockPos.containing(at));
+        var released = level.getEntitiesOfClass(Mudskipper.class, new net.minecraft.world.phys.AABB(BlockPos.containing(at)).inflate(1));
+        try {
+            h.assertTrue(released.size() == 1 && released.getFirst().fromBucket(), "one mudskipper from blank bucket");
+            checkFieldMark(h, "mudskipper", released.getFirst(), -1, false);
+        } finally { released.forEach(Entity::discard); }
         h.succeed();
     }
 

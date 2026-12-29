@@ -401,6 +401,7 @@
     "mountain_goat.base": {"trigger": "minecraft:impossible"},
     "mountain_goat.field_a": {"trigger": "minecraft:impossible"},
     "mudskipper.base": {"trigger": "minecraft:impossible"},
+    "mudskipper.field_a": {"trigger": "minecraft:impossible"},
     "musk_ox.base": {"trigger": "minecraft:impossible"},
     "musk_ox.warm": {"trigger": "minecraft:impossible"},
     "narwhal.base": {"trigger": "minecraft:impossible"},

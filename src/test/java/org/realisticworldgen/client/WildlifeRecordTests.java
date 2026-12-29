@@ -44,6 +44,15 @@ class WildlifeRecordTests {
         }
     }
 
+    @Test void maraRiverRecordIsPrivateUntilThisSpecificRareIsSeen() {
+        assertNull(WildlifeRecord.forEntry(entry("hippo", "shiny", false)));
+        assertNull(WildlifeRecord.forEntry(entry("hippo", "field_a", true)));
+        var account = WildlifeRecord.forEntry(entry("hippo", "shiny", true));
+        assertEquals("sighting", account.kind());
+        assertTrue(account.account().contains("Mara River"));
+        assertTrue(account.account().contains("2010"));
+    }
+
     @Test void fieldNotesKeepTheWholeTooltipFrameOnTheSmallestPage() {
         // At x 176 a 132-wide note fits exactly up to x 320, leaving no room for its border.
         for (int x = 173; x <= 296; x++) {

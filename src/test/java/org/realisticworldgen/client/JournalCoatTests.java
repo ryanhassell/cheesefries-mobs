@@ -209,6 +209,7 @@ class JournalCoatTests {
                     || key.equals("hedgehog.field_a")
                     || key.equals("common_basilisk.field_a")
                     || key.equals("duck.field_a")
+                    || key.equals("mudskipper.field_a")
                     || key.equals("oarfish.field_a")
                     || key.equals("elephant.field_a")
                     || key.equals("peacock_mantis_shrimp.field_a")
@@ -1363,6 +1364,48 @@ class JournalCoatTests {
         assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/red_deer.field_a/red_deer_calf.png"));
     }
 
+    @Test void freckledHipposHaveDistinctCalfAndAdultBacksAndKeepNativeFeatures() throws IOException {
+        var rare = WildlifeMorphs.skinPalette("hippo", "shiny");
+        assertEquals(HippoRenderer.ADULT, FaunaStudies.body("hippo", "shiny").texture());
+        assertEquals("hippo", rare.design());
+        assertNull(MorphTextures.paintedId(HippoRenderer.ADULT.withPath("textures/entity/hippo.png"), rare));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("minecraft",
+                HippoRenderer.CALF.getPath()), rare));
+        for (boolean calf : new boolean[]{false, true}) {
+            var source = HippoRenderer.skin(calf);
+            var base = open(source);
+            var target = MorphTextures.paintedId(source, rare);
+            assertEquals("textures/coat/hippo/" + (calf ? "hippo_young.png" : "hippo.png"), target.getPath());
+            var pink = open(target);
+            int size = calf ? 64 : 128;
+            assertEquals(size, pink.getWidth());
+            assertEquals(size, pink.getHeight());
+            int changes = 0, freckles = 0;
+            for (int y = 0; y < size; y++) for (int x = 0; x < size; x++) {
+                int a = base.getRGB(x, y), b = pink.getRGB(x, y);
+                assertEquals(a >>> 24, b >>> 24);
+                if (a == b) continue;
+                assertEquals(255, a >>> 24);
+                changes++;
+                if (b == 0xffb49596 || b == 0xff917d85 || b == 0xff796b78 || b == 0xff5e5260) {
+                    boolean back = calf ? x >= 12 && x < 20 && y < 12
+                            : x >= 40 && x < 62 && y < 40 || x >= 18 && x < 36 && y >= 57 && y < 75;
+                    boolean side = calf ? y >= 12 && y < 15 && (x < 12 || x >= 20 && x < 32)
+                            : y >= 40 && y < 48 && (x < 40 || x >= 62 && x < 102);
+                    assertTrue(back || side, "stray freckle " + x + "," + y);
+                    freckles++;
+                }
+            }
+            assertEquals(calf ? 882 : 7000, changes);
+            assertEquals(calf ? 20 : 209, freckles);
+            // Retain eyes on both sides, nostrils, toes and the adult tusks.
+            int[][] landmarks = calf ? new int[][]{{1,21}, {9,21}, {23,21}, {28,21}, {13,32}, {6,40}}
+                    : new int[][]{{0,84}, {6,85}, {18,84}, {24,85}, {54,83}, {67,84},
+                            {56,97}, {65,97}, {90,108}, {7,124}};
+            for (int[] p : landmarks) assertEquals(base.getRGB(p[0], p[1]), pink.getRGB(p[0], p[1]));
+        }
+    }
+
     @Test void hippoAndReindeerHaveTheirOwnAdultAndCalfMarks() throws IOException {
         for (String species : java.util.List.of("hippo", "reindeer")) {
             var field = WildlifeMorphs.skinPalette(species, "field_a");
@@ -1757,6 +1800,72 @@ class JournalCoatTests {
             assertEquals(255, b >>> 24);
             if (stripe) assertTrue((b >> 8 & 255) > (a >> 8 & 255));
             if (bar) assertTrue((b >> 8 & 255) < (a >> 8 & 255));
+        }
+    }
+
+    @Test void mudskipperSpotsFollowBothDorsalFins() throws IOException {
+        String id = "mudskipper";
+        var host = MudskipperRenderer.TEXTURE;
+        assertEquals(host, FaunaStudies.body(id, "base").texture());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Spotted dorsal fins", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace(host.getPath()), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/mudskipper.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace("textures/entity/fish/salmon.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace("textures/entity/fish/cod.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/minnow/minnow.png"), ink));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/mudskipper.field_a/mudskipper.png", drawing.getPath());
+        var original = open(host);
+        var marked = open(drawing);
+        assertEquals(64, marked.getWidth());
+        assertEquals(32, marked.getHeight());
+        var changed = new java.util.BitSet();
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) {
+            int before = original.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            boolean cheek = y >= 5 && y < 8 && (x < 5 || x >= 11 && x < 16);
+            boolean flank = y >= 3 && y < 6 && (x >= 42 && x < 45 || x >= 49 && x < 52);
+            boolean fin = y >= 22 && (x >= 26 && x < 36 && y < 27 || x >= 36 && x < 46 && y < 26);
+            assertTrue(cheek || flank || fin, x + "," + y);
+            changed.set(y * 64 + x);
+        }
+        assertEquals(88, changed.cardinality());
+        for (int x : new int[]{26, 28, 30, 31, 33, 35}) assertEquals(0xfffff3ce, marked.getRGB(x, 22));
+        for (int x : new int[]{27, 33, 36, 40, 41, 45}) assertEquals(0xfff77e30, marked.getRGB(x, 24));
+        for (int x : new int[]{36, 39, 42, 45}) assertEquals(0xfff4ad46, marked.getRGB(x, 22));
+
+        var model = new MudskipperModel(MudskipperModel.createBodyLayer().bakeRoot());
+        var state = new MudskipperRenderState();
+        for (int pose = 0; pose < 3; pose++) {
+            state.isInWater = pose == 0;
+            state.display = pose == 1 ? .36F : -1;
+            state.peck = pose == 2 ? .42F : -1;
+            model.setupAnim(state);
+            var used = new java.util.BitSet();
+            var parts = new HashSet<String>();
+            model.root().visit(new com.mojang.blaze3d.vertex.PoseStack(), (stack, path, index, cube) -> {
+                for (var face : cube.polygons) {
+                    int x0 = 64, y0 = 32, x1 = 0, y1 = 0;
+                    for (var v : face.vertices()) {
+                        int x = Math.round(v.u() * 64), y = Math.round(v.v() * 32);
+                        x0 = Math.min(x0, x);
+                        x1 = Math.max(x1, x);
+                        y0 = Math.min(y0, y);
+                        y1 = Math.max(y1, y);
+                    }
+                    for (int y = y0; y < y1; y++) for (int x = x0; x < x1; x++) {
+                        if (!changed.get(y * 64 + x)) continue;
+                        parts.add(path);
+                        used.set(y * 64 + x);
+                    }
+                }
+            });
+            assertEquals(Set.of("/chest/head", "/chest/body", "/chest/dorsal1", "/chest/body/dorsal2"), parts);
+            assertEquals(changed, used);
         }
     }
 

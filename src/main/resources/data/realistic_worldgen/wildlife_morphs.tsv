@@ -88,7 +88,7 @@ hedgehog	base,field_a	-	ink	-	-
 hermit_crab	base	-	-	-	-
 heron	base,warm	shiny	ink	-	standard
 herring	base	-	-	-	-
-hippo	base,field_a	-	ink	-	-
+hippo	base,field_a	shiny	ink	-	standard
 hummingbird	base	-	-	-	-
 ibex	base,field_a	-	ink	-	-
 ice_worm	base	-	-	-	-
@@ -163,7 +163,7 @@ mole	base,field_a	-	ink	-	-
 mole_crab	base	-	-	-	-
 moose	base	shiny	-	-	standard
 mountain_goat	base,field_a	-	ink	-	-
-mudskipper	base	-	-	-	-
+mudskipper	base,field_a	-	ink	-	-
 musk_ox	base,warm	-	ink	-	-
 narwhal	base,field_a	-	ink	-	-
 newt	base,warm,pale	-	ink	ink	-

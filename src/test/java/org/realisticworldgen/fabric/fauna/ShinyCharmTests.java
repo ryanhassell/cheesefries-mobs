@@ -702,31 +702,45 @@ class ShinyCharmTests {
         }
     }
 
-    @Test void pinkFeetAndWhiteNoseOnlyUseTheFreshOrdinaryDraw() {
+    @Test void pinkFeetAndWhiteNoseKeepTheirIndependentOrdinaryDraw() {
         for (String id : List.of("hippo", "reindeer")) {
             boolean hippo = id.equals("hippo");
             var entry = FieldMarks.get(id, "field_a");
-            assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+            assertEquals(hippo ? List.of("base", "field_a", "shiny") : List.of("base", "field_a"),
+                    WildlifeMorphs.forms().get(id));
             assertEquals("base", entry.host());
             assertEquals(hippo ? "Pink feet" : "White nose", entry.label());
             assertEquals(entry.label(), WildlifeMorphs.label(id, "field_a"));
             assertFalse(entry.lore() || entry.relative());
-            assertNull(RarePattern.get(id));
-            for (var old : List.of("base", "warm", "pale", "shiny"))
+            if (hippo) {
+                assertEquals("Freckled pink", RarePattern.get(id).label());
+                assertEquals("base", FieldMarks.get(id, "shiny").host());
+                assertEquals("hippo", WildlifeMorphs.skinPalette(id, "shiny").design());
+                assertFalse(WildlifeMorphs.legacyRoll(id));
+            } else {
+                assertNull(RarePattern.get(id));
+                assertNull(WildlifeMorphs.skinPalette(id, "shiny"));
+            }
+            for (var old : List.of("base", "warm", "pale"))
                 assertNull(WildlifeMorphs.skinPalette(id, old));
             var coat = WildlifeMorphs.skinPalette(id, "field_a");
             assertEquals(id + ".field_a", coat.design());
             assertEquals(0, coat.strength());
-            for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
-                assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+            for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++) {
+                byte choice = hippo ? ShinyCharm.hippoCoat((byte) raw) : (byte) raw;
+                assertEquals(raw == 9 ? "field_a" : hippo && raw == 14 ? "shiny" : "base",
+                        WildlifeMorphs.rolledForm(id, choice), id + " raw " + raw);
+            }
+            assertEquals(0, ShinyCharm.hippoCoat(null));
             // Both ordinary outcomes at the natural rare residue and at all three charm residues.
             int[] hits = hippo ? new int[]{0, 83001, 50002, 5003} : new int[]{28000, 12001, 71002, 33003};
             for (int i = 0; i < hits.length; i++) {
                 for (boolean hit : List.of(false, true)) {
                     var uuid = new UUID(hippo ? 0x48495050 : 0x5245494E, hit ? hits[i] : hippo && i == 0 ? 1000 : i);
                     assertEquals(i, ShinyCharm.roll(uuid, false));
-                    for (boolean legacy : List.of(false, true))
+                    if (!hippo) for (boolean legacy : List.of(false, true))
                         assertEquals("base", WildlifeMorphs.rolledForm(id, ShinyCharm.natural(uuid, legacy)));
+                    assertEquals(hippo && i == 0 ? 3 : hit ? 9 : 8, ShinyCharm.generatedFieldChoice(uuid, hippo));
                     assertEquals(hit ? 9 : 8, ShinyCharm.freshFieldChoice(uuid));
                 }
             }

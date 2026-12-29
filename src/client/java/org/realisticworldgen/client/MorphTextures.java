@@ -139,6 +139,7 @@ public final class MorphTextures {
                 || !source.getPath().startsWith("textures/entity/")) return null;
         String key = palette.design();
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
+        if (key.equals("hippo") && !HippoRenderer.ADULT.equals(source) && !HippoRenderer.CALF.equals(source)) return null;
         if (key.equals("platypus.field_a") && !source.getPath().equals("textures/entity/platypus.png")) return null;
         if (key.equals("secretarybird.field_a") && !source.getPath().equals("textures/entity/secretarybird.png")) return null;
         if (key.equals("peacock_mantis_shrimp.field_a")
@@ -151,6 +152,7 @@ public final class MorphTextures {
         if (key.equals("bison.field_a") && !BisonRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("white_rhinoceros.field_a") && !RhinocerosRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("mole.field_a") && !MoleRenderer.TEXTURE.equals(source)) return null;
+        if (key.equals("mudskipper.field_a") && !MudskipperRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("oarfish.field_a") && !source.getPath().equals("textures/entity/oarfish.png")) return null;
         if (key.equals("sugar_glider.field_a") && !source.equals(SugarGliderRenderer.TEXTURE)
                 && !source.equals(SugarGliderRenderer.SHUT)) return null;

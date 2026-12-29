@@ -30,7 +30,7 @@ final class WildlifeMigration {
             "adelie_penguin", "anaconda", "andean_condor", "astral_bell", "atlantic_puffin", "badger",
             "basalt_sentinel", "brook_trout", "brown_bear", "catfish", "chorus_oracle", "crayfish",
             "dart_frog", "emperor_penguin", "furnace_maw", "garter_snake", "geode_mimic", "giant_anteater",
-            "heron", "lynx", "manta_ray", "minecraft_bat", "minecraft_camel", "minecraft_cat", "minecraft_cow",
+            "heron", "hippo", "lynx", "manta_ray", "minecraft_bat", "minecraft_camel", "minecraft_cat", "minecraft_cow",
             "minecraft_dolphin", "minecraft_fox", "minecraft_ocelot", "moose", "orca", "pike", "pyre_wisp",
             "raccoon", "red_deer", "reef_shark", "rift_bound", "ring_tailed_lemur", "river_otter", "robin",
             "sable", "sidewinder", "soul_lantern", "squirrel", "star_weaver", "tiger", "veilwing", "whale",
@@ -69,7 +69,7 @@ final class WildlifeMigration {
             "marmot.pale", "marmot.warm",
             "mole.pale", "mole.warm",
             "mountain_goat.pale", "mountain_goat.warm",
-            "meerkat.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
+            "meerkat.warm", "mudskipper.pale", "mudskipper.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
             "narwhal.pale", "narwhal.warm",
             "oarfish.pale", "oarfish.warm",
             "ocean_sunfish.pale", "ocean_sunfish.warm",
@@ -240,6 +240,8 @@ final class WildlifeMigration {
         return WildlifeMorphs.hasBaseMarking(species)
                 && forms.stream().allMatch(form -> switch (form) {
             case "base", "field_a", "warm", "pale" -> true;
+            // Retired rare hippos still establish a base sighting, never the new rare.
+            case "shiny" -> species.equals("hippo");
             default -> false;
         });
     }

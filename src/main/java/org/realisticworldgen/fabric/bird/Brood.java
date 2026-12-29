@@ -195,6 +195,13 @@ public final class Brood {
         }
         private int age() {return mob instanceof AgeableMob a?a.getAge():0;}
         private int rank() {return (int)Math.floorMod(mob.getUUID().getLeastSignificantBits(),4L);}
+        private boolean validHollow(BlockState state,BlockPos pos) {
+            if(!(state.getBlock() instanceof TreeHollowBlock)) return true;
+            // Hollow chicks hatch inside, never above the solid roof. A spent clutch keeps its bed and species.
+            // A player deposit can reuse the species property, so the lining must still be present too.
+            return pos.getY()==mob.getBlockY()&&Nests.finished(state)&&mob instanceof BirdBehaviour.Nester bird
+                    &&state.getValue(TreeHollowBlock.SPECIES)==bird.kind().species();
+        }
         @Override public boolean canUse() {
             if(!(mob instanceof AgeableMob a)||!a.isBaby()||!pinned(age())||chick.precocial()) return false;
             if(--beat>0) return false;
@@ -202,6 +209,7 @@ public final class Brood {
             if(!free()||!mob.level().hasChunkAt(mob.blockPosition())) return false;
             for(var p:new BlockPos[]{mob.blockPosition(),mob.blockPosition().below(),mob.blockPosition().above()}) {
                 var state=mob.level().getBlockState(p);
+                if(!validHollow(state,p)) continue;
                 var found=pinFor(state,p,rank());
                 if(found!=null) {nest=p;support=state;pin=found;return true;}
             }
@@ -214,6 +222,7 @@ public final class Brood {
                     ||!mob.level().hasChunkAt(nest)) return false;
             // The pin can be above a burrow. Check its actual support and tolerate clutch changes.
             var state=mob.level().getBlockState(nest);
+            if(!validHollow(state,nest)) return false;
             if(state!=support) {
                 if(state.getBlock()!=support.getBlock()||!pin.equals(pinFor(state,nest,rank()))) return false;
                 support=state;

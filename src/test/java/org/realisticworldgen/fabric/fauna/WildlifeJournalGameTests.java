@@ -412,6 +412,43 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void freckledHippoNeedsAClearViewAndOnlyFillsTheRarePage(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var book = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var rare = journal.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2")));
+        var first = journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        var hippo = HippoContent.HIPPO.create(level, EntitySpawnReason.NATURAL);
+        hippo.setUUID(new UUID(0x48495050, 0));
+        hippo.snapTo(origin.add(0, player.getEyeHeight() - Hippo.EYES, 3));
+        try {
+            h.assertTrue(level.addFreshEntity(hippo) && RareCoat.present(hippo), "natural rare");
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(rare.hasProgress() || first.isDone(), "no sightings through stone");
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(rare.getCriterion("hippo").isDone() && first.isDone(), "rare and first rare");
+            h.assertFalse(book.getCriterion("hippo.base").isDone() || book.getCriterion("hippo.field_a").isDone(),
+                    "a freckled hippo grants neither ordinary appearance");
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+            hippo.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void snowMonkeyTuftsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "snow_monkey", FaunaTwoContent.SNOW_MONKEY, .65,
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
@@ -421,6 +458,12 @@ public class WildlifeJournalGameTests {
     public void canaryStreaksRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "canary", CanaryContent.CANARY, .22,
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
+    }
+
+    @GameTest
+    public void mudskipperMarksRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "mudskipper", SmallFaunaContent.MUDSKIPPER, .22,
+                FormLifecycleGameTests.mudskipperId(false, true), FormLifecycleGameTests.mudskipperId(true, false));
     }
 
     private static void observeOrdinaryMark(GameTestHelper h, String species, EntityType<?> type,

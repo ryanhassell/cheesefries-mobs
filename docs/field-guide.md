@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 631 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 633 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,8 +23,8 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 575 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
-* **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
+* **The Complete Field Guide** requires 576 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **Against All Odds** requires all 57 rare forms. Of these, 46 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
 
@@ -40,7 +40,11 @@ Iron, copper and snow golems each have a single entry. Damage, oxidation and rem
 
 The short description points out what to look for. Enlarge a discovered animal and hover over its name for the story behind its markings. **Field sighting** describes an observed animal, **Local population** a look associated with a place, **Pattern study** a documented pattern and **Domestic coat** a color or marking recorded in domestic animals. A pattern can be common in one place and unusual elsewhere. Fantasy animals have their own lore.
 
-[Browse all 45 real-world records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) for photographs and studies. The [appearance list](../src/main/resources/data/realistic_worldgen/wildlife_appearances.tsv) gives the sources for individual markings. The [field accounts](../src/main/resources/data/realistic_worldgen/wildlife_records.tsv) put them in context.
+[Browse the online field records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) for photographs and studies. The [appearance list](../src/main/resources/data/realistic_worldgen/wildlife_appearances.tsv) gives the sources for individual markings. The [field accounts](../src/main/resources/data/realistic_worldgen/wildlife_records.tsv) put them in context.
+
+**Freckled pink hippo.** In September 2010, Will and Matt Burrard-Lucas [photographed a young hippo beside Kenya’s Mara River](https://blog.burrard-lucas.com/2010/09/rare-pink-hippo-discovered-in-the-masai-mara/). It had dark eyes and spots on its pink back. Look for clusters of gray freckles high on the back of a pink calf or adult. A brown hippo with pink patches just above the nails has the ordinary **Pink feet** marking.
+
+Each new hippo gets one rare check before the ordinary marking draw. Calves keep their appearance as they grow. Earlier hippos keep their own skins. You’ll need to see the freckled form yourself to earn the new rare entry.
 
 ## Shiny Charm
 
@@ -95,6 +99,8 @@ In the Nether, leave open space beneath a bone block. Put away any soul soil and
 ## Coats
 
 **Ibex.** Look broadside at an adult on a mountain ledge. On the **Dark shoulder patches** form, a chocolate-brown mark drops behind each foreleg and narrows along the flank above the cream belly. Both bucks and does can show it. A kid counts as the original form until it grows up. See a marked adult to record the second form. Each new ibex has a 1 in 16 chance in the game. Existing ibex keep their coats. [Siberian ibex markings](https://animaldiversity.org/accounts/Capra_sibirica/) inspired this drawing.
+
+**Mudskippers.** Watch a mudskipper walk along a mangrove bank. On the **Spotted dorsal fins** form, orange spots sit just below a dark stripe. Look for pale tips on the first fin and an amber edge on the second. Both sexes can have these markings. You can record them even with the fins folded. Each new fish has a 1 in 16 chance in the game. Buckets keep the same markings, and older fish keep their original look. [Dusky-gilled mudskipper markings](https://fishesofaustralia.net.au/home/species/5424) inspired this drawing.
 
 **Desert tortoises.** From above, look for [yellow centers on the shell plates](https://cec.org/files/documents/publications/11699-sustainable-trade-in-turtles-and-tortoises-action-plan-north-america-en.pdf#page=35) against a deep brown dome. Hatchlings have a smaller, lighter patch. Both shells count as ordinary forms. Tortoises already in your world keep their shells.
 
@@ -201,7 +207,7 @@ Some animals only have one documented appearance in this edition. The following 
 | Minecraft cat | Silver Mau, auburn van | Salmiak |
 | Minecraft horse | Bay dun or Bay roan on brown | — |
 | Gharial | Tail blotches | — |
-| Hippo | Pink feet | — |
+| Hippo | Pink feet | Freckled pink |
 | Reindeer | White nose | — |
 | Ocean sunfish | Pale flank clusters | — |
 | Minecraft frog | Masked common frog on a temperate frog | — |

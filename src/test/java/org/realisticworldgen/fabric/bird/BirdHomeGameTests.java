@@ -92,6 +92,47 @@ public final class BirdHomeGameTests {
     }
 
     @GameTest
+    public void hummingbirdChickRechecksARepurposedHollowAfterHatchingAndReload(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        var bed=TreeHollowBlock.of(Blocks.OAK_LOG.defaultBlockState(),Direction.EAST,
+                TreeHollowBlock.Held.NEST,BirdEggs.Species.HUMMINGBIRD);
+        var chick=FaunaTwoContent.HUMMINGBIRD.create(level,EntitySpawnReason.BREEDING);
+        chick.setAge(EggClock.CHICK_AGE);
+        chick.snapTo(LevelClock.hollowChickSpot(at,bed,0,chick.getRandom()));
+        helper.setBlock(HOME,bed);
+        var goal=chick.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                .filter(Brood.NestlingGoal.class::isInstance).findFirst().orElseThrow();
+        helper.assertTrue(goal.canUse(),"post-hatch woven lining retains its chick without a parent");
+        goal.start();
+        goal.tick();
+        helper.assertTrue(chick.pinPoint()!=null,"hatchling held at the mouth");
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        chick.saveWithoutId(out);
+
+        // A single player sapling also uses HUMMINGBIRD in the species property.
+        var stored=bed.setValue(TreeHollowBlock.HELD,TreeHollowBlock.Held.NUTS);
+        helper.setBlock(HOME,stored);
+        var motion=new Vec3(.03,0,0);
+        chick.setDeltaMovement(motion);
+        goal.tick();
+        helper.assertTrue(chick.pinPoint()==null&&motion.equals(chick.getDeltaMovement()),"storage releases the chick immediately");
+        var back=FaunaTwoContent.HUMMINGBIRD.create(level,EntitySpawnReason.LOAD);
+        back.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+        helper.assertTrue(back.getAge()==EggClock.CHICK_AGE&&back.getUUID().equals(chick.getUUID()),"same saved chick");
+        helper.assertFalse(new Brood.NestlingGoal(back).canUse(),"no new pin in player storage after reload");
+        helper.assertTrue(level.getBlockState(at)==stored,"deposit untouched");
+        helper.setBlock(HOME,bed.setValue(TreeHollowBlock.HELD,TreeHollowBlock.Held.NEST_EGGS_1)
+                .setValue(TreeHollowBlock.SPECIES,BirdEggs.Species.ROBIN));
+        helper.assertFalse(new Brood.NestlingGoal(back).canUse(),"a replacement clutch belongs to its own species");
+        helper.setBlock(HOME,bed);
+        helper.assertTrue(new Brood.NestlingGoal(back).canUse(),"a surviving bed still works after reload");
+        back.snapTo(Vec3.atBottomCenterOf(at.above()));
+        helper.assertFalse(new Brood.NestlingGoal(back).canUse(),"never pull a chick down through the roof");
+        helper.succeed();
+    }
+
+    @GameTest
     public void birdLeavesAPlayerDepositBetweenClaimAndLining(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(HOME);

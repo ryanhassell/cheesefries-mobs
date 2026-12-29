@@ -75,7 +75,15 @@ import java.util.function.Predicate;
  *  {@link #individual()}, {@link #inWater()}, {@link #swim()}, {@link #flee()}, {@link #variant()} (always 0), and its own
  *  {@link #hop()} (0..1, in the air), {@link #dorsal()} (0..1, males displaying), {@link #moist()} (0..1) and {@link #crutch()}
  *  (the walk phase, 0..1 per stride). */
-public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBehaviour.Prey,Bucketable,SmallFauna {
+public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBehaviour.Prey,Bucketable,SmallFauna,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh = freshCoat && !fromBucket();
+        freshCoat = false;
+        return fresh;
+    }
+
     /** What it is doing, synced as a byte, in the order the client reads it. */
     public enum Work {IDLE,PECK,DISPLAY,FLEE}
 
@@ -479,6 +487,8 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
         });
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
+        // Legacy buckets can have sex and moisture but no coat. Never draw on release.
+        freshCoat = false;
         Bucketable.loadDefaultDataFromBucketTag(this,tag);
         tag.getBoolean("Male").ifPresent(male->entityData.set(CAPTURED_SEX,(byte)(male?1:-1)));
         moist=Math.clamp(tag.getFloatOr("Moist",1F),0F,1F);
@@ -631,6 +641,7 @@ public final class Mudskipper extends PathfinderMob implements Mind.Holder,MobBe
         mind().save(output);
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         fromBucket=input.getBooleanOr("FromBucket",false);
         entityData.set(CAPTURED_SEX,input.getByteOr("CapturedSex",(byte)0));
