@@ -314,6 +314,8 @@ minecraft_bee	real_a	minecraft:textures/entity/bee/bee_angry.png	64	64	selected
 minecraft_bee	real_a	minecraft:textures/entity/bee/bee_nectar.png	64	64	selected
 minecraft_bee	real_a	minecraft:textures/entity/bee/bee_angry_nectar.png	64	64	selected
 pupfish	field_a	realistic_worldgen:textures/entity/desert_pupfish/dull.png	32	16	selected
+red_kangaroo	field_a	realistic_worldgen:textures/entity/red_kangaroo.png	128	128	selected
+red_kangaroo	field_a	realistic_worldgen:textures/entity/red_kangaroo_blue.png	128	128	selected
 red_panda	field_a	realistic_worldgen:textures/entity/red_panda.png	64	64	selected
 minecraft_parrot	real_a	minecraft:textures/entity/parrot/parrot_red_blue.png	32	32	selected
 minecraft_trader_llama	real_a	minecraft:textures/entity/llama/llama_brown.png	128	64	all
@@ -367,3 +369,6 @@ duck	field_a	realistic_worldgen:textures/entity/duck_hen.png	64	64	selected
 oarfish	field_a	realistic_worldgen:textures/entity/oarfish.png	128	128	selected
 elephant	field_a	realistic_worldgen:textures/entity/elephant/elephant.png	256	192	selected
 secretarybird	field_a	realistic_worldgen:textures/entity/secretarybird.png	64	64	selected
+peacock_mantis_shrimp	field_a	realistic_worldgen:textures/entity/peacock_mantis_shrimp.png	128	64	selected
+sugar_glider	field_a	realistic_worldgen:textures/entity/sugar_glider.png	128	64	selected
+sugar_glider	field_a	realistic_worldgen:textures/entity/sugar_glider_sleep.png	128	64	selected

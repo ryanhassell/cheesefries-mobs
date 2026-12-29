@@ -64,6 +64,10 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("elephant");
     }
 
+    @Test void aBoundMantisShrimpPageHidesTheNewCarapace() {
+        assertHiddenUntilSeen("peacock_mantis_shrimp");
+    }
+
     @Test void aBoundVulturePageDoesNotRevealTheBrokenCollar() {
         assertHiddenUntilSeen("bearded_vulture");
     }
@@ -136,6 +140,28 @@ class FaunaIndexTests {
 
     @Test void aBoundSnowshoeHarePageOnlyShowsTheBlazeOnceSeen() {
         String id = "snowshoe_hare";
+        assertHiddenUntilSeen(id);
+        var index = new FaunaIndex(java.util.Set.of(id));
+        var standard = new Entry(id, "base", true, WORLD, 10, 4);
+        var unseen = new Entry(id, "field_a", false, "", 0, 0);
+        var marked = new Entry(id, "field_a", true, WORLD, 14, 7);
+        index.refresh(List.of(standard, unseen), WORLD);
+        index.cycleKnown(-1);
+        assertEquals("base", index.portrait(index.animal()));
+        index.refresh(List.of(standard, marked), WORLD);
+        index.cycleKnown(1);
+        assertEquals("field_a", index.portrait(index.animal()));
+        index.cycleKnown(-1);
+        assertEquals("base", index.portrait(index.animal()));
+        index.cycleKnown(-1);
+        assertEquals("field_a", index.portrait(index.animal()));
+        index.refresh(List.of(standard, unseen), WORLD);
+        assertEquals("base", index.portrait(index.animal()));
+        assertEquals(1, index.formsFound());
+    }
+
+    @Test void aBoundKangarooPageOnlyShowsTheBandsOnceSeen() {
+        String id = "red_kangaroo";
         assertHiddenUntilSeen(id);
         var index = new FaunaIndex(java.util.Set.of(id));
         var standard = new Entry(id, "base", true, WORLD, 10, 4);
@@ -951,5 +977,9 @@ class FaunaIndexTests {
 
     @Test void aBoundSecretarybirdPageDoesNotRevealTheWristMark() {
         assertHiddenUntilSeen("secretarybird");
+    }
+
+    @Test void aBoundGliderPageHidesTheStripeUntilSeen() {
+        assertHiddenUntilSeen("sugar_glider");
     }
 }

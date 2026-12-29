@@ -129,6 +129,50 @@ public class WildCompanionGameTests {
     }
 
     @GameTest
+    public void savedShoulderLandsBeforeSuffocation(GameTestHelper h) {
+        var level=h.getLevel();
+        var start=h.absolutePos(new BlockPos(3,3,3));
+        for(int x=1;x<=6;x++)for(int z=1;z<=5;z++)h.setBlock(new BlockPos(x,2,z),Blocks.STONE);
+        var wall=start.east().above();
+        level.setBlockAndUpdate(wall,Blocks.STONE.defaultBlockState());
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        owner.snapTo(Vec3.atBottomCenterOf(start).add(.15,0,0));
+        owner.yBodyRot=owner.yBodyRotO=0;
+        var pet=create(h,"stoat");
+        WildCompanions.bond(pet,owner);
+        WildCompanions.offer(owner,MAIN_HAND,pet);
+        pet.setHealth(1);
+        owner.setShiftKeyDown(true);
+        WildCompanions.offer(owner,MAIN_HAND,pet);
+        owner.setShiftKeyDown(false);
+        pet.aiStep();
+        var stone=new net.minecraft.world.phys.AABB(wall);
+        h.assertTrue(CompanionShoulder.occupies(pet,owner,true)&&pet.getBoundingBox().intersects(stone)
+                &&!owner.getBoundingBox().intersects(stone),"only the occupied shoulder overlaps stone");
+        var restored=reload(h,pet);
+        pet.discard();
+        owner.discard();
+        var control=create(h,"stoat");
+        control.snapTo(restored.position());
+        h.assertTrue(level.addFreshEntity(control),"ordinary stoat loaded");
+        try {
+            h.assertTrue(!control.noPhysics&&control.isInWall(),"ordinary eyes inside stone still detect the wall");
+        } finally {control.discard();}
+        h.assertTrue(level.addFreshEntity(restored),"saved rider loaded");
+        try {
+            h.assertTrue(CompanionShoulder.riding(restored),"waiting for local release");
+            // baseTick checks for suffocation before aiStep can release the saved shoulder.
+            restored.tick();
+            h.assertTrue(restored.isAlive()&&restored.getHealth()==1&&!restored.noPhysics
+                    &&!CompanionShoulder.riding(restored)&&!restored.isInWall()&&restored.getY()==start.getY(),
+                    "land on the first full tick without losing the last hit point");
+            h.assertTrue(level.getEntity(pet.getUUID())==restored&&WildCompanions.staying(restored)
+                    &&owner.getUUID().equals(WildCompanions.ownerId(restored)),"same pet, keeper and stay order");
+        } finally {restored.discard();}
+        h.succeed();
+    }
+
+    @GameTest
     public void shoulderCompanionsAvoidQuicksandOnReleaseAndReload(GameTestHelper h) {
         var level=h.getLevel();
         var owner=h.makeMockPlayer(GameType.SURVIVAL);
@@ -162,6 +206,38 @@ public class WildCompanionGameTests {
                         id+" needs clear feet on dry ground, landed at "+pos);
             }
         }
+        h.succeed();
+    }
+
+    @GameTest
+    public void savedLeadProtectsTrustUntilTheHolderReturns(GameTestHelper h) {
+        var keeper=h.makeMockPlayer(GameType.SURVIVAL);
+        var guest=h.makeMockPlayer(GameType.SURVIVAL);
+        var pet=create(h,"stoat");
+        keeper.snapTo(pet.position());
+        guest.snapTo(pet.position());
+        keeper.setItemInHand(MAIN_HAND,new ItemStack(Items.LEAD,2));
+        keeper.interactOn(pet,MAIN_HAND,Vec3.ZERO);
+        h.assertTrue(pet.getLeashHolder()==keeper&&keeper.getMainHandItem().getCount()==1,"one paid lead");
+        guest.setItemInHand(OFF_HAND,new ItemStack(Items.RABBIT,3));
+        h.assertTrue(WildCompanions.offer(guest,OFF_HAND,pet)==InteractionResult.FAIL,"live lead protects trust");
+        keeper.setItemInHand(MAIN_HAND,new ItemStack(Items.RABBIT,3));
+        for(int i=0;i<2;i++) {
+            h.assertTrue(WildCompanions.offer(keeper,MAIN_HAND,pet)==InteractionResult.SUCCESS,"keeper feeds");
+            pet=reload(h,pet);
+        }
+        h.assertTrue(!WildCompanions.bonded(pet)&&pet.mayBeLeashed()&&!pet.isLeashed(),"two meals, holder pending");
+        h.assertTrue(WildCompanions.offer(guest,OFF_HAND,pet)==InteractionResult.FAIL
+                &&guest.getOffhandItem().getCount()==3&&!WildCompanions.eating(pet),"guest cannot replace saved progress");
+        var returned=h.makeMockPlayer(GameType.SURVIVAL);
+        returned.setUUID(keeper.getUUID());
+        returned.snapTo(pet.position());
+        returned.setItemInHand(MAIN_HAND,keeper.getMainHandItem().split(1));
+        WildCompanions.offer(returned,MAIN_HAND,pet);
+        var saved=reload(h,pet);
+        h.assertTrue(returned.getMainHandItem().isEmpty()&&keeper.getUUID().equals(WildCompanions.ownerId(saved))
+                &&keeper.getUUID().equals(saved.getLeashData().delayedLeashInfo.left().orElseThrow()),
+                "returning holder finishes the third meal and keeps the lead");
         h.succeed();
     }
 

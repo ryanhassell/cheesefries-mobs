@@ -154,6 +154,7 @@ orca.shiny	field	*	Hooked saddle	A black notch curls into the gray saddle behind
 ostrich.warm	field	*	Southern ostrich	Fine feathers cover the crown above a long blue-gray neck.	https://api.pageplace.de/preview/DT0400.9781400863143_A23705290/preview-9781400863143_A23705290.pdf#page=13
 painted_turtle.warm	field	*	Eastern	Two pale seams cross the green upper shell inside its red rim.	https://www.ncwildlife.gov/species/eastern-painted-turtle
 painted_turtle.pale	field	*	Western	A dark patch spreads like butterfly wings across the yellow underside of the shell.	https://ontarionature.org/programs/community-science/reptile-amphibian-atlas/western-painted-turtle/
+peacock_mantis_shrimp.field_a	field	base	Broad leopard spots	Look behind the moving eyes for broad black spots on the pale sides of the shell. More spots come into view when the shrimp spreads its clubs.	https://research-information.bris.ac.uk/ws/portalfiles/portal/461607952/PGR_submission_McQuillan_Anna_P183047811.pdf#page=63
 pike.warm	field	*	Yellow fins	Dark flecks mark the yellow tail fin beyond rows of pale spots on the olive flanks.	https://www.dfo-mpo.gc.ca/species-especes/profiles-profils/northernpike-grandbrochet-eng.html
 pike.shiny	field	*	Silver pike	Fine gold flecks dot the silver sides where rows of large pale spots usually run.	https://dnr.wisconsin.gov/sites/default/files/topic/Fishing/LM_NorthernPike.pdf#page=2
 plains_zebra.warm	field	*	Shadow stripes	Faint brown stripes run between the bold black ones on the flanks and rump.	https://ielc.libguides.com/sdzg/factsheets/plains_zebra/characteristics
@@ -168,6 +169,7 @@ pyre_wisp.shiny	lore	*	Ghost flame	A cold flame from a long-abandoned pyre moves
 raccoon.shiny	field	*	Erythristic	The russet coat has a deeper red-brown mask and matching tail rings.	https://buckrail.com/rare-orange-raccoon-spotted-on-natl-elk-refuge/
 red_deer.shiny	field	*	White blaze	A broad white blaze runs between the eyes.	https://www.deer-management.co.uk/the-bald-white-or-blaze-faced-red-deer-of-breadalbane-and-south-perthshire/
 red_deer.field_a	field	*	Broken dorsal stripe	A dark stripe follows the back of the adult's neck and reappears over the hips.	https://www.doc.govt.nz/parks-and-recreation/things-to-do/hunting/what-to-hunt/deer/red-deer/
+red_kangaroo.field_a	field	base	Tail bands	Look along the outer tail of an adult. Four soft brown bands cross the fur just before the dark tip.	https://academic.oup.com/mspecies/article/52/998/143/6046133
 red_panda.field_a	field	base	Triangular cheek marks	A russet wedge points into each cream cheek. A pale strip separates it from the stripe below the eye.	https://cza.nic.in/uploads/documents/publications/hindi/IZYB_2025.pdf#page=115
 reef_shark.shiny	field	*	Piebald	Irregular white patches break up the dark back and sides.	https://boa.unimib.it/retrieve/46ab09b0-9957-45b4-b77d-87fcb698c136/Whitehead%20et%20al-2025-Ecology%20and%20Evolution-VoR.pdf#page=5
 reindeer.field_a	field	base	White nose	A patch of white fur crosses the top of the nose and wraps around the sides of the muzzle.	https://septentrio.uit.no/index.php/rangifer/article/download/2039/1899/7666#page=3
@@ -213,6 +215,7 @@ star_weaver.pale	lore	*	Lilac silk	Violet silk marks a weaver that makes its web
 star_weaver.shiny	lore	*	Marigold silk	Gold thread is said to hold the light of a fallen star.	-
 stoat.field_a	field	base	Chestnut	A chestnut back meets a cream belly, and the tail ends in a black brush.	https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/stoat
 sturgeon.warm	field	*	Olive brown	Raised rows of bony plates follow the olive-brown back and sides above a white belly.	https://www.michigan.gov/en/dnr/education/michigan-species/fish-species/lake-sturgeon
+sugar_glider.field_a	field	base	Black dorsal stripe	A dark stripe starts between the eyes and runs along the gray back. Look for a pale belly in flight and a black tip on the bushy tail.	https://ielc.libguides.com/sdzg/factsheets/sugarglider/characteristics
 superb_lyrebird.field_a	field	base	Broad bars	Wide amber bars cross the two curved outer feathers on either side of the silver fan.	https://doi.org/10.1071/MU01020
 tapir.shiny	field	*	Piebald	A ragged white patch stretches from the belly down the left hind leg.	https://www.scielo.br/j/bn/a/t3V7BRpzz74bCb46GhPy8sd/?lang=en
 texas_horned_lizard.warm	field	*	Red soil	The reddish brown crown matches the back, where dark patches flank a narrow pale stripe.	https://wildlifedepartment.com/wildlife/field-guide/reptiles/texas-horned-lizard

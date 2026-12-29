@@ -35,7 +35,15 @@ import org.realisticworldgen.planet.PlanetModel;
 
 /** A grazing mob with real pouch passengers. The only attack is a single warned kick in self defence. */
 public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal.Carrier,RideParentGoal.Young,
-        SparGoal.Sparrer,MobBehaviour.Busy,MobBehaviour.Keeps {
+        SparGoal.Sparrer,MobBehaviour.Busy,MobBehaviour.Keeps,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     private static final Mind.Profile PROFILE=new Mind.Profile(Senses.Perception.grazer(24,32))
             .wary(19,9).style(Mind.Style.FLEE).fears(Minds.LAND_HUNTERS).needs(3,1,1)
             .hours(Mind.Hours.ANY).herd(8).alarms(true).senseEvery(20);
@@ -416,6 +424,7 @@ public final class Kangaroo extends Animal implements Mind.Holder,RideParentGoal
         mind().save(out);
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
+        freshCoat=false;
         super.readAdditionalSaveData(in);
         setMale(in.getBooleanOr("Male",false));
         try {dam=in.getString("Dam").map(UUID::fromString).orElse(null);}

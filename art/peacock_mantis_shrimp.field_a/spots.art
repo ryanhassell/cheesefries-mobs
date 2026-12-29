@@ -1,0 +1,26 @@
+@art 1
+@name spots
+@kind flat
+@size 128x64
+@palette-limit 6-7
+
+[palette base]
+1 = f9deb0 shell.sun
+2 = e4c99c shell.buff
+3 = c6ad86 shell.turn
+4 = 46505a spot.ridge
+5 = 32414d spot.rim
+6 = 1d2935 spot.indigo
+7 = 0c1421 spot.black
+
+[shield.east 8x4 @ 13,8]
+..1562..
+11477221
+5622.671
+773..373
+
+[shield.west 8x4 @ 0,8]
+..2651..
+.2277411
+277.2256
+36..1377

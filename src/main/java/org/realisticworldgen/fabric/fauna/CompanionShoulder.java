@@ -5,6 +5,7 @@ import java.lang.ref.WeakReference;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentTarget;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
@@ -35,6 +36,11 @@ public final class CompanionShoulder {
         shoulder=AttachmentRegistry.create(Identifier.parse("cheesefries_mobs:companion_shoulder"),b->b
                 .persistent(Codec.BOOL.xmap(Ride::new,Ride::left))
                 .syncWith(ByteBufCodecs.BOOL.map(Ride::new,Ride::left),CompanionShoulder::shareWith));
+        // Only the side survives a save. Restore the perch's collision flag before
+        // baseTick checks for suffocation. The first aiStep clears it and lands locally.
+        ServerEntityEvents.ENTITY_LOAD.register((entity,level)->{
+            if(entity instanceof Mob pet&&riding(pet)&&supports(WildlifeCourtship.species(pet))) pet.noPhysics=true;
+        });
     }
 
     public static boolean supports(String species) {

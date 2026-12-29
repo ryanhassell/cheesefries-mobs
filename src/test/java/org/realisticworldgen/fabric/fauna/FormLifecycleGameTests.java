@@ -2594,7 +2594,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2611,9 +2611,11 @@ public class FormLifecycleGameTests {
                     case "marmot" -> MarmotContent.MARMOT;
                     case "duck" -> DuckContent.DUCK;
                     case "mountain_goat" -> MountainGoatContent.TYPE;
+                    case "red_kangaroo" -> KangarooContent.TYPE;
                     case "springbok" -> SpringbokContent.TYPE;
                     case "crab" -> org.realisticworldgen.fabric.ShoreLife.CRAB;
                     case "secretarybird" -> SecretarybirdContent.TYPE;
+                    case "sugar_glider" -> GliderContent.SUGAR_GLIDER;
                     case "mole" -> MoleContent.MOLE;
                     case "elephant" -> ElephantContent.ELEPHANT;
                     case "bison" -> BisonContent.BISON;
@@ -2622,6 +2624,7 @@ public class FormLifecycleGameTests {
                     case "shoebill" -> ShoebillContent.TYPE;
                     case "komodo_dragon" -> KomodoContent.TYPE;
                     case "common_basilisk" -> BasiliskContent.TYPE;
+                    case "peacock_mantis_shrimp" -> MantisShrimpContent.TYPE;
                     case "oarfish" -> OarfishContent.TYPE;
                     case "snowshoe_hare" -> SnowshoeHareContent.SNOWSHOE_HARE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
@@ -2653,7 +2656,7 @@ public class FormLifecycleGameTests {
                 String expected = hit ? "field_a" : "base";
                 String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion")
                         || id.equals("mountain_goat") || id.equals("bison") || id.equals("elephant") || id.equals("duck")
-                        || id.equals("snowshoe_hare") || id.equals("white_rhinoceros") ? "base" : expected;
+                        || id.equals("snowshoe_hare") || id.equals("red_kangaroo") || id.equals("white_rhinoceros") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
                 if (loaded instanceof Bluegill fish) checkBluegill(h, fish, Bluegill.maleOf(uuid), hit ? 9 : 8);
@@ -2881,6 +2884,39 @@ public class FormLifecycleGameTests {
                 saved.setAge(0);
                 checkFieldMark(h, "mountain_goat", reload(h, saved), stored, hit);
             } finally { goat.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void mantisShrimpKeepTheirFirstSpotPatternAcrossStrikesAndReloads(GameTestHelper h) {
+        var level = h.getLevel();
+        String id = "peacock_mantis_shrimp";
+        for (boolean hit : new boolean[]{false, true}) {
+            var shrimp = MantisShrimpContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            shrimp.snapTo(center(h));
+            shrimp.setUUID(new UUID(0x52454546, hit ? 3000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(shrimp.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(shrimp.getUUID()) == stored, "ordinary draw even at rare UUID");
+            checkFieldMark(h, id, shrimp, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, shrimp, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, id, old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(shrimp), "admit mantis shrimp");
+            try {
+                h.assertFalse(shrimp.claimFreshCoat(), "admission consumed the draw");
+                checkFieldMark(h, id, shrimp, stored, hit);
+                shrimp.frame(28);
+                checkFieldMark(h, id, shrimp, stored, hit);
+                var saved = (MantisShrimp) reload(h, shrimp);
+                h.assertFalse(saved.claimFreshCoat(), "no draw on reload");
+                saved.setUUID(new UUID(0x52454546, hit ? 0 : 3000));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, id, saved, stored, hit);
+            } finally { shrimp.discard(); }
         }
         h.succeed();
     }
@@ -3798,6 +3834,78 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void kangaroosKeepOneDrawAcrossGrowthOnEitherSkin(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var roo = KangarooContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            roo.snapTo(center(h));
+            roo.finalizeSpawn(level, level.getCurrentDifficultyAt(roo.blockPosition()), EntitySpawnReason.NATURAL, null);
+            roo.setUUID(new UUID(0x524f4f, hit ? 20 : 0));
+            roo.setAge(0);
+            roo.setMale(hit);
+            int stored = hit ? 9 : 8;
+            checkFieldMark(h, "red_kangaroo", roo, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (Kangaroo) withOldCoat(h, roo, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "red_kangaroo", old, raw, false);
+            }
+            roo.setAge(-24000);
+            h.assertTrue(level.addFreshEntity(roo), "admit joey");
+            try {
+                h.assertFalse(roo.claimFreshCoat(), "no second draw");
+                checkFieldMark(h, "red_kangaroo", roo, stored, false);
+                var saved = (Kangaroo) reload(h, roo);
+                saved.setUUID(new UUID(0x524f4f, hit ? 0 : 20));
+                ShinyCharm.onSpawn(level, saved);
+                h.assertTrue(saved.isBaby(), "restored joey");
+                checkFieldMark(h, "red_kangaroo", saved, stored, false);
+                saved.setAge(0);
+                h.assertTrue(saved.male() == hit, "saved sex");
+                checkFieldMark(h, "red_kangaroo", saved, stored, hit);
+                saved.setMale(!hit);
+                checkFieldMark(h, "red_kangaroo", reload(h, saved), stored, hit);
+            } finally { roo.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void kangarooJournalWaitsForTheAdultTail(GameTestHelper h) {
+        var level = h.getLevel();
+        var watcher = h.makeMockServerPlayerInLevel();
+        watcher.setGameMode(GameType.SURVIVAL);
+        var eyeLine = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 1)));
+        watcher.snapTo(eyeLine, 0, 0);
+        watcher.setYHeadRot(0);
+        watcher.yHeadRotO = 0;
+        var book = level.getServer().getAdvancements().get(
+                net.minecraft.resources.Identifier.parse("realistic_worldgen:wildlife/field_guide_v2"));
+        var journal = watcher.getAdvancements();
+        var progress = journal.getOrStartProgress(book);
+        var base = progress.getCriterion("red_kangaroo.base");
+        var bands = progress.getCriterion("red_kangaroo.field_a");
+        var roo = KangarooContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+        roo.setUUID(new UUID(0x524f4f, 24));
+        roo.snapTo(eyeLine.add(0, watcher.getEyeHeight() - .10, 4));
+        roo.setAge(-24000);
+        h.assertTrue(level.addFreshEntity(roo), "admit joey");
+        try {
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(base.isDone() && !bands.isDone(), "joey only shows the base");
+            roo.setAge(0);
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(bands.isDone(), "adult shows tail bands");
+            var first = bands.getObtained();
+            roo.setMale(true);
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(first.equals(bands.getObtained()) && !journal.award(book, "red_kangaroo.field_a"),
+                    "one award for the bands on either skin");
+        } finally { roo.discard(); }
+        h.succeed();
+    }
+
+    @GameTest
     public void thornyDevilsDrawSplitSaddlesOnceAndLeaveOldResidentsAlone(GameTestHelper h) {
         var level = h.getLevel();
         var at = h.absolutePos(new BlockPos(3, 2, 3));
@@ -4581,6 +4689,56 @@ public class FormLifecycleGameTests {
                 ShinyCharm.onSpawn(level, saved);
                 checkFieldMark(h, "secretarybird", saved, stored, hit);
             } finally { bird.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void sugarGlidersKeepTheirFirstCoatThroughTamingAndBreeding(GameTestHelper h) {
+        var level = h.getLevel();
+        var owner = h.makeMockServerPlayerInLevel();
+        String id = "sugar_glider";
+        var mate = GliderContent.SUGAR_GLIDER.create(level, EntitySpawnReason.NATURAL);
+        mate.tame(owner);
+        for (boolean hit : new boolean[]{false, true}) {
+            var glider = GliderContent.SUGAR_GLIDER.create(level, EntitySpawnReason.NATURAL);
+            glider.snapTo(center(h));
+            glider.setUUID(new UUID(0x52454546, hit ? 3000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(glider.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(glider.getUUID()) == stored, "ordinary draw at rare UUID");
+            checkFieldMark(h, id, glider, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, glider, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, id, old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(glider), "admit glider");
+            try {
+                h.assertFalse(glider.claimFreshCoat(), "admission consumed the roll");
+                checkFieldMark(h, id, glider, stored, hit);
+                glider.tame(owner);
+                var saved = (SugarGlider) reload(h, glider);
+                h.assertTrue(saved.isOwnedBy(owner) && !saved.claimFreshCoat(), "owner and roll survive reload");
+                saved.setUUID(new UUID(0x52454546, hit ? 0 : 3000));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, id, saved, stored, hit);
+                var pup = (SugarGlider) glider.getBreedOffspring(level, mate);
+                pup.setBaby(true);
+                pup.snapTo(center(h));
+                pup.setUUID(new UUID(0x52454546, hit ? 1000 : 22000));
+                h.assertTrue(pup.isOwnedBy(owner) && level.addFreshEntity(pup), "new owned pup");
+                try {
+                    int childCoat = hit ? 8 : 9;
+                    checkFieldMark(h, id, pup, childCoat, !hit);
+                    var grown = (SugarGlider) reload(h, pup);
+                    grown.setAge(0);
+                    ShinyCharm.onSpawn(level, grown);
+                    h.assertTrue(grown.isOwnedBy(owner) && !grown.claimFreshCoat(), "adult keeps owner and coat");
+                    checkFieldMark(h, id, grown, childCoat, !hit);
+                    checkFieldMark(h, id, glider, stored, hit);
+                } finally { pup.discard(); }
+            } finally { glider.discard(); }
         }
         h.succeed();
     }

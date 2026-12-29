@@ -152,7 +152,7 @@ public final class WildCompanions {
         if(!likes(mob,food))return InteractionResult.PASS;
         if(mob instanceof Squirrel s&&s.working()==Squirrel.Work.DEN
                 ||mob instanceof RedPanda p&&p.activity()!=RedPanda.Activity.WALK&&id==null
-                ||mob.isLeashed()&&mob.getLeashHolder()!=player&&id==null)return InteractionResult.FAIL;
+                ||id==null&&!leadAllowsTrust(mob,player))return InteractionResult.FAIL;
         if(!(mob.level() instanceof ServerLevel level)||eating(mob))return InteractionResult.SUCCESS;
         var data=(AttachmentTarget)mob;
         Trust t=trust(mob);
@@ -177,6 +177,15 @@ public final class WildCompanions {
         mob.playSound(SoundEvents.GENERIC_EAT.value(),.18F,1.14F);
         food.consume(1,player);
         return InteractionResult.SUCCESS;
+    }
+
+    // A saved lead can wait 100 ticks for its holder, long enough for all three meals.
+    // A knot, like a live non-player holder, grants no player feeding rights.
+    private static boolean leadAllowsTrust(Mob mob,Player player) {
+        if(mob.isLeashed())return mob.getLeashHolder()==player;
+        var lead=mob.getLeashData();
+        return lead==null||lead.delayedLeashInfo==null
+                ||lead.delayedLeashInfo.map(id->id.equals(player.getUUID()),knot->false);
     }
 
     static void bond(Mob mob,Player player) {

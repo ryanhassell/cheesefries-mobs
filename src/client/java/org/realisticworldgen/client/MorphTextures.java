@@ -141,6 +141,8 @@ public final class MorphTextures {
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
         if (key.equals("platypus.field_a") && !source.getPath().equals("textures/entity/platypus.png")) return null;
         if (key.equals("secretarybird.field_a") && !source.getPath().equals("textures/entity/secretarybird.png")) return null;
+        if (key.equals("peacock_mantis_shrimp.field_a")
+                && !source.getPath().equals("textures/entity/peacock_mantis_shrimp.png")) return null;
         if (key.equals("shoebill.field_a") && !source.getPath().equals("textures/entity/shoebill.png")) return null;
         if (key.equals("komodo_dragon.field_a") && !source.getPath().equals("textures/entity/komodo_dragon.png")) return null;
         if (key.equals("common_basilisk.field_a") && !source.getPath().equals("textures/entity/common_basilisk.png")) return null;
@@ -149,11 +151,15 @@ public final class MorphTextures {
         if (key.equals("white_rhinoceros.field_a") && !RhinocerosRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("mole.field_a") && !MoleRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("oarfish.field_a") && !source.getPath().equals("textures/entity/oarfish.png")) return null;
+        if (key.equals("sugar_glider.field_a") && !source.equals(SugarGliderRenderer.TEXTURE)
+                && !source.equals(SugarGliderRenderer.SHUT)) return null;
         if (key.equals("snowshoe_hare.field_a") && !switch (source.getPath()) {
             case "textures/entity/snowshoe_hare/snowshoe_hare.png", "textures/entity/snowshoe_hare/snowshoe_hare_sleep.png",
                  "textures/entity/snowshoe_hare/snowshoe_hare_moult.png", "textures/entity/snowshoe_hare/snowshoe_hare_moult_sleep.png" -> true;
             default -> false;
         }) return null;
+        if (key.equals("red_kangaroo.field_a") && !source.getPath().equals("textures/entity/red_kangaroo.png")
+                && !source.getPath().equals("textures/entity/red_kangaroo_blue.png")) return null;
         if (key.equals("narwhal.field_a") && !NarwhalRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("alligator_snapping_turtle.field_a")
                 && !source.getPath().equals("textures/entity/alligator_snapping_turtle.png")) return null;

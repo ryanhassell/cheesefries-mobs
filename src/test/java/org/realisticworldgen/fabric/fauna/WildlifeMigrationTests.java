@@ -542,6 +542,30 @@ class WildlifeMigrationTests {
         assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
     }
 
+    @Test void kangarooBandsNeedOneNewSightingAndKeepsItsFirstLocation() throws Exception {
+        checkFreshEntry("red_kangaroo");
+        checkRetiredSlots("red_kangaroo");
+        String base = "red_kangaroo.base", bands = "red_kangaroo.field_a";
+        assertFalse(file("rare_sightings_v2").getAsJsonObject("criteria").has("red_kangaroo"));
+        var progress = loaded("field_guide_v2", base, FIRST);
+        var original = progress.getCriterion(base).getObtained();
+        assertFalse(progress.getCriterion(bands).isDone());
+        assertTrue(progress.grantProgress(bands));
+        assertFalse(progress.grantProgress(bands));
+        var encoded = AdvancementProgress.CODEC.encodeStart(JsonOps.INSTANCE, progress).getOrThrow();
+        var saved = AdvancementProgress.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+        saved.update(AdvancementRequirements.allOf(file("field_guide_v2").getAsJsonObject("criteria").keySet()));
+        assertFalse(saved.grantProgress(bands));
+        assertEquals(original, saved.getCriterion(base).getObtained());
+        assertTrue(saved.getCriterion(bands).isDone());
+        var pins = Locations.EMPTY.first(base, HOME).first(bands, FAR);
+        var restored = Locations.CODEC.parse(JsonOps.INSTANCE,
+                Locations.CODEC.encodeStart(JsonOps.INSTANCE, pins).getOrThrow()).getOrThrow();
+        assertSame(restored, restored.first(bands, HOME));
+        assertEquals(FAR.dimension().toString(), restored.row(bands, true).dimension());
+        assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
+    }
+
     @Test void archivedZebraColorsDoNotUnlockTheNewFork() throws Exception {
         String fork = "plains_zebra.field_a", base = "plains_zebra.base", old = "plains_zebra.pale";
         var plan = WildlifeMigration.plan(loaded("field_guide", old, FIRST),
@@ -645,6 +669,11 @@ class WildlifeMigrationTests {
     @Test void retiredElephantColorsDoNotRevealEarVeins() throws Exception {
         checkFreshEntry("elephant");
         checkRetiredSlots("elephant");
+    }
+
+    @Test void retiredMantisShrimpColorsDoNotRevealLeopardSpots() throws Exception {
+        checkFreshEntry("peacock_mantis_shrimp");
+        checkRetiredSlots("peacock_mantis_shrimp");
     }
 
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {
@@ -873,5 +902,10 @@ class WildlifeMigrationTests {
     @Test void retiredSecretarybirdColorsDoNotRevealTheWristMark() throws Exception {
         checkFreshEntry("secretarybird");
         checkRetiredSlots("secretarybird");
+    }
+
+    @Test void retiredGliderColorsDoNotRevealTheDorsalStripe() throws Exception {
+        checkFreshEntry("sugar_glider");
+        checkRetiredSlots("sugar_glider");
     }
 }

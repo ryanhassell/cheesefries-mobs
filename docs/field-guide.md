@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 622 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 625 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 566 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 569 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -125,6 +125,8 @@ Face a shoebill and look to your right for **Linked bill spots**. The chain foll
 Look for a **Cream flank stripe** on a common basilisk near a jungle stream or swamp bank. A pale line runs just below the sail from shoulder toward hip. Watch from the side while the lizard stands still. Its forelegs can cover the stripe as it runs across water. [Two common basilisks in Costa Rica](https://tetzoo.com/blog/2023/5/10/basilisks-revisited) show how much this stripe can vary. In the game, one in sixteen new basilisks gets the stripe. Existing animals keep their markings.
 
 Watch a savanna elephant spread its ears. **Forked ear veins** fan out across the pink centers, following a different path on each side. [ElephantVoices](https://www.elephantvoices.org/using-ear-notches-and-tears-to-id-african-elephant) describes how researchers identify individual elephants by these patterns. In the game, one in sixteen new elephants gets this marking. Calves keep their original look until they grow up. Elephants already in your world stay as they were.
+
+On a warm reef, look behind the eyes of a peacock mantis shrimp for **Broad leopard spots**. Watch the lower edge of its shell as it spreads its clubs. [University of Bristol research](https://research-information.bris.ac.uk/ws/portalfiles/portal/461607952/PGR_submission_McQuillan_Anna_P183047811.pdf#page=63) describes differences in the number and spacing of the spots, including shrimp with just a few large ones. In the game, one in sixteen new shrimp of this species gets the broad spots. Shrimp already in your world keep their markings.
 
 Look down at an alligator snapping turtle. Some have **Dark head blotches** above and behind the eyes. The side patches stay visible as the turtle opens its jaws to lure fish. [Naturalis describes these darker patches](https://turtles.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=7971). In the game, one in sixteen new turtles of this species gets the marking. Turtles already in your world keep their original appearance.
 
@@ -275,7 +277,9 @@ Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail sh
 
 **Robins.** After rain, watch an adult robin stop on damp soil. It can lower its beak for a quick probe and follow with a deeper peck in the same spot.
 
-**Sugar gliders.** When your tamed glider settles on your shoulder, stand still with a brush in either hand. After half a second it chirps and washes its face with its paws. Just hold the brush. It keeps its durability. Moving or putting it away ends the wash. To cue another wash, put the brush away and show it again after five seconds.
+**Sugar gliders.** Look for a **Black dorsal stripe** between the eyes that runs down the gray back. A dark edge frames each gliding membrane and the tail has a black tip. [Queensland’s field description](https://www.qld.gov.au/environment/plants-animals/animals/discovering-wildlife/possum/sugar-glider-possum) describes the stripe. [San Diego Zoo Wildlife Alliance](https://ielc.libguides.com/sdzg/factsheets/sugarglider/characteristics) records variation in tail tips. In the game, one in sixteen new gliders gets this coat. Existing gliders keep their appearance.
+
+When your tamed glider settles on your shoulder, stand still with a brush in either hand. After half a second it chirps and washes its face with its paws. Just hold the brush. It keeps its durability. Moving or putting it away ends the wash. To cue another wash, put the brush away and show it again after five seconds.
 
 **A night garden.** Plant two flowers next to each other. After dusk, let a hungry sugar glider forage off your shoulder with its stay order off. Crouch nearby so it won't climb back on. A glider carrying pollen turns to a different blossom within reach. Look for three drops of nectar over the receiving flower. Both halves of a rose bush count as one plant.
 

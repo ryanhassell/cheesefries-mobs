@@ -31,6 +31,36 @@ class MantisShrimpRigTests {
         m.setupAnim(s);
         assertEquals(before,m.stalk_l.yRot,.001);
     }
+    @Test void walkingWarningAndStrikingKeepTheSameLateralShellUVs() {
+        var model = new MantisShrimpRenderer.Model(MantisShrimpRenderer.Model.layer().bakeRoot());
+        var state = new MantisShrimpRenderer.State();
+        state.isInWater = true;
+        for (int pose = 0; pose < 3; pose++) {
+            state.walkAnimationSpeed = pose == 0 ? .8F : 0;
+            state.spread = pose == 1 ? 1 : 0;
+            state.step = pose == 2 ? 28 : 0;
+            model.setupAnim(state);
+            var sides = new java.util.HashSet<Integer>();
+            model.root().visit(new PoseStack(), (stack, path, index, cube) -> {
+                if (!path.equals("/shield")) return;
+                for (var face : cube.polygons) {
+                    if (Math.abs(face.normal().x()) < .99F) continue;
+                    int u = face.normal().x() > 0 ? 13 : 0;
+                    assertTrue(sides.add(u));
+                    var corners = new java.util.HashSet<Integer>();
+                    for (var v : face.vertices()) {
+                        int x = Math.round(v.u() * 128) - u;
+                        int y = Math.round(v.v() * 64) - 8;
+                        assertTrue((x == 0 || x == 8) && (y == 0 || y == 4));
+                        assertTrue(corners.add(y * 128 + x));
+                    }
+                    assertEquals(4, corners.size());
+                }
+            });
+            assertEquals(java.util.Set.of(0, 13), sides);
+        }
+    }
+
     @Test void strikingClub() {
         var m=new MantisShrimpRenderer.Model(MantisShrimpRenderer.Model.layer().bakeRoot());
         var s=new MantisShrimpRenderer.State();

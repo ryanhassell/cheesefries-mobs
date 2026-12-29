@@ -73,6 +73,7 @@ public final class WildlifeMorphs {
                     || animal instanceof Bison youngBison && youngBison.isBaby()
                     || animal instanceof Elephant youngElephant && youngElephant.isBaby()
                     || animal instanceof WhiteRhinoceros rhino && rhino.isBaby()
+                    || animal instanceof Kangaroo joey && joey.isBaby()
                     || animal instanceof Lion cub && cub.isBaby()
                     || animal instanceof RedDeer deer && deer.isBaby())) return 0;
             return coat;
@@ -100,9 +101,9 @@ public final class WildlifeMorphs {
         "bearded_vulture", "bison", "bluegill", "burrowing_owl", "common_basilisk", "crab", "desert_tortoise",
         "duck", "dwarf_chameleon", "elephant", "gemsbok", "gharial", "greater_roadrunner",
         "hedgehog", "hippo", "komodo_dragon", "lion", "marmot", "mole", "mountain_goat",
-        "narwhal", "oarfish", "ocean_sunfish", "platypus", "ptarmigan", "pupfish", "red_panda",
+        "narwhal", "oarfish", "ocean_sunfish", "peacock_mantis_shrimp", "platypus", "ptarmigan", "pupfish", "red_kangaroo", "red_panda",
         "reindeer", "secretarybird", "shoebill", "snowshoe_hare", "snowy_owl", "spotted_garden_eel", "springbok",
-        "stoat", "superb_lyrebird", "thorny_devil", "white_rhinoceros");
+        "stoat", "sugar_glider", "superb_lyrebird", "thorny_devil", "white_rhinoceros");
 
     static boolean hasBaseMarking(String species) {
         return BASE_MARKINGS.contains(species);

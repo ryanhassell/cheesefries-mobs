@@ -10,11 +10,26 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
 import org.realisticworldgen.fabric.SeaOtterContent;
 import org.realisticworldgen.fabric.SeaShellsBlock;
 
 /** Each strike takes one empty shell and leaves the water in its place. */
-public final class MantisShrimp extends ReefForager {
+public final class MantisShrimp extends ReefForager implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        // Even a shrimp with no saved coat has already had its first admission.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     public MantisShrimp(EntityType<? extends MantisShrimp> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return fishAttributes(7);}
     @Override protected SoundEvent getAmbientSound() {return BigFaunaCall.PEACOCK_MANTIS_SHRIMP_CLICK.event();}

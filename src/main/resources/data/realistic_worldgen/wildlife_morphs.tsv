@@ -177,7 +177,7 @@ orca	base,warm,pale	shiny	ink	ink	standard
 ostrich	base,warm	-	ink	-	-
 painted_turtle	base,warm,pale	-	ink	ink	-
 pangolin	base	-	-	-	-
-peacock_mantis_shrimp	base	-	-	-	-
+peacock_mantis_shrimp	base,field_a	-	ink	-	-
 pebble_toad	base	-	-	-	-
 pike	base,warm	shiny	ink	-	standard
 plains_zebra	base,warm,field_a	shiny	ink	ink	legacy
@@ -192,7 +192,7 @@ quicksilver_lurker	base	-	-	-	-
 raccoon	base	shiny	-	-	standard
 red_crowned_crane	base	-	-	-	-
 red_deer	base,field_a	shiny	ink	-	standard
-red_kangaroo	base	-	-	-	-
+red_kangaroo	base,field_a	-	ink	-	-
 red_panda	base,field_a	-	ink	-	-
 reef_shark	base	shiny	-	-	standard
 reindeer	base,field_a	-	ink	-	-
@@ -235,7 +235,7 @@ star_weaver	base,warm,pale	shiny	cobalt	lavender	legacy
 starfish	red,blue,ochre_orange,ochre_purple	-	-	-	-
 stoat	base,field_a	-	ink	-	-
 sturgeon	base,warm	-	ink	-	-
-sugar_glider	base	-	-	-	-
+sugar_glider	base,field_a	-	ink	-	-
 superb_lyrebird	base,field_a	-	ink	-	-
 tapir	base	shiny	-	-	legacy
 termite	base	-	-	-	-

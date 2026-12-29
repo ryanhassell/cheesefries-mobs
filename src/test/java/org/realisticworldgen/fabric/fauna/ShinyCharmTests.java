@@ -191,6 +191,40 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void kangarooBandsNeedAnExplicitOrdinaryDraw() {
+        String id = "red_kangaroo";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.get(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("Tail bands", entry.label());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x524f4f, 20)));
+        assertEquals(8, ShinyCharm.freshFieldChoice(new UUID(0x524f4f, 0)));
+    }
+
+    @Test void generatedKangarooRowsKeepBothTheHitAndTheMissOnDisk() throws Exception {
+        for (boolean hit : new boolean[]{false, true}) {
+            var uuid = new UUID(0x524f4f, hit ? 20 : 0);
+            var rows = new java.util.ArrayList<net.minecraft.nbt.CompoundTag>();
+            var row = new net.minecraft.nbt.CompoundTag();
+            row.store("UUID", net.minecraft.core.UUIDUtil.CODEC, uuid);
+            ShinyCharm.appendGenerated(rows, uuid, ShinyCharm.generatedFieldChoice(uuid, false), () -> rows.add(row));
+            var buffer = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.NbtIo.write(row, new java.io.DataOutputStream(buffer));
+            var saved = net.minecraft.nbt.NbtIo.read(new java.io.DataInputStream(
+                    new java.io.ByteArrayInputStream(buffer.toByteArray())));
+            assertEquals(uuid, saved.read("UUID", net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
+            var data = saved.getCompoundOrEmpty(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY);
+            byte value = data.getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+            assertEquals(hit ? 9 : 8, value);
+            assertEquals(hit ? "field_a" : "base", WildlifeMorphs.rolledForm("red_kangaroo", value));
+        }
+    }
+
     @Test void forkedStripesUseOnlyFreshUnmarkedZebrasOutsideTheCharmWindow() {
         String id = "plains_zebra";
         assertEquals(List.of("base", "warm", "field_a", "shiny"), WildlifeMorphs.forms().get(id));

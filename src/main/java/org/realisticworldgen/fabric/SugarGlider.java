@@ -46,6 +46,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
+import org.realisticworldgen.fabric.fauna.ShinyCharm;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.CanopyLife;
 import org.realisticworldgen.fabric.mob.ClimbTrunkGoal;
@@ -86,7 +87,15 @@ import java.lang.ref.WeakReference;
  *  blossom until they do) and R313's owls (it alarms at whatever is hunting it, which is less than the requirement
  *  asks). Each is one named method with the contract written against it. */
 public final class SugarGlider extends TamableAnimal
-        implements MobBehaviour.Busy,MobBehaviour.Keeps,ClimbTrunkGoal.Climber,NectarGoal.Nectars,RideShoulderGoal.Rider {
+        implements MobBehaviour.Busy,MobBehaviour.Keeps,ClimbTrunkGoal.Climber,NectarGoal.Nectars,RideShoulderGoal.Rider,
+        ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
 
     private static final EntityDataAccessor<Byte> DOING=SynchedEntityData.defineId(SugarGlider.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(SugarGlider.class,EntityDataSerializers.BYTE);
@@ -742,6 +751,8 @@ public final class SugarGlider extends TamableAnimal
         put(output,"Den",den);put(output,"Trunk",trunk);put(output,"Pollen",pollenFrom);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // Untagged residents also keep their original coat.
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         endGarden();
         gatherAfter=Math.clamp(input.getLongOr("GatherAfter",0L),0L,level().getGameTime()+POLLEN_REST);

@@ -48,6 +48,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.PlatypusContent;
 import org.realisticworldgen.fabric.RiverObservation;
 import org.realisticworldgen.fabric.WorldgenContent;
@@ -396,6 +397,12 @@ public class WildlifeJournalGameTests {
     public void forkedEarVeinsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "elephant", ElephantContent.ELEPHANT, Elephant.EYES,
                 new UUID(0x454c4550, 42000), new UUID(0x454c4550, 1000));
+    }
+
+    @GameTest
+    public void broadLeopardSpotsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "peacock_mantis_shrimp", MantisShrimpContent.TYPE, .21,
+                new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
     }
 
     private static void observeOrdinaryMark(GameTestHelper h, String species, EntityType<?> type,
@@ -1277,5 +1284,11 @@ public class WildlifeJournalGameTests {
     public void secretarybirdWristFeathersRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "secretarybird", SecretarybirdContent.TYPE, 1.45,
                 new UUID(0x57494e47, 5000), new UUID(0x57494e47, 1000));
+    }
+
+    @GameTest
+    public void aGlidersStripeRequiresItsOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "sugar_glider", GliderContent.SUGAR_GLIDER, .19,
+                new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
     }
 }
