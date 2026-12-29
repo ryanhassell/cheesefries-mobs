@@ -589,6 +589,11 @@ class WildlifeMigrationTests {
         checkRetiredSlots("common_basilisk");
     }
 
+    @Test void retiredOarfishColorsDoNotRevealSlantedBars() throws Exception {
+        checkFreshEntry("oarfish");
+        checkRetiredSlots("oarfish");
+    }
+
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {
         checkFreshEntry("alligator_snapping_turtle");
         checkRetiredSlots("alligator_snapping_turtle");

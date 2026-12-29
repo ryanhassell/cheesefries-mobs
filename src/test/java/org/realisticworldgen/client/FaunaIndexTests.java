@@ -56,6 +56,10 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("common_basilisk");
     }
 
+    @Test void aBoundOarfishPageDoesNotRevealTheBars() {
+        assertHiddenUntilSeen("oarfish");
+    }
+
     @Test void aBoundVulturePageDoesNotRevealTheBrokenCollar() {
         assertHiddenUntilSeen("bearded_vulture");
     }

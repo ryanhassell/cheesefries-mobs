@@ -66,6 +66,7 @@ final class WildlifeMigration {
             "mountain_goat.pale", "mountain_goat.warm",
             "meerkat.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
             "narwhal.pale", "narwhal.warm",
+            "oarfish.pale", "oarfish.warm",
             "ocean_sunfish.pale", "ocean_sunfish.warm",
             "opossum.warm", "orca.pale", "orca.warm", "ostrich.warm", "painted_turtle.pale",
             "painted_turtle.warm", "pike.warm", "plains_zebra.warm", "rhinoceros_hornbill.warm",

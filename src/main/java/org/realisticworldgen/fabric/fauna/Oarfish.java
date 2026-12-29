@@ -12,12 +12,27 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** Suspends head-up in deep water. A close diver sends it sliding away. */
-public final class Oarfish extends PelagicFish {
+public final class Oarfish extends PelagicFish implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        // A resident without a saved coat keeps its original flank markings.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Integer> DISPLAY=SynchedEntityData.defineId(Oarfish.class,EntityDataSerializers.INT);
     public float hang,hangO;
     public Oarfish(EntityType<? extends Oarfish> type,Level level) {super(type,level);}

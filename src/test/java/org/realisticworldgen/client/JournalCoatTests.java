@@ -209,6 +209,7 @@ class JournalCoatTests {
                     || key.equals("hedgehog.field_a")
                     || key.equals("common_basilisk.field_a")
                     || key.equals("duck.field_a")
+                    || key.equals("oarfish.field_a")
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("shoebill.field_a")
@@ -1566,6 +1567,45 @@ class JournalCoatTests {
             if (stripe) assertTrue((b >> 8 & 255) > (a >> 8 & 255));
             if (bar) assertTrue((b >> 8 & 255) < (a >> 8 & 255));
         }
+    }
+
+    @Test void oarfishBarsFollowBothFlanksAndLeaveTheFinsAlone() throws IOException {
+        String id = "oarfish";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/oarfish.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Slanted bars", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/oarfish.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/oarfish.field_a/oarfish.png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        assertEquals(128, marked.getWidth());
+        assertEquals(128, marked.getHeight());
+        // Two side faces per articulated section. Leave the belly, joints and last segment clear.
+        int[][] zones = {{23,18,14,5}, {1,18,14,5}, {63,18,13,5}, {43,18,13,5},
+                         {101,17,13,4}, {82,17,13,4}, {94,40,10,3}, {77,40,10,3}};
+        int[] covered = new int[zones.length];
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            boolean side = false;
+            for (int i = 0; i < zones.length; i++) {
+                int[] uv = zones[i];
+                if (x >= uv[0] && x < uv[0]+uv[2] && y >= uv[1] && y < uv[1]+uv[3]) {
+                    covered[i]++;
+                    side = true;
+                }
+            }
+            assertTrue(side, "outside flank at " + x + "," + y);
+        }
+        assertArrayEquals(new int[]{19,18,16,18,14,14,7,7}, covered);
+        assertEquals(0xff27314d, marked.getRGB(24, 18));
+        assertEquals(0xff788da7, marked.getRGB(27, 22));
     }
 
     @Test void snapperBlotchesAreConfinedToCrownAndTemples() throws IOException {

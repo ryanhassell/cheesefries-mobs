@@ -2557,7 +2557,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "mountain_goat", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "mountain_goat", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2581,6 +2581,7 @@ public class FormLifecycleGameTests {
                     case "shoebill" -> ShoebillContent.TYPE;
                     case "komodo_dragon" -> KomodoContent.TYPE;
                     case "common_basilisk" -> BasiliskContent.TYPE;
+                    case "oarfish" -> OarfishContent.TYPE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
                     case "greater_roadrunner" -> RoadrunnerContent.TYPE;
                     case "bearded_vulture" -> VultureContent.TYPE;
@@ -2838,6 +2839,36 @@ public class FormLifecycleGameTests {
                 saved.setAge(0);
                 checkFieldMark(h, "mountain_goat", reload(h, saved), stored, hit);
             } finally { goat.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void onlyNewOarfishDrawSlantedBarsOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var fish = OarfishContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            fish.snapTo(center(h));
+            fish.setUUID(new UUID(0x4f415246, hit ? 10000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(fish.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(fish.getUUID()) == stored, "ordinary draw at rare UUID");
+            checkFieldMark(h, "oarfish", fish, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, fish, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "oarfish", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(fish), "admit oarfish");
+            try {
+                h.assertFalse(fish.claimFreshCoat(), "admission consumed the only draw");
+                checkFieldMark(h, "oarfish", fish, stored, hit);
+                var saved = (Oarfish) reload(h, fish);
+                h.assertFalse(saved.claimFreshCoat(), "reload closed the draw");
+                saved.setUUID(new UUID(0x4f415246, hit ? 0 : 10000));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "oarfish", saved, stored, hit);
+            } finally { fish.discard(); }
         }
         h.succeed();
     }

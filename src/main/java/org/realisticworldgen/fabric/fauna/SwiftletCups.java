@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
@@ -15,6 +16,7 @@ import org.realisticworldgen.fabric.bird.Nests;
 import org.realisticworldgen.fabric.bird.WallNestBlock;
 import org.realisticworldgen.fabric.mob.Spots;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -58,6 +60,8 @@ public final class SwiftletCups {
         BlockPos site(BlockPos roost,RandomSource random,java.util.function.Predicate<BlockPos> free);
         /** Puts a fresh, unbuilt cup at the cell (the finished state if it already is one); false if it cannot. */
         boolean put(BlockPos at);
+        /** A blocked approach pauses work without losing the nest or its clutch. */
+        default boolean canTend(BlockPos at,BlockState state) {return true;}
         /** One more stage of the gluing. */
         void build(BlockPos at);
         /** One more egg. */
@@ -84,8 +88,9 @@ public final class SwiftletCups {
             var at=kept.get((turn+i)%kept.size());
             if(!world.loaded(at)) continue;
             var state=world.state(at);
+            if(state.getValue(WallNestBlock.EGGS)>=WallNestBlock.CLUTCH||!world.canTend(at,state)) continue;
             if(!WallNestBlock.finished(state)) {world.build(at);return Did.BUILT;}
-            if(state.getValue(WallNestBlock.EGGS)<WallNestBlock.CLUTCH&&WallNestBlock.laid(state,WallNestBlock.SPECIES)!=null) {
+            if(WallNestBlock.laid(state,WallNestBlock.SPECIES)!=null) {
                 world.lay(at);
                 return Did.LAID;
             }
@@ -109,6 +114,57 @@ public final class SwiftletCups {
                 &&plan.kind()==BirdNestBlock.Kind.WALL&&!NestClaims.claimed(claims,at,now)) ledger.remove(at);
     }
 
+    /** The cup opens away from its wall. Look for a dry, face-connected approach from this
+     *  ceiling, even for an old cup. Only the shortlist and cups awaiting work pay for this. */
+    static boolean accessible(NestSites.LevelTerrain t,BlockPos roost,BlockPos at,Direction wall) {
+        if(wall==null||roost.distChessboard(at)>NEAR||!t.loaded(at)||t.sky(at)) return false;
+        var back=at.relative(wall);
+        if(!t.loaded(back)||!t.stone(back)||!t.solid(back)) return false;
+        var front=at.relative(wall.getOpposite());
+        // Try both ways around a buttress, at the lower end's height or one above it
+        // to clear a ledge. Each route stays face-connected and only moves toward the goal.
+        boolean down=roost.getY()>=front.getY();
+        var high=down?roost:front;
+        var low=down?front:roost;
+        for(int y=low.getY();y<=Math.min(low.getY()+1,high.getY());y++) {
+            if(passage(t,high,low,y,true)||passage(t,high,low,y,false)) return true;
+        }
+        return false;
+    }
+
+    private static boolean passage(NestSites.LevelTerrain t,BlockPos high,BlockPos low,int y,boolean xFirst) {
+        var p=high.mutable();
+        for(int i=0;i<=3*NEAR+1;i++) {
+            if(!t.loaded(p)) return false;
+            var state=t.level().getBlockState(p);
+            if(!state.getFluidState().isEmpty()||!state.getCollisionShape(t.level(),p).isEmpty()) return false;
+            if(p.equals(low)) return true;
+            if(p.getY()>y||(p.getX()==low.getX()&&p.getZ()==low.getZ())) p.move(Direction.DOWN);
+            else if(p.getX()!=low.getX()&&(xFirst||p.getZ()==low.getZ())) p.move(p.getX()<low.getX()?Direction.EAST:Direction.WEST);
+            else p.move(p.getZ()<low.getZ()?Direction.SOUTH:Direction.NORTH);
+        }
+        return false;
+    }
+
+    /** Reuse a dark cup first, then try a dark wall. NestGen uses roof depth as a proxy for
+     *  darkness, so keep sheltered cups with indirect light usable at pit edges as a fallback. */
+    static BlockPos choose(NestSites.LevelTerrain t,BlockPos roost,RandomSource random,List<BlockPos> hits,
+                           java.util.function.Predicate<BlockPos> free,java.util.function.Function<BlockPos,Direction> emptyWall) {
+        var cups=new ArrayList<BlockPos>();
+        var walls=new ArrayList<BlockPos>();
+        var sheltered=new ArrayList<BlockPos>();
+        for(var p:hits) {
+            if(!t.loaded(p)||!free.test(p)) continue;
+            var cup=emptyWall.apply(p);
+            if(!accessible(t,roost,p,cup!=null?cup:NestSites.wallFace(t,p))) continue;
+            if(cup==null) walls.add(p);
+            else if(t.dark(p)) cups.add(p);
+            else sheltered.add(p);
+        }
+        var options=!cups.isEmpty()?cups:!walls.isEmpty()?walls:sheltered;
+        return Spots.pick(random,options,p->-Math.hypot(p.getX()-roost.getX(),p.getZ()-roost.getZ())/8.0,1.5);
+    }
+
     // ---------------------------------------------------------------- the live level
 
     /** The duty over a server level: the cups are {@link BirdContent#WALL_NEST} blocks, claimed in {@link NestClaims} under the flock's id
@@ -128,19 +184,27 @@ public final class SwiftletCups {
         @Override public void release(BlockPos at) {
             releaseCup(NestClaims.of(level),NestLedger.of(level),at,self,level.getGameTime());
         }
+        @Override public boolean canTend(BlockPos at,BlockState state) {
+            return accessible(new NestSites.LevelTerrain(level),roost,at,state.getValue(WallNestBlock.FACING));
+        }
         @Override public BlockPos site(BlockPos roost,RandomSource random,java.util.function.Predicate<BlockPos> free) {
             var t=new NestSites.LevelTerrain(level);
             // A legal cell for a cup (NestSites' own rule), or a cup the world already has standing empty.
             var hits=Spots.scan(t,roost,NEAR,NEAR,random,p->emptyCup(level.getBlockState(p))||NestSites.wallFace(t,p)!=null,Spots.K_DEFAULT,60);
-            return Spots.pick(random,hits,p->-Math.hypot(p.getX()-roost.getX(),p.getZ()-roost.getZ())/8.0,1.5,
-                    p->NestClaims.free(level,p,self,null)&&free.test(p));
+            return choose(t,roost,random,hits,p->NestClaims.free(level,p,self,null)&&free.test(p),p->{
+                var here=state(p);
+                return emptyCup(here)?here.getValue(WallNestBlock.FACING):null;
+            });
         }
         @Override public boolean put(BlockPos at) {
             var here=level.getBlockState(at);
-            if(isCup(here)) {NestLedger.of(level).plan(at,BirdEggs.Species.CAVE_SWIFTLET,BirdNestBlock.Kind.WALL,level.getGameTime());return true;}
+            if(isCup(here)) {
+                if(!emptyCup(here)||!canTend(at,here)) return false;
+                NestLedger.of(level).plan(at,BirdEggs.Species.CAVE_SWIFTLET,BirdNestBlock.Kind.WALL,level.getGameTime());
+                return true;
+            }
             var fresh=Nests.fresh(level,at,BirdNestBlock.Kind.WALL,BirdEggs.Species.CAVE_SWIFTLET);
-            if(fresh==null) return false;
-            level.setBlock(at,fresh,3);
+            if(fresh==null||!canTend(at,fresh)||!level.setBlock(at,fresh,3)) return false;
             NestLedger.of(level).plan(at,BirdEggs.Species.CAVE_SWIFTLET,BirdNestBlock.Kind.WALL,level.getGameTime());
             return true;
         }

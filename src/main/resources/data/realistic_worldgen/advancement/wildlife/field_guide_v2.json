@@ -402,6 +402,7 @@
     "newt.warm": {"trigger": "minecraft:impossible"},
     "newt.pale": {"trigger": "minecraft:impossible"},
     "oarfish.base": {"trigger": "minecraft:impossible"},
+    "oarfish.field_a": {"trigger": "minecraft:impossible"},
     "ocean_sunfish.base": {"trigger": "minecraft:impossible"},
     "ocean_sunfish.field_a": {"trigger": "minecraft:impossible"},
     "octopus.base": {"trigger": "minecraft:impossible"},

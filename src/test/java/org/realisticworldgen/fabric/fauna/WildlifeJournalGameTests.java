@@ -386,6 +386,12 @@ public class WildlifeJournalGameTests {
                 new UUID(0x4455434b, 55), new UUID(0x4455434b, 3));
     }
 
+    @GameTest
+    public void slantedOarfishBarsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "oarfish", OarfishContent.TYPE, .65,
+                new UUID(0x4f415246, 23000), new UUID(0x4f415246, 1000));
+    }
+
     private static void observeOrdinaryMark(GameTestHelper h, String species, EntityType<?> type,
             double eyeHeight, UUID markedId, UUID plainId) {
         var level = h.getLevel();
