@@ -566,6 +566,30 @@ class WildlifeMigrationTests {
         assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
     }
 
+    @Test void albatrossWedgeNeedsOneNewSightingAndKeepsItsFirstLocation() throws Exception {
+        checkFreshEntry("wandering_albatross");
+        checkRetiredSlots("wandering_albatross");
+        String base = "wandering_albatross.base", wedge = "wandering_albatross.field_a";
+        assertFalse(file("rare_sightings_v2").getAsJsonObject("criteria").has("wandering_albatross"));
+        var progress = loaded("field_guide_v2", base, FIRST);
+        var original = progress.getCriterion(base).getObtained();
+        assertFalse(progress.getCriterion(wedge).isDone());
+        assertTrue(progress.grantProgress(wedge));
+        assertFalse(progress.grantProgress(wedge));
+        var encoded = AdvancementProgress.CODEC.encodeStart(JsonOps.INSTANCE, progress).getOrThrow();
+        var saved = AdvancementProgress.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+        saved.update(AdvancementRequirements.allOf(file("field_guide_v2").getAsJsonObject("criteria").keySet()));
+        assertFalse(saved.grantProgress(wedge));
+        assertEquals(original, saved.getCriterion(base).getObtained());
+        assertTrue(saved.getCriterion(wedge).isDone());
+        var pins = Locations.EMPTY.first(base, HOME).first(wedge, FAR);
+        var restored = Locations.CODEC.parse(JsonOps.INSTANCE,
+                Locations.CODEC.encodeStart(JsonOps.INSTANCE, pins).getOrThrow()).getOrThrow();
+        assertSame(restored, restored.first(wedge, HOME));
+        assertEquals(FAR.dimension().toString(), restored.row(wedge, true).dimension());
+        assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
+    }
+
     @Test void archivedZebraColorsDoNotUnlockTheNewFork() throws Exception {
         String fork = "plains_zebra.field_a", base = "plains_zebra.base", old = "plains_zebra.pale";
         var plan = WildlifeMigration.plan(loaded("field_guide", old, FIRST),
@@ -679,6 +703,11 @@ class WildlifeMigrationTests {
     @Test void retiredSnowMonkeyColorsDoNotRevealTheTuft() throws Exception {
         checkFreshEntry("snow_monkey");
         checkRetiredSlots("snow_monkey");
+    }
+
+    @Test void retiredGorillaColorsDoNotRevealTheNoseprint() throws Exception {
+        checkFreshEntry("gorilla");
+        checkRetiredSlots("gorilla");
     }
 
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {

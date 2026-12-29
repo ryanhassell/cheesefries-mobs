@@ -16,11 +16,25 @@ import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.storage.ValueInput;
 import org.realisticworldgen.fabric.RegionalWeatherService;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** Windward climbs and low downwind glides. A passing boat becomes the centre of a wide circuit. */
-public final class Albatross extends PathfinderMob implements SmallFauna {
+public final class Albatross extends PathfinderMob implements SmallFauna, ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput in) {
+        freshCoat=false;
+        super.readAdditionalSaveData(in);
+    }
+
     private static final EntityDataAccessor<Integer> STROKE=SynchedEntityData.defineId(Albatross.class,EntityDataSerializers.INT);
     private int flight,rest,side,surfacing;
     private Vec3 centre,wind=Vec3.ZERO;

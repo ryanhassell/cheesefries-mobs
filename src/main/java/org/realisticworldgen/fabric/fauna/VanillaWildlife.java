@@ -438,7 +438,9 @@ public final class VanillaWildlife {
         if(a.category==MobCategory.MONSTER)return monster(type,level,reason,pos,random);
         if(HANGING.contains(a.id)) {
             var above=level.getBlockState(pos.above());
-            return (above.is(BlockTags.LOGS)||above.is(BlockTags.LEAVES))&&level.getBlockState(pos).isAir();
+            // Match CanopyMob.perch clearance. A colugo above solid ground cannot start a downhill glide.
+            return (above.is(BlockTags.LOGS)||above.is(BlockTags.LEAVES))&&level.getBlockState(pos).isAir()
+                    &&(reason!=EntitySpawnReason.NATURAL||level.getBlockState(pos.below()).isAir());
         }
         if(CAVE.contains(a.id)&&level.canSeeSky(pos))return false;
         if(reason==EntitySpawnReason.NATURAL&&a.water()) {

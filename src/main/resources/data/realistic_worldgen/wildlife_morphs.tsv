@@ -78,7 +78,7 @@ giant_anteater	base,warm,pale	shiny	ink	ink	standard
 giant_isopod	base	-	-	-	-
 giraffe	base,warm	-	ink	-	-
 glass_frog	base	-	-	-	-
-gorilla	base	-	-	-	-
+gorilla	base,field_a	-	ink	-	-
 grass_mouse	base	-	-	-	-
 greater_roadrunner	base,field_a	-	ink	-	-
 grey_seal	base,warm	-	ink	-	-
@@ -247,7 +247,7 @@ upside_down_jellyfish	base,warm	-	ink	-	-
 veilwing	base,warm,pale	shiny	indigo	sea_glass	legacy
 vicuna	base,warm	-	ink	-	-
 walrus	base	-	-	-	-
-wandering_albatross	base	-	-	-	-
+wandering_albatross	base,field_a	-	ink	-	-
 whale	base,warm	shiny	ink	-	standard
 whale_shark	base,warm	-	ink	-	-
 white_rhinoceros	base,field_a	-	ink	-	-

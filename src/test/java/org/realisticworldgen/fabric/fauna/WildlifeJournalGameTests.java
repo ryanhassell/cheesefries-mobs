@@ -1297,4 +1297,10 @@ public class WildlifeJournalGameTests {
         observeOrdinaryMark(h, "sugar_glider", GliderContent.SUGAR_GLIDER, .19,
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
     }
+
+    @GameTest
+    public void gorillaNoseFoldsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "gorilla", GorillaContent.TYPE, .84,
+                new UUID(0x474f5249, 23000), new UUID(0x474f5249, 2000));
+    }
 }

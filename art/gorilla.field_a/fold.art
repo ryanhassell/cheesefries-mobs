@@ -1,0 +1,18 @@
+@art 1
+@name fold
+@kind flat
+@size 128x64
+@palette-limit 5-6
+
+[palette base]
+1 = 151721 skin.crease
+2 = 2a2e3a skin.return
+3 = 404856 skin.side
+4 = 58616c skin.curve
+5 = 727e87 skin.ridge
+6 = 899499 skin.light
+
+[nose.folds 7x3 @ 27,43]
+.31423.
+4216124
+2156532

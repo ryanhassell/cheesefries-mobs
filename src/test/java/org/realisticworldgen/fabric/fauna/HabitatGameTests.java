@@ -367,7 +367,21 @@ public class HabitatGameTests {
         helper.succeed();
     }
 
-    private enum Feature { PLAIN, CANOPY, SEAGRASS, SHORE, LEDGE, SHELF_STEP }
+    @GameTest
+    public void hangingMammalsNeedAnOpenDrop(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var bed=helper.absolutePos(new BlockPos(2,2,2));
+        var low=new Site(Blocks.GRASS_BLOCK,0,Feature.LOW_CANOPY).view(level,bed,"bamboo_jungle");
+        var open=CANOPY.view(level,bed,"bamboo_jungle");
+        for(String id:List.of("malayan_colugo","three_toed_sloth","spectacled_flying_fox")) {
+            var type=animal(id);
+            helper.assertFalse(allowed(low,bed,type),id+" on the ground under low foliage");
+            helper.assertTrue(allowed(open,bed.above(),type),id+" under a branch with air below");
+        }
+        helper.succeed();
+    }
+
+    private enum Feature { PLAIN, CANOPY, LOW_CANOPY, SEAGRASS, SHORE, LEDGE, SHELF_STEP }
 
     private record Site(Block floor,int water,boolean cave,int headroom,Block lowerWater,Feature feature) {
         Site(Block floor,int water,boolean cave,int headroom,Block lowerWater) {
@@ -383,6 +397,7 @@ public class HabitatGameTests {
             if(feature==Feature.SHELF_STEP&&y==0&&(pos.equals(bed.south())||pos.equals(bed.south().west())))
                 return floor;
             if(feature==Feature.CANOPY&&y==2)return Blocks.OAK_LOG;
+            if(feature==Feature.LOW_CANOPY&&y==1)return Blocks.OAK_LEAVES;
             if(feature==Feature.SEAGRASS&&y==0&&pos.equals(bed.east()))return Blocks.SEAGRASS;
             if(feature==Feature.SHORE&&pos.equals(bed.below().east()))return Blocks.WATER;
             if(feature==Feature.LEDGE&&pos.getX()==bed.getX()+((bed.getX()&15)<8?2:-2)&&y<3)return Blocks.STONE;
@@ -408,7 +423,7 @@ public class HabitatGameTests {
                         // the overload with a custom sky reduction during storms.
                         case "getRawBrightness","getMaxLocalRawBrightness" -> cave?0:15;
                         case "getBrightness" -> cave||args[0]==LightLayer.BLOCK?0:15;
-                        case "canSeeSky" -> !cave&&feature!=Feature.CANOPY&&((BlockPos)args[0]).getY()>=bed.getY()+water;
+                        case "canSeeSky" -> !cave&&feature!=Feature.CANOPY&&feature!=Feature.LOW_CANOPY&&((BlockPos)args[0]).getY()>=bed.getY()+water;
                         case "getBlockState","getFluidState","isWaterAt","isEmptyBlock" -> {
                             var state=block((BlockPos)args[0],bed).defaultBlockState();
                             yield switch(method.getName()) {

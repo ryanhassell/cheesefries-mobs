@@ -1,0 +1,41 @@
+@art 1
+@name mask
+@kind flat
+@size 128x128
+@palette-limit 7
+@style White inner-wing wedges on the adult wandering albatross
+
+[palette base]
+7 = f6f3ed mantle.pearl
+6 = e6e5e3 mantle.chalk
+5 = d7d9df mantle.plane
+4 = c4c8d1 mantle.shadow
+3 = b4b7c2 mantle.overlap
+2 = 6c646a pin.edge
+1 = 555058 pin.tip
+
+[right_coverts 11x7 @ 89,0]
+...........
+..332......
+45544321...
+5666553311.
+67777665431
+6676654211.
+5556442....
+
+[right_edge 7x2 @ 89,7]
+4455442
+33332..
+
+[left_coverts 11x7 @ 7,19]
+...........
+......233..
+....2234444
+..133556655
+13456677766
+.1124567766
+....3445555
+
+[left_edge 7x2 @ 11,26]
+2344554
+..23333

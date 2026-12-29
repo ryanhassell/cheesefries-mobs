@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 626 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 628 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 570 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 572 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -127,6 +127,8 @@ Look for a **Cream flank stripe** on a common basilisk near a jungle stream or s
 Watch a savanna elephant spread its ears. **Forked ear veins** fan out across the pink centers, following a different path on each side. [ElephantVoices](https://www.elephantvoices.org/using-ear-notches-and-tears-to-id-african-elephant) describes how researchers identify individual elephants by these patterns. In the game, one in sixteen new elephants gets this marking. Calves keep their original look until they grow up. Elephants already in your world stay as they were.
 
 On a warm reef, look behind the eyes of a peacock mantis shrimp for **Broad leopard spots**. Watch the lower edge of its shell as it spreads its clubs. [University of Bristol research](https://research-information.bris.ac.uk/ws/portalfiles/portal/461607952/PGR_submission_McQuillan_Anna_P183047811.pdf#page=63) describes differences in the number and spacing of the spots, including shrimp with just a few large ones. In the game, one in sixteen new shrimp of this species gets the broad spots. Shrimp already in your world keep their markings.
+
+**Mountain gorillas.** Look just above the nostrils for a **Double nose fold**. Two dark creases flank a raised strip of skin. Tilt the model to see them from above. [Rangers use noseprints to tell individual mountain gorillas apart](https://igcp.org/updates/fingerprints-are-to-humans-as-nose-prints-are-to-gorillas/). In the game, one in sixteen new gorillas gets this marking. It shows in adulthood, including on silverbacks. Gorillas already in your world keep their original noses.
 
 Look down at an alligator snapping turtle. Some have **Dark head blotches** above and behind the eyes. The side patches stay visible as the turtle opens its jaws to lure fish. [Naturalis describes these darker patches](https://turtles.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=7971). In the game, one in sixteen new turtles of this species gets the marking. Turtles already in your world keep their original appearance.
 

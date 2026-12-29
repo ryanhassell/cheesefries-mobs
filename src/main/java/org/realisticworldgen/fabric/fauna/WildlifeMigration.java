@@ -56,6 +56,7 @@ final class WildlifeMigration {
             "dwarf_chameleon.pale", "dwarf_chameleon.warm", "elephant.pale", "elephant.warm",
             "fennec.pale", "fennec.warm", "fishing_cat.warm", "garter_snake.pale", "garter_snake.warm",
             "gemsbok.pale", "gemsbok.warm", "gharial.pale", "gharial.warm",
+            "gorilla.pale", "gorilla.warm",
             "greater_roadrunner.pale", "greater_roadrunner.warm",
             "gerenuk.warm", "giant_anteater.pale", "giant_anteater.warm", "giraffe.warm", "grey_seal.warm",
             "hedgehog.pale", "hedgehog.warm", "hippo.pale", "hippo.warm",
@@ -90,7 +91,8 @@ final class WildlifeMigration {
             "squirrel.warm", "stoat.pale", "stoat.warm", "sugar_glider.pale", "sugar_glider.warm",
             "superb_lyrebird.pale", "superb_lyrebird.warm", "texas_horned_lizard.pale", "texas_horned_lizard.warm",
             "thorny_devil.pale", "thorny_devil.warm",
-            "upside_down_jellyfish.warm", "vicuna.warm", "whale.warm", "whale_shark.warm",
+            "upside_down_jellyfish.warm", "vicuna.warm", "wandering_albatross.pale", "wandering_albatross.warm",
+            "whale.warm", "whale_shark.warm",
             "white_rhinoceros.pale", "white_rhinoceros.warm", "wild_boar.pale",
             "wild_boar.warm", "wildebeest.warm", "wolverine.pale", "wolverine.warm", "woodpecker.pale",
             "woodpecker.warm", "yellow_perch.warm");

@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.129
+# Cheesefries’ Mobs 0.62.130
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Fauna Minecraftia now tracks **572 ordinary and 56 rare appearances across 259 species**. Look for white wedges on the inner wings of wandering albatrosses and twin creases just above the nostrils of adult mountain gorillas. Existing animals keep their appearances.
+
+Reindeer can paw at the first dusting of snow over short or tall grass. Wild colugos, sloths and spectacled flying foxes need air under their perch when they spawn.
+
+## Earlier changes in r145
 
 Fauna Minecraftia has **570 ordinary and 56 rare appearances across 259 species**. Look for a white tuft on the short tail of some adult snow monkeys. Existing monkeys keep their appearance.
 
@@ -304,9 +310,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.129 and World Generator 0.15.129. Biomes 0.6.129 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.130 and World Generator 0.15.130. Biomes 0.6.130 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.129.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.130.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -378,7 +384,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.129 · World Generator 0.15.129 · Biomes 0.6.129 · Mobs 0.62.129 · Weather & Effects 0.1.129
+Core 0.14.130 · World Generator 0.15.130 · Biomes 0.6.130 · Mobs 0.62.130 · Weather & Effects 0.1.130
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

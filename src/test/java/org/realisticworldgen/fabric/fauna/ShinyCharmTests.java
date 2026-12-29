@@ -225,6 +225,42 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void albatrossWedgeNeedsAnExplicitOrdinaryDraw() {
+        String id = "wandering_albatross";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.get(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("White wing wedges", entry.label());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        assertTrue(WildlifeMorphs.hasBaseMarking(id));
+        // Journal control and marked bird have different identities from the reload test.
+        assertEquals(8, ShinyCharm.freshFieldChoice(new UUID(0x4352414e, 2)));
+        assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x4352414e, 4)));
+        assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x4352414e, 1)));
+        assertEquals(8, ShinyCharm.freshFieldChoice(new UUID(0x4352414e, 0)));
+    }
+
+    @Test void generatedAlbatrossRowsKeepBothTheHitAndTheMissOnDisk() throws Exception {
+        for (boolean hit : new boolean[]{false, true}) {
+            var uuid = new UUID(0x4352414e, hit ? 1 : 0);
+            var rows = new java.util.ArrayList<net.minecraft.nbt.CompoundTag>();
+            var row = new net.minecraft.nbt.CompoundTag();
+            row.store("UUID", net.minecraft.core.UUIDUtil.CODEC, uuid);
+            ShinyCharm.appendGenerated(rows, uuid, ShinyCharm.generatedFieldChoice(uuid, false), () -> rows.add(row));
+            var buffer = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.NbtIo.write(row, new java.io.DataOutputStream(buffer));
+            var saved = net.minecraft.nbt.NbtIo.read(new java.io.DataInputStream(
+                    new java.io.ByteArrayInputStream(buffer.toByteArray())));
+            assertEquals(uuid, saved.read("UUID", net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
+            var data = saved.getCompoundOrEmpty(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY);
+            byte value = data.getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+            assertEquals(hit ? 9 : 8, value);
+            assertEquals(hit ? "field_a" : "base", WildlifeMorphs.rolledForm("wandering_albatross", value));
+        }
+    }
+
     @Test void forkedStripesUseOnlyFreshUnmarkedZebrasOutsideTheCharmWindow() {
         String id = "plains_zebra";
         assertEquals(List.of("base", "warm", "field_a", "shiny"), WildlifeMorphs.forms().get(id));

@@ -38,7 +38,16 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 
 /** A troop consists of a silverback, females and an infant that rides on its mother. */
-public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.Carrier,RideParentGoal.Young {
+public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.Carrier,RideParentGoal.Young,
+        ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
     public enum Action {WALK,FEED,REST,BEAT,CHARGE,STRIKE}
     private static final Action[] ACTIONS=Action.values();
     private static final EntityDataAccessor<Boolean> SILVER=SynchedEntityData.defineId(Gorilla.class,EntityDataSerializers.BOOLEAN);
@@ -356,6 +365,8 @@ public final class Gorilla extends Animal implements SmallFauna,RideParentGoal.C
         catch(IllegalArgumentException invalid) {return null;}
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
+        // Residents without a saved coat also keep the original noseprint.
+        freshCoat = false;
         super.readAdditionalSaveData(in);
         parent=link(in,"Parent");
         leader=link(in,"Leader");

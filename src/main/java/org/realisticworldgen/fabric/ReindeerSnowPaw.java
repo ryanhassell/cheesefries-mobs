@@ -6,6 +6,7 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.CraterSnowGoal;
 
@@ -25,7 +26,15 @@ final class ReindeerSnowPaw extends Goal {
     }
 
     static boolean thin(BlockState state) {
-        return CraterSnowGoal.isSnowLayer(state) && state.getValue(SnowLayerBlock.LAYERS)==1;
+        if(!SnowloggedVegetationBlock.isSnowlogged(state))
+            return CraterSnowGoal.isSnowLayer(state)&&state.getValue(SnowLayerBlock.LAYERS)==1;
+        // Weather stores the grass and its snow together. Only paw the bottom of a
+        // one-layer dusting, never the last layer sticking out of a deep powder drift.
+        if(state.getValue(SnowloggedVegetationBlock.HALF)!=DoubleBlockHalf.LOWER
+                ||SnowloggedVegetationBlock.layers(state)!=1)return false;
+        var grass=state.getValue(SnowloggedVegetationBlock.ORIGINAL);
+        return grass==SnowloggedVegetationBlock.Original.SHORT_GRASS
+                ||grass==SnowloggedVegetationBlock.Original.TALL_GRASS;
     }
 
     // Mid-scrape location of thigh0's hoof. Calves have a shorter barrel as well as their own scale.
@@ -43,7 +52,13 @@ final class ReindeerSnowPaw extends Goal {
         // A layer across a slab edge could be well below the hoof.
         if(Math.abs(deer.position().y-pos.getY())>.04)return false;
         var chunk=deer.level().getChunkSource().getChunkNow(pos.getX()>>4,pos.getZ()>>4);
-        return chunk!=null&&thin(chunk.getBlockState(pos));
+        if(chunk==null)return false;
+        var cover=chunk.getBlockState(pos);
+        if(!thin(cover))return false;
+        // A broken tall plant may keep its lower half until thaw. Check its mate in this chunk.
+        return !SnowloggedVegetationBlock.isSnowlogged(cover)
+                ||!cover.getValue(SnowloggedVegetationBlock.ORIGINAL).tall
+                ||SnowloggedVegetationBlock.intactTallPair(cover,chunk.getBlockState(pos.above()));
     }
 
     private boolean calm() {

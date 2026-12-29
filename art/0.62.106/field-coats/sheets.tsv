@@ -286,6 +286,7 @@ veilwing	shiny	realistic_worldgen:textures/entity/outer_fauna/veilwing.png	128	6
 vicuna	warm	realistic_worldgen:textures/entity/vicuna/vicuna.png	64	64	all
 vicuna	warm	realistic_worldgen:textures/entity/vicuna/vicuna_cria.png	64	32	selected
 vicuna	warm	realistic_worldgen:textures/entity/vicuna/vicuna_shorn.png	64	64	all
+wandering_albatross	field_a	realistic_worldgen:textures/entity/wandering_albatross.png	128	128	selected
 whale	warm	realistic_worldgen:textures/entity/whale.png	128	256	all
 whale	shiny	realistic_worldgen:textures/entity/whale.png	128	256	all
 whale_shark	warm	realistic_worldgen:textures/entity/whale_shark.png	128	128	all
@@ -373,3 +374,5 @@ peacock_mantis_shrimp	field_a	realistic_worldgen:textures/entity/peacock_mantis_
 sugar_glider	field_a	realistic_worldgen:textures/entity/sugar_glider.png	128	64	selected
 sugar_glider	field_a	realistic_worldgen:textures/entity/sugar_glider_sleep.png	128	64	selected
 snow_monkey	field_a	realistic_worldgen:textures/entity/snow_monkey/snow_monkey.png	64	64	selected
+gorilla	field_a	realistic_worldgen:textures/entity/gorilla.png	128	64	selected
+gorilla	field_a	realistic_worldgen:textures/entity/gorilla_silverback.png	128	64	selected

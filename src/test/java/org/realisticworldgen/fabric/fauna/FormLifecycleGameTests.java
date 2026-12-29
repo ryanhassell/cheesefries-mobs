@@ -2594,7 +2594,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2612,6 +2612,7 @@ public class FormLifecycleGameTests {
                     case "duck" -> DuckContent.DUCK;
                     case "mountain_goat" -> MountainGoatContent.TYPE;
                     case "red_kangaroo" -> KangarooContent.TYPE;
+                    case "wandering_albatross" -> AlbatrossContent.TYPE;
                     case "springbok" -> SpringbokContent.TYPE;
                     case "crab" -> org.realisticworldgen.fabric.ShoreLife.CRAB;
                     case "secretarybird" -> SecretarybirdContent.TYPE;
@@ -2626,6 +2627,7 @@ public class FormLifecycleGameTests {
                     case "common_basilisk" -> BasiliskContent.TYPE;
                     case "peacock_mantis_shrimp" -> MantisShrimpContent.TYPE;
                     case "snow_monkey" -> FaunaTwoContent.SNOW_MONKEY;
+                    case "gorilla" -> GorillaContent.TYPE;
                     case "oarfish" -> OarfishContent.TYPE;
                     case "snowshoe_hare" -> SnowshoeHareContent.SNOWSHOE_HARE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
@@ -2657,7 +2659,7 @@ public class FormLifecycleGameTests {
                 String expected = hit ? "field_a" : "base";
                 String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion")
                         || id.equals("mountain_goat") || id.equals("bison") || id.equals("elephant") || id.equals("duck")
-                        || id.equals("snow_monkey") || id.equals("snowshoe_hare") || id.equals("red_kangaroo") || id.equals("white_rhinoceros") ? "base" : expected;
+                        || id.equals("snow_monkey") || id.equals("gorilla") || id.equals("snowshoe_hare") || id.equals("red_kangaroo") || id.equals("white_rhinoceros") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
                 if (loaded instanceof Bluegill fish) checkBluegill(h, fish, Bluegill.maleOf(uuid), hit ? 9 : 8);
@@ -3955,6 +3957,66 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void albatrossWedgesStayWithTheirFirstDraw(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var bird = AlbatrossContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            bird.snapTo(center(h));
+            bird.finalizeSpawn(level, level.getCurrentDifficultyAt(bird.blockPosition()), EntitySpawnReason.NATURAL, null);
+            bird.setUUID(new UUID(0x4352414e, hit ? 1 : 0));
+            int stored = hit ? 9 : 8;
+            checkFieldMark(h, "wandering_albatross", bird, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (Albatross) withOldCoat(h, bird, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "wandering_albatross", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(bird), "admit albatross");
+            try {
+                h.assertFalse(bird.claimFreshCoat(), "already rolled");
+                checkFieldMark(h, "wandering_albatross", bird, stored, hit);
+                var saved = (Albatross) reload(h, bird);
+                saved.setUUID(new UUID(0x4352414e, hit ? 0 : 1));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "wandering_albatross", saved, stored, hit);
+            } finally { bird.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void albatrossJournalDistinguishesTheWhiteWedge(GameTestHelper h) {
+        var level = h.getLevel();
+        var watcher = h.makeMockServerPlayerInLevel();
+        watcher.setGameMode(GameType.SURVIVAL);
+        var origin = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 1)));
+        watcher.snapTo(origin, 0, 0);
+        watcher.setYHeadRot(0);
+        watcher.yHeadRotO = 0;
+        var book = level.getServer().getAdvancements().get(
+                net.minecraft.resources.Identifier.parse("realistic_worldgen:wildlife/field_guide_v2"));
+        var journal = watcher.getAdvancements();
+        var progress = journal.getOrStartProgress(book);
+        var base = progress.getCriterion("wandering_albatross.base");
+        var wedge = progress.getCriterion("wandering_albatross.field_a");
+        for (boolean hit : new boolean[]{false, true}) {
+            var bird = AlbatrossContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            bird.setUUID(new UUID(0x4352414e, hit ? 4 : 2));
+            bird.snapTo(watcher.getEyePosition().add(0, -bird.getBbHeight() / 2, 4));
+            h.assertTrue(level.addFreshEntity(bird), "admit albatross");
+            try {
+                WildlifeJournal.observe(level, watcher);
+                h.assertTrue(base.isDone() && wedge.isDone() == hit, "award the visible coat");
+                var first = base.getObtained();
+                WildlifeJournal.observe(level, watcher);
+                h.assertTrue(first.equals(base.getObtained()), "keep the first time");
+                if (hit) h.assertFalse(journal.award(book, "wandering_albatross.field_a"), "no duplicate");
+            } finally { bird.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void thornyDevilsDrawSplitSaddlesOnceAndLeaveOldResidentsAlone(GameTestHelper h) {
         var level = h.getLevel();
         var at = h.absolutePos(new BlockPos(3, 2, 3));
@@ -4788,6 +4850,60 @@ public class FormLifecycleGameTests {
                     checkFieldMark(h, id, glider, stored, hit);
                 } finally { pup.discard(); }
             } finally { glider.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void gorillasKeepOneNoseFoldDecisionThroughGrowthAndSilverbackChanges(GameTestHelper h) {
+        var level = h.getLevel();
+        var sire = GorillaContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+        sire.setSilverback(true);
+        for (boolean hit : new boolean[]{false, true}) {
+            var dam = GorillaContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            dam.snapTo(center(h));
+            dam.setUUID(new UUID(0x474f5249, hit ? 9000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(dam.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(dam.getUUID()) == stored, "ordinary draw at rare UUID");
+            checkFieldMark(h, "gorilla", dam, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (Gorilla) withOldCoat(h, dam, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "gorilla", old, raw, false);
+                old.setSilverback(true);
+                checkFieldMark(h, "gorilla", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(dam), "admit adult gorilla");
+            try {
+                h.assertFalse(dam.claimFreshCoat(), "admission consumed the roll");
+                checkFieldMark(h, "gorilla", dam, stored, hit);
+                var infant = (Gorilla) dam.getBreedOffspring(level, sire);
+                infant.setBaby(true);
+                infant.snapTo(center(h));
+                infant.setUUID(new UUID(0x474f5249, hit ? 1000 : 17000));
+                h.assertTrue(level.addFreshEntity(infant), "admit infant gorilla");
+                try {
+                    int childCoat = hit ? 8 : 9;
+                    checkFieldMark(h, "gorilla", infant, childCoat, false);
+                    var grown = (Gorilla) reload(h, infant);
+                    h.assertTrue(grown.isBaby() && dam.getUUID().equals(grown.parent())
+                            && grown.sameTroop(sire) && !grown.claimFreshCoat(), "infant keeps family and draw");
+                    checkFieldMark(h, "gorilla", grown, childCoat, false);
+                    grown.setAge(0);
+                    grown.setUUID(new UUID(0x474f5249, hit ? 17000 : 1000));
+                    ShinyCharm.onSpawn(level, grown);
+                    checkFieldMark(h, "gorilla", grown, childCoat, !hit);
+                    grown.setSilverback(true);
+                    checkFieldMark(h, "gorilla", grown, childCoat, !hit);
+                    var saved = (Gorilla) reload(h, grown);
+                    h.assertTrue(saved.silverback(), "silverback survives reload");
+                    checkFieldMark(h, "gorilla", saved, childCoat, !hit);
+                    saved.setSilverback(false);
+                    checkFieldMark(h, "gorilla", saved, childCoat, !hit);
+                    checkFieldMark(h, "gorilla", dam, stored, hit);
+                } finally { infant.discard(); }
+            } finally { dam.discard(); }
         }
         h.succeed();
     }

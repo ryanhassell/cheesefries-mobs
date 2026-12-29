@@ -199,7 +199,7 @@ class JournalCoatTests {
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
                     || key.equals("bearded_vulture.field_a") || key.equals("bison.field_a")
-                    || key.equals("white_rhinoceros.field_a") || key.equals("crab.field_a") || key.equals("secretarybird.field_a") || key.equals("sugar_glider.field_a") || key.equals("red_kangaroo.field_a") || key.equals("mole.field_a") || key.equals("snowshoe_hare.field_a") || key.equals("bluegill.field_a")
+                    || key.equals("white_rhinoceros.field_a") || key.equals("crab.field_a") || key.equals("secretarybird.field_a") || key.equals("sugar_glider.field_a") || key.equals("red_kangaroo.field_a") || key.equals("mole.field_a") || key.equals("snowshoe_hare.field_a") || key.equals("wandering_albatross.field_a") || key.equals("bluegill.field_a")
                     || key.equals("platypus.field_a") || key.equals("thorny_devil.field_a")
                     || key.equals("burrowing_owl.field_a")
                     || key.equals("red_deer.field_a")
@@ -213,6 +213,7 @@ class JournalCoatTests {
                     || key.equals("elephant.field_a")
                     || key.equals("peacock_mantis_shrimp.field_a")
                     || key.equals("snow_monkey.field_a")
+                    || key.equals("gorilla.field_a")
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("shoebill.field_a")
@@ -606,6 +607,48 @@ class JournalCoatTests {
             assertArrayEquals(new int[]{0, 0, 8, 0, 8, 0, 8, 0, 8, 0, 0}, wraps);
             assertEquals(0xff795c49, marked.getRGB(37, 25));
         }
+    }
+
+    @Test void albatrossWedgesFollowTheUpperCovertsOnly() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("wandering_albatross", "field_a");
+        assertEquals("wandering_albatross.field_a", ink.design());
+        var host = Identifier.parse("realistic_worldgen:textures/entity/wandering_albatross.png");
+        for (String form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("wandering_albatross", form).texture());
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/wandering_albatross.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/african_jacana.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:" + host.getPath()), ink));
+        var target = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/wandering_albatross.field_a/wandering_albatross.png", target.toString());
+        var base = open(host);
+        var marked = open(target);
+        assertEquals(128, marked.getWidth());
+        assertEquals(128, marked.getHeight());
+        int[] wing = new int[4];
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            // Dorsal inner wings and the narrow leading faces only.
+            // Dark trailing edge, outer primaries and underwings must stay original.
+            if (x >= 89 && x < 100 && y >= 1 && y < 7) wing[0]++;
+            else if (x >= 7 && x < 18 && y >= 20 && y < 26) wing[1]++;
+            else if (x >= 89 && x < 96 && y >= 7 && y < 9) wing[2]++;
+            else if (x >= 11 && x < 18 && y >= 26 && y < 28) wing[3]++;
+            else fail("outside upperwing " + x + "," + y);
+        }
+        for (int i = 0; i < 2; i++) {
+            assertTrue(wing[i] >= 38 && wing[i] <= 55);
+            assertTrue(wing[i + 2] >= 10 && wing[i + 2] <= 14);
+        }
+        // The pale field runs uninterrupted to the shoulder's front edge.
+        for (int i = 0; i < 4; i++) {
+            assertTrue((marked.getRGB(92, 4 + i) & 255) >= 200);
+            assertTrue((marked.getRGB(15, 23 + i) & 255) >= 200);
+        }
+        assertTrue((marked.getRGB(99, 4) & 255) < 110);
+        assertTrue((marked.getRGB(7, 23) & 255) < 110);
     }
 
     @Test void bluegillFinRimsFollowBothSidesOfTheMovingFinsOnEachSex() throws IOException {
@@ -1817,6 +1860,42 @@ class JournalCoatTests {
         assertEquals(0xffe8e1d2, marked.getRGB(36, 27));
         assertEquals(plain.getRGB(28, 27), marked.getRGB(28, 27));
         assertEquals(plain.getRGB(32, 24), marked.getRGB(32, 24));
+    }
+
+    @Test void gorillaNoseprintsStayOnBothAdultMuzzles() throws IOException {
+        String id = "gorilla";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/gorilla.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals(14f, FaunaStudyView.openingPitch(id, "base"));
+        assertEquals(35f, FaunaStudyView.openingPitch(id, "field_a"));
+        assertEquals("Double nose fold", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/gorilla_infant.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/gorilla.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("minecraft", host.getPath()), ink));
+        for (String body : new String[]{"gorilla.png", "gorilla_silverback.png"}) {
+            var source = host.withPath("textures/entity/" + body);
+            var drawn = MorphTextures.paintedId(source, ink);
+            assertEquals("textures/coat/gorilla.field_a/" + body, drawn.getPath());
+            var plain = open(source);
+            var marked = open(drawn);
+            assertEquals(128, marked.getWidth());
+            assertEquals(64, marked.getHeight());
+            int changes = 0;
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+                int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+                if (a == b) continue;
+                assertEquals(255, a >>> 24);
+                assertEquals(255, b >>> 24);
+                assertTrue(y >= 43 && y <= 45 && x >= 27 && x <= 33, body + " outside nose at " + x + "," + y);
+                changes++;
+            }
+            assertEquals(19, changes);
+            assertEquals(0xff151721, marked.getRGB(29, 44));
+            assertEquals(0xff899499, marked.getRGB(30, 44));
+            assertEquals(0xff151721, marked.getRGB(31, 44));
+        }
     }
 
     @Test void snapperBlotchesAreConfinedToCrownAndTemples() throws IOException {

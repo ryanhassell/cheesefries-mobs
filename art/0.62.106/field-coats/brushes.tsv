@@ -3122,6 +3122,10 @@ vicuna.warm	!cria:0,28	b78451,c6935f,d7a875,e5bf94,f0d4ac	23455......55432/3455.
 vicuna.warm	!cria:52,20	b7834e,c39662,d9ab7a,ebc99a	.23..
 vicuna.warm	cria:1,11	b58452,c99560,d4a36d,e2b584,edcca0	..44...344.....344.....344...../..34...344.....344.....344...../..34...333.....334.....333...../..33...233.....233.....233.....
 vicuna.warm	cria:21,4	b78656,c59563,d6aa73,e4bc88	233......332
+wandering_albatross.field_a	wandering_albatross.png:89,0	555058,6c646a,b4b7c2,c4c8d1,d7d9df,e6e5e3,f6f3ed	.........../..332....../45544321.../5666553311./67777665431/6676654211./5556442....
+wandering_albatross.field_a	wandering_albatross.png:89,7	555058,6c646a,b4b7c2,c4c8d1,d7d9df,e6e5e3,f6f3ed	4455442/33332..
+wandering_albatross.field_a	wandering_albatross.png:7,19	555058,6c646a,b4b7c2,c4c8d1,d7d9df,e6e5e3,f6f3ed	.........../......233../....2234444/..133556655/13456677766/.1124567766/....3445555
+wandering_albatross.field_a	wandering_albatross.png:11,26	555058,6c646a,b4b7c2,c4c8d1,d7d9df,e6e5e3,f6f3ed	2344554/..23333
 whale.warm	32,122	243243,334654,465962,627584,849ca5,aabfc1,cededb,eceddf	..67...66../.768.65435./..865431224/...64211223/.....521112/.......4112
 whale.warm	78,122	243243,334654,465962,627584,849ca5,aabfc1,cededb,eceddf	.4667...../4235456.../212223456./12112346.7/11234...../1235......
 whale	22,3	faf8e9,e8ece1,d5e1dd,bccfd0,a0b5bf,7a92a3,516878,31475a,223345	...87.........../..87577........./77654457.....8../64322337....756./32211223...7435./212233334..64467/21234.44366.77../12356..43357..../12234..52234..../33322.63322157../54332..32122344./6.43234432334456/...4434322244423/....65432237..42/......53345..653/.......4557...65/......7756....77
@@ -3627,3 +3631,5 @@ sugar_glider.field_a	sugar_glider:43,12	d4d8dd,b4bcca,969fac,798391,606879,484b5
 snow_monkey.field_a	snow_monkey.png:30,23	fff9ec,f5efdf,e8e1d2,d9d0c1,bfb3a4,a79684	2145/43.6
 snow_monkey.field_a	snow_monkey.png:27,26	fff9ec,f5efdf,e8e1d2,d9d0c1,bfb3a4,a79684	24/4.
 snow_monkey.field_a	snow_monkey.png:33,26	fff9ec,f5efdf,e8e1d2,d9d0c1,bfb3a4,a79684	3112/5433
+gorilla.field_a	gorilla.png:27,43	151721,2a2e3a,404856,58616c,727e87,899499	.31423./4216124/2156532
+gorilla.field_a	gorilla_silverback.png:27,43	151721,2a2e3a,404856,58616c,727e87,899499	.31423./4216124/2156532
