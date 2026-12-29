@@ -121,6 +121,8 @@ public class CraterSnowGoal extends Goal {
      *  subclass, so {@code is(Blocks.SNOW)} is false for it) and the mod's {@code PowderSnowLayerBlock}. A crater goal
      *  that only knew vanilla snow ignored every drift the weather laid down. */
     public static boolean isSnowLayer(BlockState state) {
+        // Salt uses snow's stacking geometry. Never dig a pile or shave it at a crater rim.
+        if(state.getBlock() instanceof org.realisticworldgen.fabric.SaltPileBlock)return false;
         return state.getBlock() instanceof SnowLayerBlock||PowderSnowLayerBlock.isLayer(state);
     }
     /** Whether a state is snow worth digging through: a layer at the threshold, or a full drift. */

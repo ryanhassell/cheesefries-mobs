@@ -37,10 +37,12 @@ import org.realisticworldgen.fabric.Duck;
 import org.realisticworldgen.fabric.DuckContent;
 import org.realisticworldgen.fabric.GnawedStumpBlock;
 import org.realisticworldgen.fabric.CaveWaterLife;
+import org.realisticworldgen.fabric.CragLife;
 import org.realisticworldgen.fabric.Crayfish;
 import org.realisticworldgen.fabric.CrayfishContent;
 import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.GliderContent;
+import org.realisticworldgen.fabric.Ibex;
 import org.realisticworldgen.fabric.PlatypusContent;
 import org.realisticworldgen.fabric.StreamLife;
 import org.realisticworldgen.fabric.SugarGlider;
@@ -2594,7 +2596,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "ibex", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2611,6 +2613,7 @@ public class FormLifecycleGameTests {
                     case "marmot" -> MarmotContent.MARMOT;
                     case "duck" -> DuckContent.DUCK;
                     case "mountain_goat" -> MountainGoatContent.TYPE;
+                    case "ibex" -> CragLife.IBEX;
                     case "red_kangaroo" -> KangarooContent.TYPE;
                     case "wandering_albatross" -> AlbatrossContent.TYPE;
                     case "springbok" -> SpringbokContent.TYPE;
@@ -2659,7 +2662,7 @@ public class FormLifecycleGameTests {
                 loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
                 String expected = hit ? "field_a" : "base";
                 String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion")
-                        || id.equals("mountain_goat") || id.equals("bison") || id.equals("elephant") || id.equals("duck")
+                        || id.equals("mountain_goat") || id.equals("ibex") || id.equals("bison") || id.equals("elephant") || id.equals("duck")
                         || id.equals("snow_monkey") || id.equals("gorilla") || id.equals("canary") || id.equals("snowshoe_hare") || id.equals("red_kangaroo") || id.equals("white_rhinoceros") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
@@ -2912,6 +2915,63 @@ public class FormLifecycleGameTests {
                 saved.setAge(0);
                 checkFieldMark(h, "mountain_goat", reload(h, saved), stored, hit);
             } finally { goat.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void ibexKeepOneShoulderPatternThroughGrowthAndReload(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var sire = CragLife.IBEX.create(level, EntitySpawnReason.NATURAL);
+            var dam = CragLife.IBEX.create(level, EntitySpawnReason.NATURAL);
+            int stored = hit ? 9 : 8;
+            try {
+                for (var adult : java.util.List.of(sire, dam)) {
+                    boolean male = adult == sire;
+                    adult.snapTo(center(h));
+                    adult.getRandom().setSeed(male ? 0 : 1);
+                    adult.finalizeSpawn(level, level.getCurrentDifficultyAt(adult.blockPosition()), EntitySpawnReason.NATURAL, null);
+                    adult.setUUID(new UUID(0x49424558, male ? (hit ? 52000 : 0) : (hit ? 100000 : 1000)));
+                    h.assertTrue(adult.male() == male && !adult.isBaby(), "natural ibex sex and age");
+                    h.assertTrue(ShinyCharm.roll(adult.getUUID(), false) == 0
+                            && ShinyCharm.freshFieldChoice(adult.getUUID()) == stored, "ordinary draw at rare UUID");
+                    checkFieldMark(h, "ibex", adult, -1, false);
+                    h.assertTrue(level.addFreshEntity(adult), "admit adult ibex");
+                    checkFieldMark(h, "ibex", adult, stored, hit);
+                    var loaded = (Ibex) reload(h, adult);
+                    h.assertTrue(loaded.male() == male && !adult.claimFreshCoat() && !loaded.claimFreshCoat(),
+                            "ibex sex and single draw survive reload");
+                    checkFieldMark(h, "ibex", loaded, stored, hit);
+                }
+                // Give the kid the opposite draw from both parents.
+                var kid = (Ibex) dam.getBreedOffspring(level, sire);
+                kid.setBaby(true);
+                kid.snapTo(center(h));
+                kid.setUUID(new UUID(0x49424558, hit ? 2000 : 117000));
+                checkFieldMark(h, "ibex", kid, -1, false);
+                for (int raw = -1; raw <= 7; raw++) {
+                    var old = (Ibex) withOldCoat(h, kid, raw);
+                    old.setAge(0);
+                    ShinyCharm.onSpawn(level, old);
+                    checkFieldMark(h, "ibex", old, raw, false);
+                }
+                h.assertTrue(level.addFreshEntity(kid), "admit ibex kid");
+                try {
+                    int childCoat = hit ? 8 : 9;
+                    checkFieldMark(h, "ibex", kid, childCoat, false);
+                    var grown = (Ibex) reload(h, kid);
+                    h.assertTrue(grown.isBaby() && !grown.claimFreshCoat(), "saved ibex kid keeps its draw");
+                    checkFieldMark(h, "ibex", grown, childCoat, false);
+                    grown.setAge(0);
+                    grown.setUUID(new UUID(0x49424558, hit ? 117000 : 2000));
+                    ShinyCharm.onSpawn(level, grown);
+                    checkFieldMark(h, "ibex", reload(h, grown), childCoat, !hit);
+                } finally { kid.discard(); }
+            } finally {
+                sire.discard();
+                dam.discard();
+            }
         }
         h.succeed();
     }

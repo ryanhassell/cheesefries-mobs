@@ -13,6 +13,8 @@ public final class ReindeerRenderState extends LivingEntityRenderState {
     public float pull;
     /** Head and forehoof, 0 to 1. Follow active powder cues directly and ease back after the phase resets. */
     public float dig;
+    /** Head only. The muzzle meets the top of a single dry layer. */
+    public float lick;
     /** How far it has frozen and looked up, 0 easy to 1 head high with the ears locked forward. */
     public float alert;
     /** Whether this one carries a full head of antlers. Not every animal does, and a herd of identical racks reads as

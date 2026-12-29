@@ -675,6 +675,11 @@ class WildlifeMigrationTests {
         checkRetiredSlots("shoebill");
     }
 
+    @Test void retiredIbexColorsDoNotRevealThePatches() throws Exception {
+        checkFreshEntry("ibex");
+        checkRetiredSlots("ibex");
+    }
+
     @Test void retiredKomodoRecordsCannotGrantChestBars() throws Exception {
         checkFreshEntry("komodo_dragon");
         checkRetiredSlots("komodo_dragon");

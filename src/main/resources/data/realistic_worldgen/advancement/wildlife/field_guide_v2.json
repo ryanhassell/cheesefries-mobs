@@ -187,6 +187,7 @@
     "hippo.field_a": {"trigger": "minecraft:impossible"},
     "hummingbird.base": {"trigger": "minecraft:impossible"},
     "ibex.base": {"trigger": "minecraft:impossible"},
+    "ibex.field_a": {"trigger": "minecraft:impossible"},
     "ice_worm.base": {"trigger": "minecraft:impossible"},
     "jaguar.base": {"trigger": "minecraft:impossible"},
     "jaguar.warm": {"trigger": "minecraft:impossible"},

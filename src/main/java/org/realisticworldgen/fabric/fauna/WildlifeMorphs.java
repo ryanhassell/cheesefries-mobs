@@ -75,6 +75,7 @@ public final class WildlifeMorphs {
                     || animal instanceof MountainGoat kid && kid.isBaby()
                     || animal instanceof Marmot pup && pup.isBaby()
                     || animal instanceof Bison youngBison && youngBison.isBaby()
+                    || animal instanceof org.realisticworldgen.fabric.Ibex ibex && ibex.isBaby()
                     || animal instanceof Elephant youngElephant && youngElephant.isBaby()
                     || animal instanceof WhiteRhinoceros rhino && rhino.isBaby()
                     || animal instanceof Kangaroo joey && joey.isBaby()
@@ -104,7 +105,7 @@ public final class WildlifeMorphs {
         "alligator_snapping_turtle",
         "bearded_vulture", "bison", "bluegill", "burrowing_owl", "canary", "common_basilisk", "crab", "desert_tortoise",
         "duck", "dwarf_chameleon", "elephant", "gemsbok", "gharial", "glass_frog", "gorilla", "greater_roadrunner",
-        "hedgehog", "hippo", "komodo_dragon", "lion", "marmot", "mole", "mountain_goat",
+        "hedgehog", "hippo", "ibex", "komodo_dragon", "lion", "marmot", "mole", "mountain_goat",
         "narwhal", "oarfish", "ocean_sunfish", "peacock_mantis_shrimp", "platypus", "ptarmigan", "pupfish", "red_kangaroo", "red_panda",
         "reindeer", "secretarybird", "shoebill", "snow_monkey", "snowshoe_hare", "snowy_owl", "spotted_garden_eel", "springbok",
         "stoat", "sugar_glider", "superb_lyrebird", "thorny_devil", "wandering_albatross", "white_rhinoceros");

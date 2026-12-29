@@ -14,6 +14,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.ShinyCharm;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 
@@ -58,7 +59,15 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
  *  <h2>What a player gets</h2>
  *  The horn (R302), which is the requirement's last line, and which is a tool rather than a trophy: an ibex horn
  *  works salt off rock the way the animal's own tongue does ({@link IbexHornItem}). */
-public final class Ibex extends CliffGrazer implements MobBehaviour.Busy {
+public final class Ibex extends CliffGrazer implements MobBehaviour.Busy, ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
     private static final EntityDataAccessor<Long> SIP_START=SynchedEntityData.defineId(Ibex.class,EntityDataSerializers.LONG);
     public static final int SIP_TICKS=60;
     private MobBehaviour.Doing doing=MobBehaviour.Doing.IDLE;
@@ -84,6 +93,8 @@ public final class Ibex extends CliffGrazer implements MobBehaviour.Busy {
         }
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // Loaded ibex, including kids with no saved decision, never re-enter the birth draw.
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         setDoing(MobBehaviour.Doing.IDLE);
     }

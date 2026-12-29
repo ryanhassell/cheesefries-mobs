@@ -426,6 +426,14 @@ public final class Elephant extends Animal implements Herd,Mind.Holder,MobBehavi
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE) return true;
         return ElephantContent.onElephantGround(level,pos);
     }
+    // A group can finish with one survivor, forced to bull size on its first tick.
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        if(!super.checkSpawnRules(level,reason))return false;
+        if(!firstTick||isBaby()||reason!=EntitySpawnReason.NATURAL&&reason!=EntitySpawnReason.CHUNK_GENERATION)return true;
+        var box=getType().getDimensions().scale((float)BULL_SCALE).makeBoundingBox(position());
+        return level.hasChunksAt(BlockPos.containing(box.getMinPosition()),BlockPos.containing(box.getMaxPosition()))
+                &&level.noBlockCollision(this,box);
+    }
     @Override public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
             net.minecraft.world.DifficultyInstance difficulty,EntitySpawnReason reason,net.minecraft.world.entity.SpawnGroupData data) {
         // A natural spawn group shares one data object: it counts the members, so a group of exactly one (the lone-bull entry) is known.

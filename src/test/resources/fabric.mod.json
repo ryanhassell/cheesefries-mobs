@@ -26,6 +26,7 @@
     "org.realisticworldgen.fabric.fauna.RhinocerosContactGameTests",
     "org.realisticworldgen.fabric.mob.HeldSaltGameTests",
     "org.realisticworldgen.fabric.ReindeerPastureGameTests",
+    "org.realisticworldgen.fabric.ReindeerSaltGameTests",
     "org.realisticworldgen.fabric.fauna.RedDeerCalfCoverGameTests",
     "org.realisticworldgen.fabric.fauna.SableLarderGameTests",
     "org.realisticworldgen.fabric.fauna.FennecDenGameTests",

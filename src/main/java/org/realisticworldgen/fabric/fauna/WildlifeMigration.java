@@ -62,7 +62,7 @@ final class WildlifeMigration {
             "greater_roadrunner.pale", "greater_roadrunner.warm",
             "gerenuk.warm", "giant_anteater.pale", "giant_anteater.warm", "giraffe.warm", "grey_seal.warm",
             "hedgehog.pale", "hedgehog.warm", "hippo.pale", "hippo.warm",
-            "heron.warm", "jaguar.warm", "kakapo.warm", "kingfisher.warm",
+            "heron.warm", "ibex.pale", "ibex.warm", "jaguar.warm", "kakapo.warm", "kingfisher.warm",
             "komodo_dragon.pale", "komodo_dragon.warm", "lynx.warm", "malayan_colugo.warm",
             "lion.pale", "lion.warm",
             "maned_wolf.pale", "maned_wolf.warm",

@@ -400,6 +400,12 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void ibexShoulderPatchesRequireAVisibleAdult(GameTestHelper h) {
+        observeOrdinaryMark(h, "ibex", org.realisticworldgen.fabric.CragLife.IBEX, 1.0,
+                new UUID(0x49424558, 52000), new UUID(0x49424558, 0));
+    }
+
+    @GameTest
     public void broadLeopardSpotsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "peacock_mantis_shrimp", MantisShrimpContent.TYPE, .21,
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));

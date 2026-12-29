@@ -48,6 +48,10 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("shoebill");
     }
 
+    @Test void aBoundIbexPageHidesThePatchesUntilSeen() {
+        assertHiddenUntilSeen("ibex");
+    }
+
     @Test void aBoundKomodoPageDoesNotRevealChestBars() {
         assertHiddenUntilSeen("komodo_dragon");
     }

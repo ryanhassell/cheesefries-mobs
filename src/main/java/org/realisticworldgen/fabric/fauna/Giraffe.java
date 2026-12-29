@@ -296,6 +296,14 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
         if(reason==EntitySpawnReason.SPAWN_ITEM_USE) return true;
         return GiraffeContent.onGiraffeGround(level,pos);
     }
+    // The registered shoulder box ends at three blocks. The bull roll comes later.
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        if(!super.checkSpawnRules(level,reason))return false;
+        if(!firstTick||isBaby()||reason!=EntitySpawnReason.NATURAL&&reason!=EntitySpawnReason.CHUNK_GENERATION)return true;
+        var box=getType().getDimensions().scale((float)BULL_SCALE).makeBoundingBox(position());
+        return level.hasChunksAt(BlockPos.containing(box.getMinPosition()),BlockPos.containing(box.getMaxPosition()))
+                &&level.noBlockCollision(this,box);
+    }
     @Override public net.minecraft.world.entity.SpawnGroupData finalizeSpawn(net.minecraft.world.level.ServerLevelAccessor level,
             net.minecraft.world.DifficultyInstance difficulty,EntitySpawnReason reason,net.minecraft.world.entity.SpawnGroupData data) {
         var out=super.finalizeSpawn(level,difficulty,reason,data);

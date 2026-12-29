@@ -26,6 +26,42 @@ import org.realisticworldgen.fabric.mob.TreePushes;
 import org.realisticworldgen.fabric.mob.WaryGoal;
 
 public class ElephantSprayGameTests {
+    @GameTest public void savannaBullsNeedRoomBelowBranches(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(2,100,2));
+        var branch=at.offset(1,3,1);
+        var floor=level.getBlockState(at.below());
+        var old=level.getBlockState(branch);
+        h.assertTrue(floor.isAir()&&old.isAir(),"clear acacia fixture");
+        try {
+            level.setBlock(at.below(),Blocks.GRASS_BLOCK.defaultBlockState(),18);
+            for(var reason:java.util.List.of(EntitySpawnReason.NATURAL,EntitySpawnReason.CHUNK_GENERATION)) {
+                for(var type:java.util.List.of(ElephantContent.ELEPHANT,GiraffeContent.GIRAFFE)) {
+                    var mob=type.create(level,reason);
+                    mob.snapTo(Vec3.atBottomCenterOf(at));
+                    boolean elephant=mob instanceof Elephant;
+                    mob.getRandom().setSeed(elephant?2L:0L);
+                    level.setBlock(branch,Blocks.ACACIA_LOG.defaultBlockState(),18);
+                    h.assertTrue(level.noBlockCollision(mob,mob.getBoundingBox()),"registered body fits "+type);
+                    h.assertFalse(mob.checkSpawnRules(level,reason),"bull clips acacia "+type+" "+reason);
+                    h.assertTrue(mob.checkSpawnRules(level,EntitySpawnReason.SPAWN_ITEM_USE),"egg unchanged");
+                    level.setBlock(branch,old,18);
+                    h.assertTrue(mob.checkSpawnRules(level,reason),"clear site "+type);
+                    mob.finalizeSpawn(level,level.getCurrentDifficultyAt(at),reason,null);
+                    mob.refreshDimensions();
+                    h.assertTrue(mob.getScale()==(float)(elephant?Elephant.BULL_SCALE:Giraffe.BULL_SCALE)
+                            &&level.noBlockCollision(mob,mob.getBoundingBox()),"open bull "+type);
+                    level.setBlock(branch,Blocks.ACACIA_LOG.defaultBlockState(),18);
+                    h.assertFalse(level.noBlockCollision(mob,mob.getBoundingBox()),"branch reaches bull "+type);
+                }
+            }
+        } finally {
+            level.setBlock(branch,old,18);
+            level.setBlock(at.below(),floor,18);
+        }
+        h.succeed();
+    }
+
     /** BF-B6. Exercise the installed push, its actual claims and the herd notification in one server turn. */
     @GameTest public void fallenAcaciaFeedsOnlyNearbyCalmAdults(GameTestHelper h) {
         var level=h.getLevel();

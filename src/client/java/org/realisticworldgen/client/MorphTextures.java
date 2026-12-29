@@ -144,6 +144,7 @@ public final class MorphTextures {
         if (key.equals("peacock_mantis_shrimp.field_a")
                 && !source.getPath().equals("textures/entity/peacock_mantis_shrimp.png")) return null;
         if (key.equals("shoebill.field_a") && !source.getPath().equals("textures/entity/shoebill.png")) return null;
+        if (key.equals("ibex.field_a") && !IbexRenderer.MALE.equals(source) && !IbexRenderer.FEMALE.equals(source)) return null;
         if (key.equals("komodo_dragon.field_a") && !source.getPath().equals("textures/entity/komodo_dragon.png")) return null;
         if (key.equals("common_basilisk.field_a") && !source.getPath().equals("textures/entity/common_basilisk.png")) return null;
         if (key.equals("elephant.field_a") && !ElephantRenderer.ADULT.equals(source)) return null;

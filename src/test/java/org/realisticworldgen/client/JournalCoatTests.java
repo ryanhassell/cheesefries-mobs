@@ -219,6 +219,7 @@ class JournalCoatTests {
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("shoebill.field_a")
+                    || key.equals("ibex.field_a")
                     || key.equals("komodo_dragon.field_a") || key.equals("mountain_goat.field_a")
                     || key.equals("superb_lyrebird.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
@@ -1607,6 +1608,44 @@ class JournalCoatTests {
             else fail("Outside adult coat at "+x+","+y);
         }
         assertTrue(snout >= 6 && head >= 24 && back >= 36);
+    }
+
+    @Test void ibexShoulderPatchesStayOnBothAdultSkins() throws IOException {
+        String id = "ibex";
+        assertEquals(IbexRenderer.MALE, FaunaStudies.body(id, "base").texture());
+        assertEquals(IbexRenderer.MALE, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Dark shoulder patches", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(IbexRenderer.KID, ink));
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace(IbexRenderer.MALE.getPath()), ink));
+        assertNull(MorphTextures.paintedId(IbexRenderer.MALE.withPath("textures/entity/other/ibex.png"), ink));
+
+        for (var host : java.util.List.of(IbexRenderer.MALE, IbexRenderer.FEMALE)) {
+            var drawn = MorphTextures.paintedId(host, ink);
+            String file = host.equals(IbexRenderer.MALE) ? "ibex.png" : "ibex_female.png";
+            assertEquals("textures/coat/ibex.field_a/" + file, drawn.getPath());
+            var original = open(host);
+            var marked = open(drawn);
+            assertEquals(128, marked.getWidth());
+            assertEquals(128, marked.getHeight());
+            int changed = 0;
+            for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+                int before = original.getRGB(x, y), after = marked.getRGB(x, y);
+                if (before == after) continue;
+                assertEquals(255, before >>> 24);
+                assertEquals(255, after >>> 24);
+                boolean shoulder = y >= 10 && y < 19 && (x < 10 || x >= 20 && x < 30);
+                boolean crest = y >= 3 && y < 8 && (x == 10 || x == 11 || x == 18 || x == 19);
+                boolean flank = y >= 32 && y < 37 && (x < 7 || x >= 18 && x < 25);
+                assertTrue(shoulder || crest || flank, file + " at " + x + "," + y);
+                changed++;
+            }
+            assertEquals(215, changed);
+            assertEquals(0xff1f1712, marked.getRGB(2, 17));
+            assertEquals(0xff1f1712, marked.getRGB(27, 17));
+            assertEquals(0xff2b211a, marked.getRGB(5, 35));
+            assertEquals(0xff2b211a, marked.getRGB(19, 35));
+        }
     }
 
     @Test void komodoBarsStayBetweenTheFrontLegs() throws IOException {

@@ -73,6 +73,8 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
      *  see the countdown that decides it: unsent, the client's alarm was always nought and no client drew an alert herd. */
     private static final EntityDataAccessor<Boolean> ALERT=SynchedEntityData.defineId(Reindeer.class,EntityDataSerializers.BOOLEAN);
 
+    private static final EntityDataAccessor<Boolean> LICK=SynchedEntityData.defineId(Reindeer.class,EntityDataSerializers.BOOLEAN);
+
     public static final double STAND=14,SPEED=.26,FOLLOW=22;
     /** {@link Herd#stand} grown and as a calf: a grown reindeer is inside what three wolves will commit to, which is
      *  why a pack tests the herd at all, and a calf is inside what two will. */
@@ -90,11 +92,12 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
     private ScatterGoal scatter;
     private CraterSnowGoal crater;
     private ReindeerSnowPaw snowPaw;
+    private ReindeerSaltGoal salt;
     private MigrateRouteGoal route;
     private FollowLeaderGoal follow;
     private int alarm;
     /** Client only, eased: the run, the head down in the snow, the alarm. */
-    public float run,runO,dig,digO,alert,alertO;
+    public float run,runO,dig,digO,alert,alertO,lick,lickO;
 
     private transient boolean freshCoat=true;
 
@@ -135,6 +138,8 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
         goalSelector.addGoal(4,new HerdRingGoal(this,1.0,HERD_LOOK,PERSONAL,4.0,FRIGHTENED,e->false));
         goalSelector.addGoal(5,follow);
         goalSelector.addGoal(6,route);
+        salt=new ReindeerSaltGoal(this);
+        goalSelector.addGoal(7,salt);
         goalSelector.addGoal(8,new LookAtPlayerGoal(this,Player.class,8));
         goalSelector.addGoal(9,new RandomLookAroundGoal(this));
     }
@@ -151,6 +156,7 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
         data.define(DIG,(byte)0);
         data.define(ANTLERS,(byte)1);
         data.define(ALERT,false);
+        data.define(LICK,false);
     }
 
     // ---------------------------------------------------------------- what a pack sees
@@ -183,6 +189,7 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
     @Override public LivingEntity leader() {return follow==null?null:follow.leader();}
 
     public boolean runningNow() {return entityData.get(RUNNING)!=0;}
+    public boolean lickingNow() {return entityData.get(LICK);}
     public float diggingNow() {return ReindeerSnowPaw.strength(entityData.get(DIG));}
     /** Whether this one carries a full head, which the model reads to draw the antler planes or leave them off. */
     public boolean antlered() {return entityData.get(ANTLERS)!=0;}
@@ -196,12 +203,14 @@ public final class Reindeer extends Animal implements Herd,FollowLeaderGoal.Foll
         if(level().isClientSide()) {ease();return;}
         if(alarm>0) alarm--;
         entityData.set(ALERT,alarm>0);
+        entityData.set(LICK,salt!=null&&salt.tasting());
         entityData.set(RUNNING,(byte)(scatter!=null&&scatter.running()?1:0));
         byte phase=snowPaw==null?0:snowPaw.phase();
         entityData.set(DIG,phase<0?phase:(byte)(crater==null?0:Math.clamp((int)(crater.digging()*100),0,100)));
     }
     private void ease() {
-        runO=run;digO=dig;alertO=alert;
+        runO=run;digO=dig;alertO=alert;lickO=lick;
+        lick=Math.clamp(lick+(lickingNow()?.07F:-.12F),0,1);
         run=Math.clamp(run+Math.clamp((runningNow()?1:0)-run,-.10F,.10F),0,1);
         // Follow every active scrape exactly. Only the reset lacks a lifting phase.
         float live=diggingNow();

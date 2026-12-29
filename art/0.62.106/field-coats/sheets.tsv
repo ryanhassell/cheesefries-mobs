@@ -378,3 +378,5 @@ gorilla	field_a	realistic_worldgen:textures/entity/gorilla.png	128	64	selected
 gorilla	field_a	realistic_worldgen:textures/entity/gorilla_silverback.png	128	64	selected
 canary	field_a	realistic_worldgen:textures/entity/canary/canary.png	64	64	selected
 glass_frog	field_a	realistic_worldgen:textures/entity/glass_frog.png	32	32	selected
+ibex	field_a	realistic_worldgen:textures/entity/ibex.png	128	128	selected
+ibex	field_a	realistic_worldgen:textures/entity/ibex_female.png	128	128	selected

@@ -32,6 +32,7 @@ public final class ReindeerRenderer extends AgeableMobRenderer<Reindeer,Reindeer
     @Override public void extractRenderState(Reindeer entity,ReindeerRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
         state.run=Mth.lerp(partialTicks,entity.runO,entity.run);
+        state.lick=Mth.lerp(partialTicks,entity.lickO,entity.lick);
         state.alert=Mth.lerp(partialTicks,entity.alertO,entity.alert);
         // Keep the powder cue on its server tick. Interpolate only the return to rest.
         float live=entity.diggingNow();

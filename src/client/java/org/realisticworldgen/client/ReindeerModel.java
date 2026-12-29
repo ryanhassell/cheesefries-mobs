@@ -98,21 +98,24 @@ public final class ReindeerModel extends EntityModel<ReindeerRenderState> {
         super.setupAnim(s);
         float t=s.ageInTicks,own=s.individual*Mth.TWO_PI;
         float dig=Math.clamp(s.dig,0,1),run=Math.clamp(s.run,0,1),watch=Math.clamp(s.alert,0,1)*(1-run);
+        float lick=calf?0:Math.clamp(s.lick,0,1)*(1-run)*(1-watch)*(1-s.pull)*(1-dig);
+        float lowered=Math.max(dig,lick);
         float speed=Math.clamp(s.walkAnimationSpeed,0,1);
-        float drive=Gait.settle(speed)*(1-dig);
+        float drive=Gait.settle(speed)*(1-lowered);
         float pace=s.stridePhase<0?trot(speed):s.trot;
         float stride=ground(pace,run);
         float phase=s.stridePhase;
         if(phase<0) phase=BabyWalk.pos(s.walkAnimationPos,calf)*Gait.UNITS_PER_POS/(stride*(calf?ReindeerRenderer.CALF:1));
         float beat=phase*Mth.TWO_PI;
         float effort=calf?0:s.pull*(1-dig);
-        float breath=MobAnimations.breathe(t,.058F,own)*(1-watch*.6F)*(1-dig);
-        float idle=(1-speed)*(1-watch)*(1-dig)*(1-effort);
+        float breath=MobAnimations.breathe(t,.058F,own)*(1-watch*.6F)*(1-lowered);
+        float idle=(1-speed)*(1-watch)*(1-lowered)*(1-effort);
 
         blend(trot,drive*Mth.lerp(run,.28F+.72F*pace,1));
         blend(pull,effort);
         blend(alert,watch);
-        blend(feed,dig);
+        // The salt surface is one eighth above ground. Leave the scraping hoof at rest.
+        blend(feed,Math.max(dig,lick*(.770F+.012F*Mth.sin(t*.4F+own))));
         if(!calf) {
             head.getChild("antler_right").visible=s.antlered;
             head.getChild("antler_left").visible=s.antlered;
@@ -120,11 +123,11 @@ public final class ReindeerModel extends EntityModel<ReindeerRenderState> {
 
         // Keep the look controller's target, including a handler offering salt. Split the turn
         // across the poll and neck and let the muzzle sweep independently while feeding.
-        float look=(1-dig)*(1-.65F*effort);
+        float look=(1-lowered)*(1-.65F*effort);
         float yaw=look*Math.clamp(s.yRot,-28,28)*Mth.DEG_TO_RAD;
         float pitch=look*Math.clamp(s.xRot,-20,20)*Mth.DEG_TO_RAD;
         neck.yRot+=.46F*yaw+.065F*idle*Mth.sin(t*.021F+own);
-        head.yRot+=.54F*yaw+.09F*idle*Mth.sin(t*.017F+own*1.7F)+dig*.085F*Mth.sin(t*.21F);
+        head.yRot+=.54F*yaw+.09F*idle*Mth.sin(t*.017F+own*1.7F)+dig*.085F*Mth.sin(t*.21F)+lick*.04F*Mth.sin(t*.21F+own);
         neck.xRot+=.34F*pitch+.025F*breath*(1-watch);
         head.xRot+=.66F*pitch-.012F*breath*(1-watch);
         rightEar.yRot+=idle*.21F*Mth.sin(t*.094F+own);
