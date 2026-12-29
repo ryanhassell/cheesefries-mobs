@@ -2575,6 +2575,91 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void tianShanBoarsKeepTheirFirstCoatAndTheirOwner(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(3, 2, 3));
+        var center = ChunkPos.containing(pos);
+        var type = WildBoarContent.WILD_BOAR;
+        var biomes = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        var hill = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.WINDSWEPT_FOREST);
+        var oak = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.FOREST);
+        var chunk = new ProtoChunk(center, UpgradeData.EMPTY, level, PalettedContainerFactory.create(level.registryAccess()), null);
+        chunk.fillBiomes((x, y, z) -> hill);
+        var holder = new GenerationChunkHolder(center) {
+            @Override public ProtoChunk getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+            @Override protected void addSaveDependency(java.util.concurrent.CompletableFuture<?> future) {}
+            @Override public int getTicketLevel() { return 0; }
+            @Override public int getQueueLevel() { return 0; }
+        };
+        var cache = StaticCache2D.<GenerationChunkHolder>create(center.x(), center.z(), 0, (x, z) -> holder);
+        var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
+        var id = new UUID(77 ^ 4, 77);
+        java.util.function.Supplier<WildBoar> fresh = () -> {
+            var boar = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            boar.setUUID(id);
+            boar.snapTo(Vec3.atBottomCenterOf(pos));
+            return boar;
+        };
+        h.assertFalse(BirthHabitat.tianShan(fresh.get(), null, chunk), "biome unavailable");
+        chunk.setPersistedStatus(ChunkStatus.FEATURES);
+        for (boolean planet : new boolean[]{false, true}) for (boolean generation : new boolean[]{false, true}) {
+            var list = VanillaWildlife.biomeChoices("windswept_forest", net.minecraft.world.entity.MobCategory.CREATURE,
+                    net.minecraft.util.random.WeightedList.of(), generation, planet);
+            h.assertTrue(VanillaWildlife.contains(list, type), "existing boar route " + planet + "/" + generation);
+        }
+        var piglet = fresh.get();
+        piglet.setBaby(true);
+        h.assertTrue(!WildlifeMorphs.eligible(piglet) && !WildlifeMorphs.legacySlots(piglet)
+                && "base".equals(WildlifeJournal.form("wild_boar", piglet)), "native unmarked piglet");
+        for (int raw : new int[]{-1, 0, 1, 2, 3}) {
+            var old = (WildBoar) withOldCoat(h, piglet, raw);
+            ShinyCharm.onSpawn(level, old);
+            h.assertFalse(BirthHabitat.tianShan(old, null, chunk), "loaded boar cannot retry");
+            String expected = raw == 2 ? "pale" : raw == 1 ? "warm" : "base";
+            h.assertTrue(savedFieldCoat(h, old) == raw && expected.equals(WildlifeJournal.form("wild_boar", old))
+                    && !RareCoat.present(old), "legacy boar " + raw);
+        }
+        var first = fresh.get();
+        ShinyCharm.onSpawn(level, first);
+        h.assertTrue(savedFieldCoat(h, first) == -1 && !BirthHabitat.tianShan(first, null, chunk),
+                "moving uphill after a flat-world miss cannot change the coat");
+        var owner = new UUID(23, 59);
+        var owned = fresh.get();
+        WildCompanions.adopt(owned, owner);
+        h.assertFalse(BirthHabitat.tianShan(owned, null, chunk), "adopted before admission");
+        h.assertTrue(owner.equals(WildCompanions.ownerId(owned)) && savedFieldCoat(h, owned) == -1, "unmodified companion");
+
+        ShinyCharm.insertGenerated(region, piglet, () -> region.addFreshEntityWithPassengers(piglet));
+        var row = chunk.getEntities().getFirst();
+        h.assertTrue(savedFieldCoat(h, piglet) == -1 && !BirthHabitat.tianShan(piglet, null, chunk),
+                "only the new proto record is marked");
+        for (boolean male : new boolean[]{false, true}) {
+            var copy = row.copy();
+            copy.putBoolean("Male", male);
+            var born = type.create(level, EntitySpawnReason.LOAD);
+            born.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), copy));
+            ShinyCharm.onSpawn(level, born);
+            h.assertTrue(born.isBaby() && savedFieldCoat(h, born) == 2 && "pale".equals(WildlifeJournal.form("wild_boar", born))
+                    && "wild_boar.pale".equals(WildlifeMorphs.skinPalette(born).design()), "marked piglet");
+            born.setAge(0);
+            born.snapTo(Vec3.atBottomCenterOf(pos.above(6)));
+            WildCompanions.adopt(born, owner);
+            var adult = (WildBoar) reload(h, born);
+            ShinyCharm.onSpawn(level, adult);
+            h.assertTrue(!adult.isBaby() && adult.male() == male && id.equals(adult.getUUID())
+                    && owner.equals(WildCompanions.ownerId(adult)) && savedFieldCoat(h, adult) == 2
+                    && "pale".equals(WildlifeJournal.form("wild_boar", adult)) && !RareCoat.present(adult)
+                    && "wild_boar.pale".equals(WildlifeMorphs.skinPalette(adult).design()), "adult after adoption and reload");
+        }
+        chunk.fillBiomes((x, y, z) -> oak);
+        var lowland = fresh.get();
+        h.assertFalse(BirthHabitat.tianShan(lowland, null, chunk), "ordinary forest keeps its original mix");
+        chunk.fillBiomes((x, y, z) -> hill);
+        h.assertFalse(BirthHabitat.tianShan(lowland, null, chunk), "no second draw after a biome change");
+        h.succeed();
+    }
+
+    @GameTest
     public void onlyFreshMuskOxenCanGainAWhiteFaceOnNorthernTundra(GameTestHelper h) {
         var level = h.getLevel();
         var config = new org.realisticworldgen.planet.PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63,

@@ -88,6 +88,14 @@ public final class WildBoar extends Animal implements Mind.Holder,Herd,MobBehavi
     /** The game day of the last truffle this boar turned up (one a boar a day); -1 for never. */
     private long lastTruffleDay=-1;
 
+    // Each boar can try once. A miss leaves its original UUID appearance intact.
+    private boolean freshCoat=true;
+    boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     public WildBoar(EntityType<? extends WildBoar> type,Level level) {
         super(type,level);
     }
@@ -310,6 +318,7 @@ public final class WildBoar extends Animal implements Mind.Holder,Herd,MobBehavi
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false; // including older saves with no coat attachment
         super.readAdditionalSaveData(input);
         entityData.set(MALE,input.getBooleanOr("Male",false));
         lastTruffleDay=input.getLongOr("LastTruffleDay",-1L);

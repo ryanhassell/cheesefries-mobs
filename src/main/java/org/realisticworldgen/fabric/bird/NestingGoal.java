@@ -92,7 +92,11 @@ public class NestingGoal extends Goal {
         var own=nester.nest();
         if(own!=null&&level.hasChunkAt(own)) {
             var state=level.getBlockState(own);
-            if(Nests.anyNest(state)&&Nests.eggs(state)>0&&Nests.speciesOf(state)==nester.kind().species()) return true;
+            // A returning Adelie can remember a dismantled scrape even outside the nesting season.
+            if(nester.kind().species()==BirdEggs.Species.PENGUIN&&!penguinScrape(state)) {
+                forget(level);
+                own=null;
+            } else if(Nests.anyNest(state)&&Nests.eggs(state)>0&&Nests.speciesOf(state)==nester.kind().species()) return true;
         } else if(own!=null&&deferIncubation(level,own)) return false;
         if(homeBird()) checkPair(level,level.getGameTime());
         // An unpaired bird must yield MOVE to courtship. A brief visit, even out of season,
@@ -155,6 +159,12 @@ public class NestingGoal extends Goal {
             if(!deferIncubation(level,nester.nest())) leave(level);
             return;
         }
+        // A hatched scrape can be empty. Recheck its identity before renewing or feeding there.
+        if(phase==Phase.BROOD&&kind.species()==BirdEggs.Species.PENGUIN&&nester.nest()!=null
+                &&(hold<=1||beat<=1)&&!penguinScrape(level.getBlockState(nester.nest()))) {
+            leave(level);
+            return;
+        }
         // A bank burrow and a ground burrow use the same block. A replacement at the
         // same address belongs to the new pair, including any plan in the ledger.
         if(otherBurrow(level,nester.nest(),kind)) {
@@ -177,6 +187,10 @@ public class NestingGoal extends Goal {
             case BROOD->brood(level,kind);
             default->{}
         }
+    }
+
+    private static boolean penguinScrape(BlockState state) {
+        return Nests.isNest(state,BirdNestBlock.Kind.SCRAPE)&&Nests.speciesOf(state)==BirdEggs.Species.PENGUIN;
     }
 
     private static boolean otherBurrow(ServerLevel level,BlockPos nest,BirdBehaviour.Kind kind) {

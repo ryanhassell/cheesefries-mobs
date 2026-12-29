@@ -67,6 +67,24 @@ class BirthHabitatTests {
         assertFalse(BirthHabitat.northernTundra(null, BlockPos.ZERO));
     }
 
+    @Test void tianShanBoarsOnlyUseFiveNativeBucketsInAnExistingHabitat() {
+        assertEquals(java.util.List.of("base", "warm", "pale"), WildlifeMorphs.forms().get("wild_boar"));
+        assertTrue(VanillaHabitats.accepts("wild_boar", "windswept_forest"));
+        assertTrue(BiomeResidents.includes("windswept_forest", "wild_boar"));
+        int changed = 0;
+        for (int draw = 0; draw < 1000; draw++) for (int slot = 0; slot < 100; slot++) {
+            var id = new UUID(draw ^ slot, draw);
+            boolean allowed = BirthHabitat.boarCandidate(id);
+            assertEquals(slot < 5 && draw >= 4, allowed);
+            if (allowed) {
+                assertEquals(0, ShinyCharm.natural(id, false));
+                changed++;
+            }
+        }
+        assertEquals(4980, changed);
+        assertFalse(BirthHabitat.boarCandidate(new UUID(5L << 32, 5))); // mixed roll zero
+    }
+
     @Test void whiteFacesUseFiveNativeBucketsOutsideAllReservedDraws() {
         assertEquals(java.util.List.of("base", "warm"), WildlifeMorphs.forms().get("musk_ox"));
         int changed = 0;

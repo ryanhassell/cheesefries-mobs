@@ -27,6 +27,8 @@ import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.HermitCrab;
 import org.realisticworldgen.fabric.Heron;
 import org.realisticworldgen.fabric.HeronContent;
+import org.realisticworldgen.fabric.Penguin;
+import org.realisticworldgen.fabric.PenguinContent;
 import org.realisticworldgen.fabric.SeaOtterContent;
 import org.realisticworldgen.fabric.SeaShellsBlock;
 import org.realisticworldgen.fabric.ShoreLife;
@@ -38,6 +40,7 @@ import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.DefendNestGoal;
 import org.realisticworldgen.fabric.bird.EggClock;
 import org.realisticworldgen.fabric.bird.NestClaims;
+import org.realisticworldgen.fabric.bird.Nests;
 import org.realisticworldgen.fabric.bird.NestingGoal;
 import org.realisticworldgen.fabric.mob.ColonyDenGoal;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
@@ -191,6 +194,105 @@ public class WildlifeBreedingGameTests {
             helper.assertTrue(copy.pinPoint()==null&&copy.isPushable(),"collapsed bank releases the chick");
         } finally {
             level.setBlockAndUpdate(at,old);
+        }
+        helper.succeed();
+    }
+
+    private static DefendNestGoal scrapeDefence(Penguin bird) {
+        return bird.getGoalSelector().getAvailableGoals().stream().map(w->w.getGoal())
+                .filter(DefendNestGoal.class::isInstance).map(DefendNestGoal.class::cast).findFirst().orElseThrow();
+    }
+
+    @GameTest
+    public void adelieYieldsReoccupiedScrape(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var nest=helper.absolutePos(new BlockPos(3,2,3));
+        var floor=level.getBlockState(nest.below());
+        var original=level.getBlockState(nest);
+        var type=PenguinContent.ADELIE_PENGUIN;
+        var back=type.create(level,EntitySpawnReason.LOAD);
+        var owner=type.create(level,EntitySpawnReason.COMMAND);
+        var thief=type.create(level,EntitySpawnReason.COMMAND);
+        var active=scrapeDefence(owner);
+        try {
+            level.setBlockAndUpdate(nest.below(),Blocks.STONE.defaultBlockState());
+            level.setBlockAndUpdate(nest,Nests.nest(BirdNestBlock.Kind.SCRAPE,BirdEggs.Species.PENGUIN)
+                    .setValue(BirdNestBlock.BUILT,BirdNestBlock.STAGES).setValue(BirdNestBlock.EGGS,1));
+            // A returning adult remembers its nest address after its claim has expired.
+            var saved=new CompoundTag();
+            saved.putInt("NestX",nest.getX());
+            saved.putInt("NestY",nest.getY());
+            saved.putInt("NestZ",nest.getZ());
+            back.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved));
+            var pebble=new CompoundTag();
+            pebble.putBoolean("Pebble",true);
+            thief.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),pebble));
+            owner.setNest(nest);
+            back.snapTo(Vec3.atCenterOf(nest.west()));
+            owner.snapTo(Vec3.atCenterOf(nest.east()));
+            thief.snapTo(Vec3.atCenterOf(nest));
+            helper.assertTrue(nest.equals(back.nest())&&level.addFreshEntity(thief),"old address and pebble thief");
+            helper.assertTrue(NestClaims.claim(level,nest,owner.getUUID(),owner.mate()),"replacement clutch claimed");
+            helper.assertTrue(active.canUse(),"current owner defends");
+            active.start();
+            helper.assertTrue(active.canContinueToUse()&&owner.getTarget()==thief,"owner pursues the pebble thief");
+            helper.assertFalse(scrapeDefence(back).canUse(),"stale address cannot defend another owner's clutch");
+            NestClaims.release(level,nest,owner.getUUID(),owner.mate());
+            helper.assertTrue(NestClaims.claim(level,nest,back.getUUID(),back.mate()),"ownership changed during defence");
+            helper.assertFalse(active.canContinueToUse(),"former owner must abandon the chase");
+            active.stop();
+            helper.assertTrue(owner.getTarget()==null&&!NestClaims.free(level,nest,owner.getUUID(),owner.mate()),
+                    "target cleared and new claim preserved");
+        } finally {
+            active.stop();
+            NestClaims.release(level,nest,back.getUUID(),back.mate());
+            NestClaims.release(level,nest,owner.getUUID(),owner.mate());
+            thief.discard();
+            owner.discard();
+            back.discard();
+            level.setBlockAndUpdate(nest,original);
+            level.setBlockAndUpdate(nest.below(),floor);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void adelieReleasesDismantledBroodScrape(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var nest=helper.absolutePos(new BlockPos(3,2,3));
+        var floor=level.getBlockState(nest.below());
+        var original=level.getBlockState(nest);
+        var parent=PenguinContent.ADELIE_PENGUIN.create(level,EntitySpawnReason.COMMAND);
+        parent.snapTo(Vec3.atBottomCenterOf(nest.west()));
+        parent.setNest(nest);
+        var goal=parent.nestingPhase();
+        try {
+            level.setBlockAndUpdate(nest.below(),Blocks.STONE.defaultBlockState());
+            var eggs=Nests.nest(BirdNestBlock.Kind.SCRAPE,BirdEggs.Species.PENGUIN)
+                    .setValue(BirdNestBlock.BUILT,BirdNestBlock.STAGES)
+                    .setValue(BirdNestBlock.EGGS,2).setValue(BirdNestBlock.HATCH,EggClock.VERY_CRACKED);
+            level.setBlockAndUpdate(nest,eggs);
+            helper.assertTrue(goal.canUse(),"resume the clutch");
+            goal.start();
+            for(int i=0;i<=NestingGoal.LOOK_EVERY&&!parent.sitting();i++)goal.tick();
+            helper.assertTrue(parent.sitting()&&NestClaims.claimed(level,nest),"incubating claimed scrape");
+            level.setBlockAndUpdate(nest,Nests.withEggs(eggs,0));
+            org.realisticworldgen.fabric.bird.NestLedger.touch(level,nest);
+            goal.tick();
+            helper.assertTrue(goal.phase()==NestingGoal.Phase.BROOD,"empty bed remains after hatch");
+            level.setBlockAndUpdate(nest,Blocks.STONE.defaultBlockState());
+            for(int i=0;i<NestingGoal.HOLD_EVERY&&goal.canContinueToUse();i++)goal.tick();
+            helper.assertFalse(NestClaims.claimed(level,nest),"dismantled scrape must not renew its claim");
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            parent.addAdditionalSaveData(out);
+            helper.assertTrue(!goal.canContinueToUse()&&parent.nest()==null&&!out.buildResult().contains("NestY")
+                    &&level.getBlockState(nest).is(Blocks.STONE),"forget the address and keep the replacement");
+        } finally {
+            NestClaims.release(level,nest,parent.getUUID(),parent.mate());
+            parent.discard();
+            level.setBlockAndUpdate(nest,original);
+            org.realisticworldgen.fabric.bird.NestLedger.touch(level,nest);
+            level.setBlockAndUpdate(nest.below(),floor);
         }
         helper.succeed();
     }

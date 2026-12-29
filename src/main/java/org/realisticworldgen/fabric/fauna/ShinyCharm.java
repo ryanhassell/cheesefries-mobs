@@ -442,7 +442,8 @@ public final class ShinyCharm {
         boolean fieldHost = (freshFieldHost(animal) && admitsField(animal)) || animal instanceof Gharial;
         boolean barn = animal instanceof HuntingOwl owl && !owl.snowy();
         if (level instanceof WorldGenRegion region && saved != null && !(animal instanceof TropicalFish)
-                && (WildlifeMorphs.minecraft(animal) || fieldHost || barn || animal instanceof MuskOx || animal instanceof DwarfChameleon
+                && (WildlifeMorphs.minecraft(animal) || fieldHost || barn || animal instanceof MuskOx
+                    || animal instanceof WildBoar || animal instanceof DwarfChameleon
                     || animal instanceof LocalHost host && !host.restoredLocalCoat())
                 && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && !restoredMount(animal)
                 && WildlifeMorphs.canRoll(animal)
@@ -457,6 +458,12 @@ public final class ShinyCharm {
                     return;
                 }
                 choice = 1;
+            } else if (animal instanceof WildBoar boar) {
+                if (!BirthHabitat.tianShan(boar, null, chunk)) {
+                    insert.run();
+                    return;
+                }
+                choice = 2;
             } else if (barn) {
                 if (!BirthHabitat.rufousBreast((HuntingOwl) animal, null, chunk)) {
                     insert.run();
@@ -564,6 +571,10 @@ public final class ShinyCharm {
         }
         if (animal instanceof MuskOx ox) {
             if (WildlifeMorphs.canRoll(ox) && whiteFace(ox, MobSpawns.planet(level))) remember(ox, (byte) 1);
+            return;
+        }
+        if (animal instanceof WildBoar boar) {
+            if (WildlifeMorphs.canRoll(boar) && BirthHabitat.tianShan(boar, level, null)) remember(boar, (byte) 2);
             return;
         }
         if (animal instanceof HuntingOwl owl && !owl.snowy()) {

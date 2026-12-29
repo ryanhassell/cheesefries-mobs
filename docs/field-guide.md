@@ -240,6 +240,7 @@ For some animals, the [habitat](https://fauna-minecraftia.reliableion7.chatgpt.s
 
 - Look for African Wild Dogs with white spots across their flanks under tree cover. In open savanna, tan patches are more common.
 - At cooler woodland edges, look for opossums with White forefeet and pale ear tips. Warmer edges favor White cheeks with dark ears and toes. In worlds without planet climates, try birch forests for the first look and swamps for the second. These clues follow [regional differences in Virginia opossums](https://www.depts.ttu.edu/nsrl/publications/downloads/SP04.pdf#page=10).
+- In Windswept Forest, look for Tian Shan wild boars with pale faces and dark forelegs. This coat is a little more common there, though all three coats can occur together. The wooded slopes echo the [Tian Shan range of this regional form](https://www.iucn-wpsg.org/eurasian-wild-boar-detailed).
 - Check Taiga and Old Growth Spruce Taiga for Alpine black squirrels.
 - Look on red sand for the Texas Horned Lizard’s Red soil markings and the Sidewinder’s Pink sand markings. On gravel or gray terracotta, look for Gray and Gray sand respectively.
 - The Fynbos pattern turns up twice as often on new Cape Dwarf Chameleons in the Fynbos biome. Their colors can change with their mood, but the markings stay the same.

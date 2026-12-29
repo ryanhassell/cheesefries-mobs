@@ -91,7 +91,8 @@ public class DefendNestGoal extends Goal {
 
     /** Whether the nest has eggs or chicks in it. */
     private boolean worthDefending(BlockPos nest) {
-        if(!bird.level().hasChunkAt(nest))return false;
+        // A saved address can outlive its claim. Yield to a new holder even during a chase.
+        if(!bird.level().hasChunkAt(nest)||!NestClaims.free(bird.level(),nest,bird.getUUID(),nester.mate()))return false;
         var state=bird.level().getBlockState(nest);
         if(!Nests.anyNest(state)||Nests.speciesOf(state)!=nester.kind().species())return false;
         if(Nests.eggs(state)>0) return true;

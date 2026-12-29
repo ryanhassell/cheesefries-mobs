@@ -18,6 +18,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.realisticworldgen.fabric.Crab;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.Squirrel;
@@ -163,6 +164,21 @@ final class BirthHabitat {
         int x = pos.getX(), z = pos.getZ();
         return highArctic(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
                 && MobSpawns.tundraColumn(planet, x, z);
+    }
+
+    // The Tian Shan coat represents a regional population on wooded mountain
+    // flanks. Only five base buckets can move, outside the reserved roll window.
+    static boolean boarCandidate(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 5 && ShinyCharm.standardFieldCandidate(id);
+    }
+
+    static boolean tianShan(WildBoar boar, ServerLevel level, ChunkAccess generated) {
+        if (!boar.claimFreshCoat() || !boarCandidate(boar.getUUID()) || WildCompanions.bonded(boar)
+                || boar.level().dimension() != Level.OVERWORLD) return false;
+        var pos = boar.blockPosition();
+        var chunk = local(level, generated, pos);
+        return chunk != null && chunk.getPos().contains(pos) && chunk.getPersistedStatus().isOrAfter(ChunkStatus.BIOMES)
+                && biome(chunk, pos).is(Biomes.WINDSWEPT_FOREST);
     }
 
     // Only the first four native UUID buckets can gain a rufous breast.
