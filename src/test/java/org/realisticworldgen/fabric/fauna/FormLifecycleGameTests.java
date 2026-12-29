@@ -5,8 +5,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.ProblemReporter;
@@ -2468,6 +2470,22 @@ public class FormLifecycleGameTests {
                     "warm ground at the same phase retains summer plumage");
             checkPtarmiganSeasons(h, loaded, hit ? 9 : 8);
         }
+        for (boolean hit : new boolean[]{false, true}) {
+            var type = DesertTortoiseContent.DESERT_TORTOISE;
+            var tortoise = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            tortoise.snapTo(Vec3.atBottomCenterOf(pos));
+            tortoise.setUUID(new UUID(0x714752, hit ? 18000 : 4));
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, tortoise, () -> region.addFreshEntityWithPassengers(tortoise));
+            h.assertTrue(rows.size() == index + 1 && savedFieldCoat(h, tortoise) == -1, "shell draw belongs to chunk row");
+            var loaded = type.create(level, EntitySpawnReason.LOAD);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            loaded.setUUID(new UUID(0x714752, hit ? 4 : 18000));
+            ShinyCharm.onSpawn(level, loaded);
+            h.assertTrue(savedFieldCoat(h, loaded) == (hit ? 9 : 8)
+                    && WildlifeJournal.form("desert_tortoise", loaded).equals(hit ? "field_a" : "base"),
+                    "first load preserves generated shell");
+        }
         // Red deer reserve their existing white blaze even on an ordinary hit.
         for (int low : new int[]{7000, 12004, 4}) {
             var deer = RedDeerContent.RED_DEER.create(level, EntitySpawnReason.CHUNK_GENERATION);
@@ -2486,7 +2504,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("sable", "reindeer", "hippo", "marmot", "gemsbok", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "stoat")) {
+        for (String id : java.util.List.of("sable", "reindeer", "hippo", "lion", "marmot", "gemsbok", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2497,18 +2515,20 @@ public class FormLifecycleGameTests {
                 var type = switch (id) {
                     case "reindeer" -> org.realisticworldgen.fabric.HerdContent.REINDEER;
                     case "hippo" -> HippoContent.HIPPO;
+                    case "lion" -> LionContent.LION;
                     case "marmot" -> MarmotContent.MARMOT;
                     case "springbok" -> SpringbokContent.TYPE;
                     case "gemsbok" -> GemsbokContent.TYPE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
                     case "greater_roadrunner" -> RoadrunnerContent.TYPE;
                     case "bearded_vulture" -> VultureContent.TYPE;
+                    case "bluegill" -> SmallFaunaContent.BLUEGILL;
                     case "stoat" -> StoatContent.TYPE;
                     case "sable" -> SmallFaunaContent.SABLE;
                     default -> GharialContent.TYPE;
                 };
                 var animal = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
-                var uuid = new UUID(0x4c4c414d41L, hit ? 21 : 2);
+                var uuid = id.equals("bluegill") ? bluegillId(hit, hit) : new UUID(0x4c4c414d41L, hit ? 21 : 2);
                 animal.setUUID(uuid);
                 animal.snapTo(Vec3.atBottomCenterOf(pos));
                 if (animal instanceof AgeableMob calf) calf.setAge(-24000);
@@ -2520,9 +2540,10 @@ public class FormLifecycleGameTests {
                 var loaded = type.create(level, EntitySpawnReason.LOAD);
                 loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
                 String expected = hit ? "field_a" : "base";
-                String firstForm = id.equals("gemsbok") || id.equals("marmot") ? "base" : expected;
+                String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
+                if (loaded instanceof Bluegill fish) checkBluegill(h, fish, Bluegill.maleOf(uuid), hit ? 9 : 8);
                 if (loaded instanceof AgeableMob calf) {
                     h.assertTrue(calf.isBaby(), id + " generated calf");
                     calf.setAge(0);
@@ -2854,6 +2875,44 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void desertTortoiseKeepsItsShellOnGrowthAndReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = center(h);
+        for (boolean young : new boolean[]{false, true}) for (boolean hit : new boolean[]{false, true}) {
+            var tortoise = DesertTortoiseContent.DESERT_TORTOISE.create(level,
+                    young ? EntitySpawnReason.BREEDING : EntitySpawnReason.NATURAL);
+            tortoise.snapTo(at);
+            tortoise.setUUID(new UUID(0x714752, hit ? 18000 : 4));
+            if (young) tortoise.setAge(-24000);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, tortoise, raw);
+                ShinyCharm.onSpawn(level, old);
+                h.assertTrue(savedFieldCoat(h, old) == raw && WildlifeMorphs.skinPalette(old) == null
+                        && "base".equals(WildlifeJournal.form("desert_tortoise", old)), "legacy shell " + raw);
+            }
+            h.assertTrue(level.addFreshEntity(tortoise), "admit tortoise");
+            try {
+                String expected = hit ? "field_a" : "base";
+                h.assertTrue(!tortoise.claimFreshCoat() && !WildlifeMorphs.eligible(tortoise)
+                        && expected.equals(WildlifeJournal.form("desert_tortoise", tortoise)), "once on admission");
+                var loaded = (DesertTortoise) reload(h, tortoise);
+                h.assertTrue(loaded.isBaby() == young && loaded.male() == tortoise.male(), "preserve body");
+                loaded.setAge(0);
+                loaded.setUUID(new UUID(0x714752, hit ? 4 : 18000));
+                for (var resident : java.util.List.of(tortoise, loaded, reload(h, loaded))) {
+                    ShinyCharm.onSpawn(level, resident);
+                    h.assertTrue(savedFieldCoat(h, resident) == (hit ? 9 : 8)
+                            && expected.equals(WildlifeJournal.form("desert_tortoise", resident))
+                            && !RareCoat.present(resident)
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette("desert_tortoise", expected),
+                                WildlifeMorphs.skinPalette(resident)), "same shell on growth and reload");
+                }
+            } finally { tortoise.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void freshChameleonKeepsOneFieldIdentityThroughEveryState(GameTestHelper h) {
         String id = "dwarf_chameleon";
         var level = h.getLevel();
@@ -3106,6 +3165,60 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void adultLionsOfEitherSexCanKeepSpotsWithoutRerollingCubsOrOldResidents(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var pride = new Lion.Pride(false);
+            var male = LionContent.LION.create(level, EntitySpawnReason.NATURAL);
+            var female = LionContent.LION.create(level, EntitySpawnReason.NATURAL);
+            for (var parent : java.util.List.of(male, female)) {
+                parent.snapTo(center(h), 0, 0);
+                parent.finalizeSpawn(level, level.getCurrentDifficultyAt(parent.blockPosition()), EntitySpawnReason.NATURAL, pride);
+            }
+            h.assertTrue(male.male() && !female.male() && !female.isBaby(), "native pride roles");
+            var cub = (Lion) female.getBreedOffspring(level, male);
+            cub.setBaby(true);
+            cub.snapTo(center(h), 0, 0);
+            for (var lion : java.util.List.of(male, female, cub)) {
+                int low = lion == male ? (hit ? 7000 : 0) : lion == female ? (hit ? 1 : 1001) : (hit ? 12004 : 4);
+                lion.setUUID(new UUID(0x44454552, low));
+                for (int raw = -1; raw <= 7; raw++) {
+                    var old = (Lion) withOldCoat(h, lion, raw);
+                    old.setAge(0);
+                    ShinyCharm.onSpawn(level, old);
+                    h.assertTrue(savedFieldCoat(h, old) == raw && !RareCoat.present(old)
+                            && "base".equals(WildlifeJournal.form("lion", old))
+                            && WildlifeMorphs.skinPalette(old) == null, "legacy lion " + raw);
+                }
+                h.assertTrue(level.addFreshEntity(lion), "lion admission " + low);
+                try {
+                    h.assertTrue(!lion.claimFreshCoat() && !WildlifeMorphs.eligible(lion), "one ordinary draw");
+                    var copy = (Lion) reload(h, lion);
+                    String visible = lion != cub && hit ? "field_a" : "base";
+                    for (var sample : java.util.List.of(lion, copy)) {
+                        h.assertTrue(sample.isBaby() == (lion == cub) && sample.male() == (lion == male)
+                                && savedFieldCoat(h, sample) == (hit ? 9 : 8) && !RareCoat.present(sample)
+                                && visible.equals(WildlifeJournal.form("lion", sample))
+                                && java.util.Objects.equals(WildlifeMorphs.skinPalette(sample),
+                                        WildlifeMorphs.skinPalette("lion", visible)), "visible lion " + low);
+                    }
+                    copy.setAge(0);
+                    copy.setUUID(new UUID(0x44454552, hit ? 4 : 12004));
+                    ShinyCharm.onSpawn(level, copy);
+                    String grown = hit ? "field_a" : "base";
+                    h.assertTrue(savedFieldCoat(h, copy) == (hit ? 9 : 8) && !RareCoat.present(copy)
+                            && grown.equals(WildlifeJournal.form("lion", copy))
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette(copy),
+                                    WildlifeMorphs.skinPalette("lion", grown)), "adult lion " + low);
+                } finally {
+                    lion.discard();
+                }
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void marmotsRevealTheirSavedRustySnoutsOnlyAfterGrowth(GameTestHelper h) {
         var level = h.getLevel();
         var type = MarmotContent.MARMOT;
@@ -3241,6 +3354,96 @@ public class FormLifecycleGameTests {
                 eel.discard();
             }
         }
+        h.succeed();
+    }
+
+    // All four UUIDs roll zero for rarity. Sex and the ordinary draw vary independently.
+    private static UUID bluegillId(boolean male, boolean hit) {
+        int low = male ? (hit ? 12000 : 0) : (hit ? 41000 : 16000);
+        return new UUID(0x4247494c, low);
+    }
+
+    private static void checkBluegill(GameTestHelper h, Bluegill fish, boolean male, int stored) {
+        boolean marked = stored == 9;
+        var skin = WildlifeMorphs.skinPalette(fish);
+        h.assertTrue(fish.male() == male && savedFieldCoat(h, fish) == stored
+                && !WildlifeMorphs.eligible(fish) && !RareCoat.present(fish)
+                && (marked ? "field_a" : "base").equals(WildlifeJournal.form("bluegill", fish))
+                && (marked ? skin != null && "bluegill.field_a".equals(skin.design()) : skin == null),
+                "bluegill male=" + male + " stored=" + stored);
+    }
+
+    private static CompoundTag bluegillBucket(Bluegill fish) {
+        var bucket = fish.getBucketItemStack();
+        fish.saveToBucketTag(bucket);
+        return bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+    }
+
+    private static Bluegill releaseBluegill(GameTestHelper h, CompoundTag tag, UUID id) {
+        var fish = SmallFaunaContent.BLUEGILL.create(h.getLevel(), EntitySpawnReason.BUCKET);
+        fish.setUUID(id);
+        fish.loadFromBucketTag(tag);
+        fish.setFromBucket(true);
+        ShinyCharm.onSpawn(h.getLevel(), fish);
+        h.assertTrue(id.equals(fish.getUUID()) && fish.fromBucket() && fish.shouldBeSaved(), "released bluegill persists");
+        return fish;
+    }
+
+    static Bluegill emptyBluegillBucket(GameTestHelper h, ServerPlayer player, ItemStack bucket, BlockPos at) {
+        var level = h.getLevel();
+        ((net.minecraft.world.item.MobBucketItem) bucket.getItem()).checkExtraContent(player, level, bucket, at);
+        var occupants = level.getEntitiesOfClass(Bluegill.class, new net.minecraft.world.phys.AABB(at).inflate(1));
+        h.assertTrue(occupants.size() == 1 && occupants.getFirst().fromBucket(), "one released bluegill");
+        return occupants.getFirst();
+    }
+
+    @GameTest
+    public void bluegillKeepSexAndFinRimsAcrossBucketsAndReloads(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = center(h);
+        String key = "realistic_worldgen:coat";
+        for (boolean male : new boolean[]{false, true}) for (boolean hit : new boolean[]{false, true}) {
+            var fish = SmallFaunaContent.BLUEGILL.create(level, EntitySpawnReason.NATURAL);
+            fish.setUUID(bluegillId(male, hit));
+            fish.snapTo(at);
+            int stored = hit ? 9 : 8;
+            h.assertTrue(fish.male() == male && ShinyCharm.roll(fish.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(fish.getUUID()) == stored, "fixed bluegill draw");
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (Bluegill) withOldCoat(h, fish, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkBluegill(h, old, male, raw);
+                var tag = bluegillBucket(old);
+                h.assertFalse(tag.contains(key), "legacy capture cannot manufacture a fin decision " + raw);
+                if (raw >= 0) tag.putByte(key, (byte) raw);
+                checkBluegill(h, releaseBluegill(h, tag, bluegillId(!male, true)), male, -1);
+            }
+            SmallFaunaStock.prepare(fish, at.x, at.y, at.z, 0);
+            fish.finalizeSpawn(level, level.getCurrentDifficultyAt(fish.blockPosition()), EntitySpawnReason.NATURAL, null);
+            h.assertTrue(level.addFreshEntity(fish), "admit stocked bluegill");
+            try {
+                h.assertFalse(fish.shouldBeSaved() || fish.claimFreshCoat(), "one draw without retaining temporary stock");
+                fish.setPersistenceRequired();
+                checkBluegill(h, fish, male, stored);
+                var saved = (Bluegill) reload(h, fish);
+                saved.setUUID(bluegillId(male, !hit));
+                ShinyCharm.onSpawn(level, saved);
+                checkBluegill(h, saved, male, stored);
+                var tag = bluegillBucket(saved);
+                h.assertTrue(tag.getByteOr(key, (byte) -1) == stored, "bucket carries both hits and misses");
+                var released = releaseBluegill(h, tag, bluegillId(!male, !hit));
+                checkBluegill(h, released, male, stored);
+                var copy = (Bluegill) reload(h, released);
+                h.assertTrue(copy.fromBucket(), "bucket provenance survives reload");
+                checkBluegill(h, copy, male, stored);
+            } finally { fish.discard(); }
+        }
+        checkBluegill(h, releaseBluegill(h, new CompoundTag(), bluegillId(true, true)), true, -1);
+        var blank = new ItemStack(SmallFaunaContent.BUCKET_OF_BLUEGILL);
+        var original = emptyBluegillBucket(h, h.makeMockServerPlayerInLevel(), blank, BlockPos.containing(at));
+        try {
+            checkBluegill(h, original, Bluegill.maleOf(original.getUUID()), -1);
+        } finally { original.discard(); }
         h.succeed();
     }
 

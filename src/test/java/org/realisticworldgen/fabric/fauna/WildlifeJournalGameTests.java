@@ -17,6 +17,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.ItemStackWithSlot;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
@@ -34,6 +35,7 @@ import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
@@ -256,6 +258,58 @@ public class WildlifeJournalGameTests {
             }
         }
         helper.assertTrue(remaining.isEmpty(),name+" unreachable forms "+remaining);
+    }
+
+    @GameTest
+    public void bluegillFinRimsCountOnlyOnASightedFishAfterRelease(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var guide = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = guide.getCriterion("bluegill.base");
+        var rims = guide.getCriterion("bluegill.field_a");
+        h.assertTrue(base != null && rims != null, "two ordinary bluegill entries");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var target = origin.add(0, player.getEyeHeight() - .15, 2);
+        var fish = SmallFaunaContent.BLUEGILL.create(level, EntitySpawnReason.NATURAL);
+        fish.setUUID(new UUID(0x4247494c, 72000));
+        fish.snapTo(target);
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        Bluegill released = null;
+        try {
+            h.assertTrue(level.addFreshEntity(fish) && !fish.male(), "admit marked female");
+            player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+            player.interactOn(fish, InteractionHand.MAIN_HAND, Vec3.ZERO);
+            var bucket = player.getMainHandItem();
+            h.assertTrue(fish.isRemoved() && bucket.is(SmallFaunaContent.BUCKET_OF_BLUEGILL), "caught bluegill");
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(base.isDone() || rims.isDone(), "capture is not a sighting");
+            released = FormLifecycleGameTests.emptyBluegillBucket(h, player, bucket, from.south(2));
+            h.assertTrue(!released.getUUID().equals(fish.getUUID()) && !released.male()
+                    && "field_a".equals(WildlifeJournal.form("bluegill", released)), "female keeps rims under a new UUID");
+            released.snapTo(target);
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(base.isDone() || rims.isDone(), "wall hides the fish");
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(rims.isDone() && !base.isDone(), "only visible fin rims earn credit");
+            h.assertFalse(journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone()
+                    || journal.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2"))).hasProgress(),
+                    "pale fin rims grant no rare credit");
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+            if (!fish.isRemoved()) fish.discard();
+            if (released != null) released.discard();
+        }
+        h.succeed();
     }
 
     @GameTest

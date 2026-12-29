@@ -40,6 +40,10 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("bearded_vulture");
     }
 
+    @Test void aBoundBluegillPageDoesNotRevealPaleFinRims() {
+        assertHiddenUntilSeen("bluegill");
+    }
+
     private static void assertHiddenUntilSeen(String id) {
         var index = new FaunaIndex(java.util.Set.of(id));
         var standard = new Entry(id, "base", false, "", 0, 0);

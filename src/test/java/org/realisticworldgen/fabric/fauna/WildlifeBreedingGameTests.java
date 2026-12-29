@@ -17,6 +17,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -33,7 +34,9 @@ import org.realisticworldgen.fabric.SugarGlider;
 import org.realisticworldgen.fabric.bird.BirdBurrowBlock;
 import org.realisticworldgen.fabric.bird.BirdContent;
 import org.realisticworldgen.fabric.bird.BirdEggs;
+import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.DefendNestGoal;
+import org.realisticworldgen.fabric.bird.EggClock;
 import org.realisticworldgen.fabric.bird.NestClaims;
 import org.realisticworldgen.fabric.bird.NestingGoal;
 import org.realisticworldgen.fabric.mob.ColonyDenGoal;
@@ -134,6 +137,62 @@ public class WildlifeBreedingGameTests {
     @GameTest
     public void vultureDropsOnlyOneRealBone(GameTestHelper helper) {
         AnimalCarryChecks.withStone(helper,AnimalCarryChecks::droppedBone);
+    }
+
+    @GameTest
+    public void kingfisherChickIgnoresIncubatingHedgeCup(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        var below=level.getBlockState(at.below());
+        var old=level.getBlockState(at);
+        var cup=BirdNestBlock.laid(BirdContent.BIRD_NEST.defaultBlockState(),BirdEggs.Species.ROBIN)
+                .setValue(BirdNestBlock.HATCH,EggClock.CRACKED);
+        var chick=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.BREEDING);
+        try {
+            level.setBlockAndUpdate(at.below(),Blocks.OAK_LEAVES.defaultBlockState().setValue(BlockStateProperties.PERSISTENT,true));
+            level.setBlockAndUpdate(at,cup);
+            chick.setAge(EggClock.CHICK_AGE);
+            chick.snapTo(Vec3.atCenterOf(at));
+            chick.getGoalSelector().tick();
+            helper.assertTrue(chick.pinPoint()==null&&level.getBlockState(at)==cup,"no kingfisher pin over a robin egg");
+        } finally {
+            level.setBlockAndUpdate(at.below(),below);
+            level.setBlockAndUpdate(at,old);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void kingfisherChickResumesAtOpenBankAndReleasesAfterCollapse(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(3,3,3));
+        var old=level.getBlockState(at);
+        var bank=BirdBurrowBlock.carved(Blocks.DIRT.defaultBlockState(),Direction.EAST,BirdEggs.Species.KINGFISHER);
+        var used=BirdBurrowBlock.withEggs(bank,0);
+        var chick=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.BREEDING);
+        var copy=FaunaTwoContent.KINGFISHER.create(level,EntitySpawnReason.LOAD);
+        try {
+            level.setBlockAndUpdate(at,used);
+            chick.setAge(EggClock.CHICK_AGE);
+            chick.snapTo(BirdBurrowBlock.chickSpot(at,bank,net.minecraft.util.RandomSource.create(9)));
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            chick.saveWithoutId(out);
+            copy.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+            var goals=copy.getGoalSelector();
+            goals.tick();
+            var pin=copy.pinPoint();
+            helper.assertTrue(pin!=null&&BlockPos.containing(pin).equals(at.east())&&!copy.isPushable(),
+                    "reloaded hatchling settles outside the solid bank");
+            level.setBlockAndUpdate(at,used.setValue(BirdBurrowBlock.HATCH,EggClock.VERY_CRACKED));
+            goals.tick();
+            helper.assertTrue(pin.equals(copy.pinPoint()),"ordinary aging keeps the same perch");
+            level.setBlockAndUpdate(at,BirdBurrowBlock.collapsed(used));
+            goals.tick();
+            helper.assertTrue(copy.pinPoint()==null&&copy.isPushable(),"collapsed bank releases the chick");
+        } finally {
+            level.setBlockAndUpdate(at,old);
+        }
+        helper.succeed();
     }
 
     @GameTest

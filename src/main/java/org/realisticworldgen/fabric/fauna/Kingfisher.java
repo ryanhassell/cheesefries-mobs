@@ -65,7 +65,7 @@ import java.util.UUID;
  *      ({@link NestSites.Finder#BANK_BURROW}, under {@code mobGriefing}), lays 4 white eggs there, and sitting is being IN the
  *      burrow: invisible, no collision, a sound-only presence for 200 to 600 ticks, then out at the mouth for a while, then in
  *      again. {@link Territory} 24 along the water; {@link Courtship} FEED (the male offers a fish to the hen).</li>
- *  <li>CHICK: a baby kingfisher is pinned in the burrow's cavity by its own nestling goal ({@link Brood#pinAt}) until it can fly,
+ *  <li>CHICK: a baby kingfisher is pinned at its burrow mouth by its own nestling goal until it can fly,
  *      begs when a parent is within 8 and crouches when something comes near.</li>
  *  <li>A predator that gets full: {@link PlungeRules#fishes} (its belly, or young to feed). Every target goes through
  *      {@link Spots} (claimed and jittered): a fish cell is picked and claimed, the splash point is a jittered point of it.</li></ul>
@@ -110,6 +110,7 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     private BlockPos returnCell;
     private float lastWorth=.2F;
     private Brood.Pin pin;
+    private BlockPos chickBank;
     private int crouchTicks,nestlingBeat;
 
     /** Client only, eased from the synced values. */
@@ -494,13 +495,15 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     // ---------------------------------------------------------------- the burrow
 
     private Direction burrowFacing() {
-        var nest=nest();
+        var facing=opening(nest());
+        return facing!=null&&facing.getAxis().isHorizontal()?facing:null;
+    }
+    private Direction opening(BlockPos nest) {
         if(nest==null||!level().hasChunkAt(nest)) return null;
         var state=level().getBlockState(nest);
         if(!(state.getBlock() instanceof BirdBurrowBlock)
                 ||state.getValue(BirdBurrowBlock.SPECIES)!=BirdEggs.Species.KINGFISHER) return null;
-        var facing=state.getValue(BirdBurrowBlock.FACING);
-        return facing.getAxis().isHorizontal()?facing:null;
+        return state.getValue(BirdBurrowBlock.FACING);
     }
     /** SITTING IS BEING IN THE BURROW: invisible, no collision, silent but for its calls; out at the mouth between stays. */
     @Override public void setSitting(boolean down) {
@@ -552,6 +555,8 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
 
     private void nestlingTick() {
         if(pin==null) return;
+        // The block or the bird can move between full goal-selector passes.
+        if(!stillAtMouth()) {releaseChick();return;}
         setDeltaMovement(Vec3.ZERO);
         var at=Brood.hold(position(),pin.point());
         if(position().distanceTo(pin.point())>Brood.TOLERANCE) setPos(at.x,at.y,at.z);
@@ -566,26 +571,53 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
         if(crouchTicks>0&&--crouchTicks==0) setCrouch(false);
     }
 
-    /** Pins a chick on its burrow until it can fly (Brood's rule), the nest goal's own for a perch bird. */
+    private boolean nestlingFree() {
+        return isAlive()&&isBaby()&&Brood.pinned(getAge())&&!isPassenger()&&!mayBeLeashed();
+    }
+    private boolean openMouth(BlockPos mouth) {
+        return level().hasChunkAt(mouth)&&level().getBlockState(mouth).isAir();
+    }
+    private boolean stillAtMouth() {
+        if(pin==null||!nestlingFree()) return false;
+        var mouth=BlockPos.containing(pin.point());
+        if(!blockPosition().equals(mouth)&&!blockPosition().equals(chickBank)) return false;
+        var face=opening(chickBank);
+        return face!=null&&chickBank.relative(face).equals(mouth)&&openMouth(mouth);
+    }
+    private void releaseChick() {
+        pin=null;chickBank=null;setBeg(false);setCrouch(false);crouchTicks=0;
+    }
+
+    /** BirdBurrowBlock.chickSpot puts the chick outside the bank, in the cell the opening faces. */
     private final class NestlingGoal extends Goal {
         private int beat;
         NestlingGoal() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK,Flag.JUMP));}
         private int rank() {return (int)Math.floorMod(getUUID().getLeastSignificantBits(),4L);}
+        private boolean settle(BlockPos bank) {
+            var face=opening(bank);
+            if(face==null) return false;
+            var mouth=bank.relative(face);
+            // Also rescue a crowded hatch or old save inside this bank, never reach through its back.
+            if((!blockPosition().equals(mouth)&&!blockPosition().equals(bank))||!openMouth(mouth)) return false;
+            var seat=Brood.pin(BirdNestBlock.Kind.BURROW,bank,face,null,0,rank());
+            // The bank is solid. Keep the rank offsets, with the centre .40 into the air cell.
+            pin=face==Direction.UP?seat:new Brood.Pin(seat.point().relative(face,.60),seat.yaw());
+            chickBank=bank;
+            return true;
+        }
         @Override public boolean canUse() {
-            if(!isBaby()||!Brood.pinned(getAge())) return false;
-            if(--beat>0) return false;
+            if(!nestlingFree()||--beat>0) return false;
             beat=10;
-            for(var p:new BlockPos[]{blockPosition(),blockPosition().below(),blockPosition().above()}) {
-                var found=Brood.pinAt(level(),p,rank());
-                if(found!=null) {pin=found;return true;}
-            }
+            var here=blockPosition();
+            if(settle(here)||settle(here.below())) return true;
+            for(var side:Direction.Plane.HORIZONTAL) if(settle(here.relative(side))) return true;
             return false;
         }
-        @Override public boolean canContinueToUse() {return pin!=null&&isBaby()&&Brood.pinned(getAge());}
+        @Override public boolean canContinueToUse() {return stillAtMouth();}
         @Override public boolean requiresUpdateEveryTick() {return true;}
         @Override public void start() {getNavigation().stop();}
         @Override public void tick() {getNavigation().stop();}
-        @Override public void stop() {pin=null;setBeg(false);setCrouch(false);crouchTicks=0;}
+        @Override public void stop() {releaseChick();}
     }
     // Vanilla saves NoGravity, but the burrow stay and the pause at its mouth end on unload.
     @Override protected double getDefaultGravity() {return pin!=null||inBurrow()||outLeft>0?0:super.getDefaultGravity();}

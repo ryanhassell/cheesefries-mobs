@@ -75,7 +75,15 @@ import java.util.UUID;
  *  {@link #individual}, {@link #inWater()} (vanilla), {@link #swim}, {@link #flee}, {@link #variant} (0), {@link #male}
  *  (the male is the one with the bright breast), {@link #fan} (0..1 sweep phase) and {@link #guard} (0..1, eased). The
  *  temporary renderer draws vanilla's cod model; the look reads these. */
-public final class Bluegill extends AbstractFish implements SmallFauna {
+public final class Bluegill extends AbstractFish implements SmallFauna, ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh = freshCoat && !fromBucket();
+        freshCoat = false;
+        return fresh;
+    }
+
     /** Share of bluegills that are males, in percent. */
     public static final int MALE_PERCENT=60;
     /** Nest rules: spots this many blocks apart on a lattice; water this deep (blocks above the bed); how far from itself a male looks for a spot. */
@@ -211,6 +219,8 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
         CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->tag.putBoolean("Male",male()));
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
+        // Release creates a new UUID. Even an unmarked old bucket must close the draw.
+        freshCoat = false;
         super.loadFromBucketTag(tag);
         tag.getBoolean("Male").ifPresent(male->entityData.set(CAPTURED_SEX,(byte)(male?1:-1)));
     }
@@ -245,6 +255,8 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
         }
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // Older residents have no saved fin decision and keep the original fins.
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         entityData.set(CAPTURED_SEX,input.getByteOr("CapturedSex",(byte)0));
         int x=input.getIntOr("NestX",Integer.MIN_VALUE);
@@ -255,7 +267,7 @@ public final class Bluegill extends AbstractFish implements SmallFauna {
 
     /** A stable 0..1 from the UUID, for asymmetry (the ear flap, the bars). */
     public float individual() {return (float)((getUUID().getLeastSignificantBits()>>>8)&0xFF)/255F;}
-    /** The look has one colour form. */
+    /** One native body. The fin marking is independent of sex and pose. */
     public int variant() {return 0;}
     public boolean male() {
         byte captured=entityData.get(CAPTURED_SEX);

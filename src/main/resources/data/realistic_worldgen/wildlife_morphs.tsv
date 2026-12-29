@@ -24,7 +24,7 @@ bighorn_sheep	base,warm	-	ink	-	-
 bison	base	-	-	-	-
 black_bear	coat_0,coat_1,coat_2	-	-	-	-
 blind_cave_fish	base,warm	-	ink	-	-
-bluegill	base	-	-	-	-
+bluegill	base,field_a	-	ink	-	-
 bobbit_worm	base	-	-	-	-
 brine_shrimp_swarm	base	-	-	-	-
 brook_trout	base	shiny	-	-	standard
@@ -49,7 +49,7 @@ crocodile	base,warm	-	ink	-	-
 cuttlefish	base	-	-	-	-
 dart_frog	strawberry,azureus,golden,green_black,yellow_banded	shiny	-	-	standard
 decorator_crab	base	-	-	-	-
-desert_tortoise	base	-	-	-	-
+desert_tortoise	base,field_a	-	ink	-	-
 dipper	base,warm	-	ink	-	-
 dragonfly	base	-	-	-	-
 duck	base	-	-	-	-
@@ -100,7 +100,7 @@ krill_swarm	base	-	-	-	-
 lava_lizard	base,ash,obsidian	-	-	-	-
 leafcutter_ant	base	-	-	-	-
 lesser_egyptian_jerboa	base	-	-	-	-
-lion	base	-	-	-	-
+lion	base,field_a	-	ink	-	-
 lizard	base,sandy	-	-	-	-
 lynx	base,warm	shiny	ink	-	standard
 macaw	scarlet,blue	-	-	-	-

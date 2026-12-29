@@ -1,0 +1,20 @@
+@art 1
+@name rims
+@kind flat
+@size 32x20
+@palette-limit 4-6
+[palette base]
+1 = fffbe0 rim.ivory
+2 = ffefbc rim.cream
+3 = f4dda0 rim.straw
+4 = e2ca84 rim.amber
+
+[dorsal.edge 10x1 @ 18,5]
+2123113212
+
+[tail.edge 4x5 @ 18,10]
+1..1
+2..2
+.44.
+3..3
+1..1

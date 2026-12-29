@@ -26,7 +26,15 @@ import org.realisticworldgen.fabric.mob.*;
 import java.util.List;
 import java.util.UUID;
 
-public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,MobBehaviour.Keeps {
+public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,MobBehaviour.Keeps,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     public enum Work {IDLE,WALK,TROT,RUN,CROUCH,STALK,POUNCE,FEED,REST,ROAR,GROWL_TELL,CUB_PLAY,SLEEP,SWIPE,LOOK_LEFT,DRINK}
     private static final EntityDataAccessor<Boolean> MALE=SynchedEntityData.defineId(Lion.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Lion.class,EntityDataSerializers.BYTE);
@@ -237,6 +245,7 @@ public final class Lion extends Animal implements Mind.Holder,MobBehaviour.Alarm
         out.putBoolean("Male",entityData.get(MALE));out.putLong("LastMeal",lastMeal);out.putLong("LastRoar",lastRoar);
     }
     @Override public void readAdditionalSaveData(ValueInput in) {
+        freshCoat=false;
         super.readAdditionalSaveData(in);
         mind().load(in);
         entityData.set(MALE,in.getBooleanOr("Male",false));

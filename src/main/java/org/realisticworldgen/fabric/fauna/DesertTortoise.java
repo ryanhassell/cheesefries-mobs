@@ -63,7 +63,15 @@ import java.util.function.Predicate;
  *
  *  <p>THE RENDER CONTRACT ({@link State}, {@link #state()}, {@link #phase()}, {@link #withdrawn()}, {@link #male()},
  *  {@link #individual()}): the install animates every state; {@code DesertTortoiseRenderState} carries them. */
-public final class DesertTortoise extends Animal implements Mind.Holder,MobBehaviour.Withdraws,MobBehaviour.Keeps,MobBehaviour.Busy {
+public final class DesertTortoise extends Animal implements Mind.Holder,MobBehaviour.Withdraws,MobBehaviour.Keeps,MobBehaviour.Busy,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     /** Every state the model draws (design 9). */
     public enum State {IDLE,WALK,GRAZE,DIG,WITHDRAW,BURROW_REST,BRUMATE,SWIM}
 
@@ -323,6 +331,8 @@ public final class DesertTortoise extends Animal implements Mind.Holder,MobBehav
         if(burrow!=null) {output.putInt("BurrowX",burrow.getX());output.putInt("BurrowY",burrow.getY());output.putInt("BurrowZ",burrow.getZ());}
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        // A resident without a saved draw keeps its original shell.
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         mind().load(input);
         entityData.set(MALE,input.getBooleanOr("Male",false));

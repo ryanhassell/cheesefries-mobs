@@ -549,7 +549,7 @@ public final class ShinyCharm {
                 CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, value));
             return;
         }
-        if (mob instanceof Seahorse) {
+        if (mob instanceof Seahorse || mob instanceof Bluegill) {
             // Preserve the actual hit OR miss. Never manufacture a legacy UUID coat on capture.
             Byte choice = stored(mob);
             if (choice != null && (choice == FRESH_BASE || choice == FRESH_FIELD_A) && WildlifeMorphs.canRoll(mob))
@@ -575,6 +575,12 @@ public final class ShinyCharm {
         if (mob instanceof TropicalFish) return;
         if (saved != null && WildlifeMorphs.hasRoll(mob)) {
             byte value = tag.getByteOr(STORED_COAT, (byte) -1);
+            if (mob instanceof Bluegill) {
+                // A retired ordinary or rare slot cannot become a fin marking on release.
+                if (tag.get(STORED_COAT) instanceof ByteTag && (value == FRESH_BASE || value == FRESH_FIELD_A))
+                    remember(mob, value);
+                return;
+            }
             // The common hook precedes Seahorse.setVariant. Inspect the saved host, not constructor yellow.
             if (mob instanceof Seahorse) {
                 if (tag.getIntOr("Variant", -1) == SeahorseRules.Variant.YELLOW.ordinal()

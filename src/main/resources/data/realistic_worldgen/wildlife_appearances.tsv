@@ -24,6 +24,7 @@ beaver.pale	field	*	Blond brown	Tufts of straw-brown hair lighten the back above
 beaver.shiny	field	*	Piebald	Uneven white patches cross the brown shoulders and flanks.	https://martinezbeavers.org/a-rare-beaver-sight-to-see/
 bighorn_sheep.warm	field	*	Slate desert bighorn	White patches around the eyes and rump stand out against a slate-gray coat.	https://wildlife.ca.gov/Conservation/Mammals/Bighorn-Sheep/Desert/Peninsular/Conservation
 blind_cave_fish.warm	field	*	Brown flecks	A few brown flecks mark the pale body behind the eyeless head.	https://journals.plos.org/plosgenetics/article?id=10.1371%2Fjournal.pgen.1000326
+bluegill.field_a	field	base	Pale fin rims	Look for a cream edge along the dorsal fin and around both lobes of the tail. Some coppernose bluegill have these pale margins.	https://extension.rwfm.tamu.edu/wp-content/uploads/sites/8/2013/10/Species-Profiles-for-Stocking.pdf#page=1
 brook_trout.shiny	field	*	Aurora trout	A band of steel blue separates the unmarked olive back from the silver sides.	https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/eligibility-aurora-trout-2011.html
 brown_bear.shiny	field	*	Tibetan collar	Look for a broken straw-colored collar and a thin pale streak along the flank.	https://www.cambridge.org/core/journals/oryx/article/tibetan-brown-bear-recorded-in-changthang-ladakh-india/D3D9542E9EBA16EF018D63205ED352E3
 burrowing_owl.field_a	field	base	White spotting	Bright white spots stand out against the adult’s brown back and folded wings.	https://www.allaboutbirds.org/guide/burrowing_owl/id
@@ -39,6 +40,7 @@ chorus_oracle.shiny	lore	*	Amber blossom	A single golden flower marks an oracle 
 crayfish.shiny	field	calico	Blue right half	Follow the line down the back. The right half is blue and the left is gray-green, right down to the tail.	https://scholarworks.uni.edu/pias/vol76/iss1/64/
 crocodile.warm	field	*	Unblotched back	The back is evenly olive, with dark bars across the tail.	https://www.worldlandtrust.org/species/nile-crocodile/?sci=Crocodylus+niloticus
 dart_frog.shiny	field	strawberry	Orange flanks	Orange flanks separate the brown back from the blue-marbled legs.	https://journals.ku.edu/reptilesandamphibians/article/view/14158
+desert_tortoise.field_a	field	base	Yellow centers	Warm yellow centers stand out on the dark brown plates along the dome of the shell.	https://cec.org/files/documents/publications/11699-sustainable-trade-in-turtles-and-tortoises-action-plan-north-america-en.pdf#page=35
 dipper.warm	field	*	Black-bellied	The white bib meets the charcoal belly with no chestnut band between them.	https://www.birdsinbulgaria.org/birds.php?id=1619&l=en&semeystvo=45&type=bird&vid=273
 dung_beetle.warm	field	*	Bronze	A narrow seam divides the bronze wing cases just behind the thorax.	https://researchspace.ukzn.ac.za/server/api/core/bitstreams/0eea9e8b-c75b-4642-8ef0-a0c87bc79155/content#page=45
 dwarf_chameleon.field_a	field	base	Fynbos	Small green scales run along the flanks without a bright stripe.	https://opus.sanbi.org/sanbiserver/api/core/bitstreams/fd60b487-796e-49a3-a067-e2e4a6a245d8/content#page=2
@@ -75,6 +77,7 @@ jaguar.warm	field	*	Multi-dot rosettes	Two or more dark spots sit inside the lar
 jaguar.shiny	field	*	Melanistic	Dark rosettes show through the jaguar’s nearly black coat where the light catches its back.	https://www.intechopen.com/chapters/56135
 kakapo.warm	field	*	Green	Leaf green shows between dark bars on the crown, back and folded wings.	https://www.auckland.ac.nz/en/news/2024/09/11/how-the-kakapo-got-its-colours.html
 kingfisher.warm	field	*	Blue ear patch	A light blue patch sits just behind the eye, above a white blaze on the neck.	https://nus.atlassian.net/wiki/spaces/TAX/pages/38206609/Alcedo%2Batthis%2B-%2BCommon%2BKingfisher
+lion.field_a	field	base	Retained spots	Some adult lions keep faint brown spots on their legs and along the belly. Look just above the hind paws.	https://www.ufs.ac.za/natagri/departments-and-divisions/animal-science-home/alpru/alpru-home/unlisted-pages/predator-species/lion
 lynx.warm	field	*	Unspotted	The cheeks are striped, yet the back and sides are free of spots.	https://www.iop.krakow.pl/pobierz-publikacje%2C2076#page=7
 lynx.shiny	field	*	Open rosettes	The rosettes on this lynx’s sides have dark rear edges and open toward the head.	https://www.iop.krakow.pl/pobierz-publikacje%2C2076#page=7
 malayan_colugo.warm	field	*	Rufous mottled	Buff blotches spread across the reddish brown back and onto the folds of the gliding membrane.	https://www.mybis.gov.my/art/338

@@ -198,17 +198,19 @@ class JournalCoatTests {
             boolean rare = form.equals("shiny");
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
-                    || key.equals("bearded_vulture.field_a") || key.equals("burrowing_owl.field_a")
+                    || key.equals("bearded_vulture.field_a") || key.equals("bluegill.field_a")
+                    || key.equals("burrowing_owl.field_a")
                     || key.equals("red_deer.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
                     || key.equals("ptarmigan.field_a")
                     || key.equals("sable.field_a")
                     || key.equals("hedgehog.field_a")
+                    || key.equals("desert_tortoise.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
                     || key.equals("gemsbok.field_a") || key.equals("greater_roadrunner.field_a")
                     || key.equals("plains_zebra.field_a") || key.equals("springbok.field_a")
                     || key.equals("stoat.field_a")
-                    || key.equals("marmot.field_a") || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
+                    || key.equals("lion.field_a") || key.equals("marmot.field_a") || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
                     || key.equals("hippo.field_a") || key.equals("reindeer.field_a"));
             var marks = FieldMarks.get(species, form);
             var ink = WildlifeMorphs.skinPalette(species, form);
@@ -394,6 +396,37 @@ class JournalCoatTests {
         for (int count : changed) assertTrue(count > 0, "Each neck and breast face needs ink");
     }
 
+    @Test void bluegillFinRimsFollowBothSidesOfTheMovingFinsOnEachSex() throws IOException {
+        String id = "bluegill";
+        var source = BluegillRenderer.texture(true);
+        assertEquals(source, FaunaStudies.body(id, "base").texture());
+        assertEquals(source, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Pale fin rims", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        for (boolean male : new boolean[]{true, false}) {
+            var nativeSkin = BluegillRenderer.texture(male);
+            var marked = MorphTextures.paintedId(nativeSkin, ink);
+            assertEquals("textures/coat/bluegill.field_a/" + (male ? "male.png" : "female.png"), marked.getPath());
+            var original = open(nativeSkin);
+            var rims = open(marked);
+            for (int y = 0; y < 20; y++) for (int x = 0; x < 32; x++) {
+                int before = original.getRGB(x, y), after = rims.getRGB(x, y);
+                assertEquals(before >>> 24, after >>> 24);
+                // Twin faces of two moving planes. The tail edge steps inward at its notch.
+                boolean dorsal = y == 5 && x >= 18 && x < 28;
+                boolean tail = y >= 10 && y <= 14
+                        && (y == 12 ? x == 19 || x == 20 : x == 18 || x == 21);
+                if (dorsal || tail) {
+                    assertEquals(255, after >>> 24);
+                    assertNotEquals(before, after);
+                    assertEquals(after, rims.getRGB((dorsal ? 45 : 39) - x, y));
+                } else {
+                    assertEquals(before, after, "Unexpected mark at " + x + "," + y);
+                }
+            }
+        }
+    }
+
     @Test void vultureCollarFollowsBothCleanAndOchreBreasts() throws IOException {
         String id = "bearded_vulture";
         var clean = FaunaStudies.body(id, "base").texture();
@@ -432,6 +465,41 @@ class JournalCoatTests {
         }
         assertTrue(near > 0 && far > 0 && right > 0 && left > 0, "both chest halves and both shoulders");
         assertTrue(gap >= 4, "ochre still shows through the break");
+    }
+
+    @Test void yellowCentersUseTheMaleGuideShellAndKeepAllThreeBodies() throws IOException {
+        String id = "desert_tortoise";
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        var guide = FaunaStudies.body(id, "base").texture();
+        assertEquals(DesertTortoiseRenderer.MALE, guide);
+        assertEquals(guide, FaunaStudies.body(id, "field_a").texture());
+        for (boolean young : new boolean[]{false, true}) for (boolean male : new boolean[]{false, true}) {
+            var original = DesertTortoiseRenderer.textureOf(young, male);
+            var painted = MorphTextures.paintedId(original, ink);
+            String kind = young ? "young" : male ? "male" : "female";
+            assertEquals("textures/coat/desert_tortoise.field_a/desert_tortoise_"+kind+".png", painted.getPath());
+            var a = open(original);
+            var b = open(painted);
+            assertEquals(32, b.getWidth());
+            assertEquals(32, b.getHeight());
+            int edits = 0;
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+                int u = a.getRGB(x,y), v = b.getRGB(x,y);
+                assertEquals(u >>> 24, v >>> 24);
+                if (u == v) continue;
+                boolean rim = young ? y < 4 && x < 12 : y < 6 && x < 18;
+                boolean crown = young ? y >= 4 && y < 7 && x < 8 : y >= 6 && y < 11 && x < 14;
+                assertTrue(rim || crown, "only the two shell boxes");
+                edits++;
+            }
+            assertEquals(young ? 46 : 96, edits);
+            if (young) assertEquals(0xfff5ce7c, b.getRGB(2,4));
+            else {
+                assertEquals(0xffd8a353, b.getRGB(5,6));
+                assertEquals(0xffeab85d, b.getRGB(5,8));
+                assertEquals(0xff593727, b.getRGB(4,6));
+            }
+        }
     }
 
     @Test void splitStripesUseOnlyTheJungleBody() throws IOException {
@@ -1072,6 +1140,44 @@ class JournalCoatTests {
             else fail("Outside gemsbok face at "+x+","+y);
         }
         for (int count : counts) assertTrue(count >= 12, "missing face detail");
+    }
+
+    @Test void retainedSpotsFitBothAdultLionSheetsAndLeaveTheCubPlain() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("lion", "field_a");
+        assertEquals("lion.field_a", ink.design());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(LionRenderer.skin(false, true), FaunaStudies.body("lion", form).texture());
+        assertNull(MorphTextures.paintedId(LionRenderer.skin(true, false), ink));
+        assertNull(MorphTextures.paintedId(LionRenderer.skin(true, true), ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/lion/lion.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("realistic_worldgen:textures/entity/other/lion.png"), ink));
+        for (boolean male : new boolean[]{false, true}) {
+            var host = LionRenderer.skin(false, male);
+            var drawing = MorphTextures.paintedId(host, ink);
+            String name = male ? "lion_male.png" : "lion.png";
+            assertEquals("realistic_worldgen:textures/entity/lion/" + name, host.toString());
+            assertEquals("realistic_worldgen:textures/coat/lion.field_a/" + name, drawing.toString());
+            var natural = open(host);
+            var spotted = open(drawing);
+            assertEquals(128, spotted.getWidth());
+            assertEquals(64, spotted.getHeight());
+            int[] regions = new int[7];
+            for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+                int original = natural.getRGB(x,y), applied = spotted.getRGB(x,y);
+                if (original == applied) continue;
+                assertEquals(255, original >>> 24);
+                assertEquals(255, applied >>> 24);
+                if (y >= 21 && y < 29 && x >= 74 && x < 116) regions[(x-74)/14]++;
+                else if (y >= 35 && y < 43 && x < 14) regions[3]++;
+                else if ((y < 6 && x >= 48 && x < 56) || (y < 5 && x >= 77 && x < 87)) regions[4]++;
+                else if ((y >= 14 && y < 17 && x < 7) || (y >= 10 && y < 14 && x >= 34 && x < 40)
+                        || (y >= 9 && y < 14 && x >= 62 && x < 67)) regions[5]++;
+                else if ((y >= 14 && y < 17 && x >= 17 && x < 24) || (y >= 10 && y < 14 && x >= 48 && x < 54)
+                        || (y >= 9 && y < 14 && x >= 77 && x < 82)) regions[6]++;
+                else fail("Outside lower coat on " + name + " at " + x + "," + y);
+            }
+            for (int count : regions) assertTrue(count >= 12, name + " missing marking");
+        }
     }
 
     @Test void rustySnoutUsesOnlyTheGoldenAdultMarmotSheet() throws IOException {
