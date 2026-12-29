@@ -456,6 +456,30 @@ public class ShinyCharmGameTests {
             b.getInventory().setItem(3, (mask & 2) != 0 ? charm.copy() : ItemStack.EMPTY);
             checkZebraPair(h, pos, mask);
             checkOpossumPair(h, pos, a, mask, charm);
+            // Each band has the same standard residues and a different native colour.
+            for (int band : new int[]{0, 66000, 132000, 197000}) for (int roll = 0; roll < 5; roll++) {
+                var star = StarfishContent.STARFISH.create(level, EntitySpawnReason.NATURAL);
+                star.setUUID(new UUID(0x53544152, band + roll));
+                star.setPos(pos);
+                star.settle(Double.NaN, p -> false);
+                var nativeColour = star.variant();
+                var ordinary = nativeColour.name().toLowerCase(java.util.Locale.ROOT);
+                boolean purple = band == 66000;
+                boolean seven = purple && (roll == 0 || mask != 0 && roll < 4);
+                h.assertTrue((nativeColour == Starfish.Variant.OCHRE_PURPLE) == purple
+                        && WildlifeMorphs.eligible(star) == purple && !RareCoat.present(star), "native host " + band);
+                ShinyCharm.onSpawn(level, star);
+                // A live sprite changing pose, UUID or being offered another roll must keep the decision.
+                star.setAlt(true);
+                star.setUUID(new UUID(0x53544152, seven ? 66004 : 66000));
+                ShinyCharm.onSpawn(level, star);
+                h.assertTrue(star.variant() == nativeColour && star.spriteVariant() == nativeColour.ordinal()
+                        && RareCoat.present(star) == seven && !star.shouldBeSaved()
+                        && WildlifeJournal.form("starfish", star).equals(seven ? "shiny" : ordinary)
+                        && java.util.Objects.equals(WildlifeMorphs.skinPalette(star),
+                                WildlifeMorphs.skinPalette("starfish", seven ? "shiny" : ordinary)),
+                        "starfish colour " + band + " carriers " + mask + " roll " + roll);
+            }
             for (int roll = 0; roll < 6; roll++) {
                 var mob = add(h, EntityTypes.FOX, pos, 8001 + mask * 10 + roll, roll);
                 boolean expected = roll == 0 || (mask != 0 && roll < 4);

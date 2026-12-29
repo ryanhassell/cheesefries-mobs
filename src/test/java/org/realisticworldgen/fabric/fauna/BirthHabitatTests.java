@@ -166,6 +166,50 @@ class BirthHabitatTests {
             assertFalse(BirthHabitat.southernThorn(planet, pos), pos::toString);
     }
 
+    @Test void plateauWrensTakeOnlyThreeBaseBucketsAndKeepTheExistingKeys() {
+        assertEquals(java.util.List.of("base", "warm"), WildlifeMorphs.forms().get("canyon_wren"));
+        assertEquals("v2:canyon_wren.warm", WildlifeMigration.locationKey("canyon_wren.warm"));
+        assertEquals("canyon_wren.base", WildlifeMigration.locationKey("canyon_wren.base"));
+        assertEquals("warm", WildlifeMorphs.rolledForm("canyon_wren", (byte) 1));
+        int moved = 0;
+        for (int draw = 0; draw < 1000; draw++) for (int slot = 0; slot < 100; slot++) {
+            var id = new UUID(draw ^ slot, draw);
+            boolean extra = BirthHabitat.wrenCandidate(id);
+            assertEquals(slot < 3 && draw >= 4, extra);
+            if (extra) {
+                assertEquals(0, ShinyCharm.natural(id, false));
+                moved++;
+            }
+        }
+        assertEquals(2988, moved);
+        assertFalse(BirthHabitat.wrenCandidate(new UUID(5L << 32, 5)));
+    }
+
+    @Test void plateauWrensNeedNorthernLatitudeAndHighNaturalGround() {
+        for (var topology : PlanetConfig.Topology.values()) {
+            double north = topology == PlanetConfig.Topology.CUBE ? 1 : -1;
+            var on = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+            var off = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+            for (double edge : new double[]{18.0 / 90, 23.0 / 90}) {
+                assertTrue(BirthHabitat.wrenRange(on, north * edge));
+                assertFalse(BirthHabitat.wrenRange(on, -north * edge));
+                assertFalse(BirthHabitat.wrenRange(off, north * edge));
+            }
+            assertFalse(BirthHabitat.wrenRange(on, north * Math.nextDown(18.0 / 90)));
+            assertFalse(BirthHabitat.wrenRange(on, north * Math.nextUp(23.0 / 90)));
+        }
+        assertTrue(BiomeResidents.includes("stone_forest", "canyon_wren"));
+        assertFalse(BirthHabitat.wrenUpland(null, BlockPos.ZERO));
+        var config = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new PlanetModel(847, config);
+        // At 19.69° N check the height boundary, a low ledge and a tower over low natural ground.
+        assertTrue(BirthHabitat.wrenUpland(planet, new BlockPos(-3776, 115, -1344)));
+        assertTrue(BirthHabitat.wrenUpland(planet, new BlockPos(-3776, 111, -1344)));
+        assertFalse(BirthHabitat.wrenUpland(planet, new BlockPos(-3776, 110, -1344)));
+        assertFalse(BirthHabitat.wrenUpland(planet, new BlockPos(3776, 150, -1344)));
+        assertFalse(BirthHabitat.wrenUpland(planet, new BlockPos(-4400, 113, -576)));
+    }
+
     @Test void yucatanIsNorthernAndPreservesBothExistingRegionalDraws() {
         assertEquals(java.util.List.of("base", "warm", "pale"), WildlifeMorphs.forms().get("spider_monkey"));
         for (var topology : PlanetConfig.Topology.values()) {

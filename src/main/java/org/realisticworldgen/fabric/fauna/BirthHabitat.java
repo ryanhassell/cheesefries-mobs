@@ -195,6 +195,25 @@ final class BirthHabitat {
                 && southernThorn(planet, bird.blockPosition());
     }
 
+    // Approximate the Mexican tableland around the type locality. The normal bird
+    // spawners already select wren country. Use the same ground test for both.
+    static boolean wrenRange(PlanetConfig config, double latitude) {
+        return config.latitude() && Math.abs(latitude) >= 18.0 / 90 && Math.abs(latitude) <= 23.0 / 90
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.NORTH;
+    }
+
+    static boolean wrenUpland(PlanetModel planet, BlockPos pos) {
+        if (planet == null) return false;
+        int x = pos.getX(), z = pos.getZ(), floor = planet.config.seaLevel() + 48;
+        // Exclude both low ledges in a high column and towers built over low ground.
+        return pos.getY() >= floor && wrenRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
+                && planet.column(x, z).height() >= floor;
+    }
+
+    static boolean wrenCandidate(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 3 && ShinyCharm.standardFieldCandidate(id);
+    }
+
     // Approximate Yucatán woodland by latitude within the spider monkey's existing jungle range.
     static boolean yucatanRange(PlanetConfig config, double latitude) {
         return config.latitude() && Math.abs(latitude) >= 16.0 / 90 && Math.abs(latitude) <= 22.0 / 90

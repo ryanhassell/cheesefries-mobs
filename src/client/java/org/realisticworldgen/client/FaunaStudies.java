@@ -47,6 +47,7 @@ final class FaunaStudies {
 
     static Body body(String species, String form) {
         if (species.equals("tiger") && form.equals("field_a")) form = "jungle";
+        if (species.equals("starfish") && form.equals("shiny")) form = "ochre_purple";
         return BODIES.getOrDefault(species+"."+form, BODIES.get(species));
     }
 

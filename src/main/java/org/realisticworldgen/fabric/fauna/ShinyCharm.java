@@ -36,6 +36,7 @@ import net.minecraft.world.entity.animal.fish.TropicalFish;
 import net.minecraft.world.entity.animal.golem.CopperGolem;
 import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
@@ -92,6 +93,13 @@ public final class ShinyCharm {
         if (value == null) return 0;
         if (value == rare) return SHINY;
         return value == FRESH_FIELD_A ? FRESH_FIELD_A : 0;
+    }
+
+    // The old starfish byte 3 represented an unrelated skin. A transient sprite
+    // gets seven arms only from an explicit award after its native colour settles.
+    private static final byte SEVEN_ARMS = 16;
+    static byte starfishCoat(Byte value) {
+        return value != null && value == SEVEN_ARMS ? SHINY : 0;
     }
 
     static final String COAT_KEY = "realistic_worldgen:wildlife_coat";
@@ -199,6 +207,7 @@ public final class ShinyCharm {
         var value = stored(entity);
         if (entity instanceof Hippo) return hippoCoat(value);
         if (entity instanceof Narwhal) return narwhalCoat(value);
+        if (entity instanceof Starfish) return starfishCoat(value);
         if (entity instanceof TropicalFish) return Clownfish.host(entity) ? Clownfish.decode(value) : 0;
         if (WildlifeMorphs.minecraft(entity)) return atAge(entity, wire(entity).decode(value));
         if (value != null && freshField(entity)) {
@@ -252,6 +261,7 @@ public final class ShinyCharm {
     private static byte encoded(Entity entity, byte choice) {
         if (entity instanceof Hippo && choice == SHINY) return FRECKLED_HIPPO;
         if (entity instanceof Narwhal && choice == SHINY) return TWO_TUSKS;
+        if (entity instanceof Starfish && choice == SHINY) return SEVEN_ARMS;
         return WildlifeMorphs.minecraft(entity) ? wire(entity).encode(choice) : choice;
     }
 
@@ -608,6 +618,16 @@ public final class ShinyCharm {
         ((AttachmentTarget) fish).setAttached(saved, choice == 1 ? Clownfish.BAR : Clownfish.NATIVE);
     }
 
+    // Only the two fresh wild insertion sites call this. Ambient birds skip chunk
+    // generation. A general load callback would also see legacy birds without a saved coat.
+    static void naturalWren(ServerLevel level, CanyonWren bird) {
+        if (saved == null || !BirthHabitat.wrenCandidate(bird.getUUID()) || level.dimension() != Level.OVERWORLD
+                || stored(bird) != null || !WildlifeMorphs.canRoll(bird) || bird.getAge() != 0
+                || bird.hasCustomName() || bird.mayBeLeashed() || bird.isVehicle() || bird.isPassenger()
+                || bird.isNoAi() || SmallFaunaStock.persistent(bird) || WildCompanions.bonded(bird)) return;
+        if (BirthHabitat.wrenUpland(MobSpawns.planet(level), bird.blockPosition())) remember(bird, (byte) 1);
+    }
+
     public static void onSpawn(ServerLevel level, Entity animal) {
         if (animal instanceof TropicalFish) return;
         if (animal instanceof Opossum opossum && opossum.takePendingCharm()) {
@@ -660,13 +680,15 @@ public final class ShinyCharm {
                     : animal instanceof FreshFieldHost host && host.claimFreshCoat();
             if (!fresh) return;
         }
-        if (freshOnly || WildlifeMorphs.minecraft(animal)) {
+        if (animal instanceof Starfish star && !star.claimFreshAppearance(level)) return;
+        if (freshOnly || animal instanceof Starfish || WildlifeMorphs.minecraft(animal)) {
             if (!WildlifeMorphs.canRoll(animal)) return;
             long roll = roll(animal.getUUID(), WildlifeMorphs.legacyRoll(animal));
             boolean rare = WildlifeMorphs.eligible(animal)
                     && (roll == 0 || bonusCandidate(roll) && carrier(level, animal) != null);
             // Keep natural and charm-promoted jungle tigers ahead of the independent field draw.
             if (rare) remember(animal, SHINY);
+            else if (animal instanceof Starfish) return; // No ordinary overlay or attachment on a five-armed sprite.
             else if (animal instanceof DwarfChameleon)
                 remember(animal, dwarfChoice(animal.getUUID(), BirthHabitat.fynbos(level, null, animal.blockPosition())));
             else remember(animal, freshOnly ? freshFieldChoice(animal, level, null)

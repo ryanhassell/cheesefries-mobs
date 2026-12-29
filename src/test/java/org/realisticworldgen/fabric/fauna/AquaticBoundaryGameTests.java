@@ -554,11 +554,56 @@ public class AquaticBoundaryGameTests {
                 star.tick();
                 helper.assertTrue(star.checks==1&&WildlifeJournal.form("starfish",star).equals(expected),"no second choice");
                 helper.assertFalse(star.shouldBeSaved(),"starfish stay transient");
+                // A sheltered orange draw is eligible only if it actually settled purple.
+                ShinyCharm.onSpawn(level,star);
+                boolean purple=expected.equals("ochre_purple");
+                helper.assertTrue(RareCoat.present(star)==purple
+                        && WildlifeJournal.form("starfish",star).equals(purple?"shiny":expected)
+                        && star.checks==1&&star.face()==Direction.EAST,"one local check before the rare roll");
             }
         } finally {
             for(int i=0;i<cells.size();i++) level.setBlock(cells.get(i),before.get(i),18);
         }
         helper.succeed();
+    }
+
+    @GameTest
+    public void starfishSettleBeforeDirectAdmissionAndNeverRerollCopiedData(GameTestHelper h) {
+        var level=h.getLevel();
+        var pos=Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3,2,3)));
+        class CoolStar extends Starfish {
+            CoolStar() {
+                super(StarfishContent.STARFISH,level);
+                setUUID(new UUID(0x53544152,66000));
+                setPos(pos);
+            }
+            @Override protected double thermalHere(net.minecraft.server.level.ServerLevel world) {return .1;}
+        }
+        var newStar=new CoolStar();
+        h.assertFalse(newStar.settled()||RareCoat.present(newStar),"no decision before direct admission");
+        ShinyCharm.onSpawn(level,newStar);
+        h.assertTrue(newStar.settled()&&newStar.variant()==Starfish.Variant.OCHRE_PURPLE
+                &&RareCoat.present(newStar)&&!newStar.shouldBeSaved(),"first admission settles before selection");
+        for(int raw:new int[]{-1,3,9,14,15}) {
+            var old=new CoolStar();
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            old.saveWithoutId(out);
+            var tag=out.buildResult();
+            if(raw>=0) {
+                var data=new net.minecraft.nbt.CompoundTag();
+                data.putByte(ShinyCharm.COAT_KEY,(byte)raw);
+                tag.put(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY,data);
+            }
+            old.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+            old.setUUID(new UUID(0x53544152,66000));
+            old.setPos(pos);
+            old.settle(.1,p->false);
+            ShinyCharm.onSpawn(level,old);
+            h.assertTrue(old.variant()==Starfish.Variant.OCHRE_PURPLE&&!RareCoat.present(old)
+                    &&WildlifeMorphs.skinPalette(old)==null&&WildlifeJournal.form("starfish",old).equals("ochre_purple"),
+                    "old or absent data cannot grant arms "+raw);
+        }
+        h.succeed();
     }
 
     @GameTest

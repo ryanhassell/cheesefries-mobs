@@ -969,6 +969,35 @@ class WildlifeMigrationTests {
         assertTrue(restored.isDone());
     }
 
+    @Test void allFourStarfishColoursSurviveButTheRetiredRareCannotGiveSevenArms() throws Exception {
+        String rare="starfish.shiny",purple="starfish.ochre_purple";
+        var ordinary=loaded("field_guide","starfish.blue",FIRST,"starfish.red",FIRST,
+                "starfish.ochre_orange",FIRST,purple,LATER);
+        var oldRare=loaded("rare_sightings","starfish",FIRST);
+        var places=Locations.EMPTY.first(purple,FAR).first(rare,HOME);
+        var plan=WildlifeMigration.plan(ordinary,oldRare,WildlifeMorphs.forms(),places,WildlifeMigration.WITHHELD_RARE);
+        assertEquals(Set.of("starfish.blue","starfish.red","starfish.ochre_orange",purple),plan.ordinary());
+        assertTrue(plan.rare().isEmpty());
+        assertEquals(places,plan.places());
+        var rareOnly=WildlifeMigration.plan(loaded("field_guide"),oldRare,WildlifeMorphs.forms(),places,
+                WildlifeMigration.WITHHELD_RARE);
+        assertTrue(rareOnly.ordinary().isEmpty()&&rareOnly.rare().isEmpty());
+        assertEquals("",places.row(rare,true).dimension());
+        var live=loaded("rare_sightings_v2","narwhal",FIRST);
+        assertTrue(live.getCriterion("narwhal").isDone());
+        assertFalse(live.getCriterion("starfish").isDone());
+        assertTrue(live.grantProgress("starfish"));
+        String key=WildlifeMigration.locationKey(rare);
+        assertEquals("v2:starfish.shiny",key);
+        var next=places.first(key,FAR).first(key,HOME);
+        var persisted=Locations.CODEC.encodeStart(JsonOps.INSTANCE,next).getOrThrow();
+        var restored=Locations.CODEC.parse(JsonOps.INSTANCE,persisted).getOrThrow();
+        assertEquals(HOME,restored.positions().get(rare));
+        assertEquals(FAR,restored.positions().get(purple));
+        assertEquals(new WildlifePages.Row(rare,true,FAR.dimension().toString(),FAR.x(),FAR.z()),restored.row(rare,true));
+        assertEquals("",restored.row(rare,false).dimension());
+    }
+
     @Test void earlierSeahorseColorsAndRetiredRareCannotGrantUnbanded() throws Exception {
         String extra="seahorse.field_a", yellow="seahorse.yellow";
         var places=Locations.EMPTY.first(yellow,HOME).first("seahorse.shiny",FAR);

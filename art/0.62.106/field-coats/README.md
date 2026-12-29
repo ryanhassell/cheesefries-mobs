@@ -2,17 +2,18 @@
 
 Edit these drawings in native skin pixels. Running `./gradlew paintCoats` with JDK 25 rebuilds the complete set under `build/field-coats/assets/realistic_worldgen/textures/coat/`. For a local five-mod build, pass `-PlocalMods=/path/to/matching/jars`. The task does not change the distributed PNGs. Review the resulting sheets, then copy only approved assets to the matching paths under `src/main/resources/assets/realistic_worldgen/`. Run `./gradlew test --tests '*JournalCoatTests'` to check the packaged paths, coverage, cutouts and dimensions.
 
-The game uses a finished PNG for each local animal skin. Original Minecraft forms load the unchanged native artwork. Only a separately rolled field pattern on a compatible animal can use a new transparent layer. Equipment, body layers and base patterns remain available to the renderer. The 390 distributed sheets include 301 local skins and 89 Minecraft overlays across adult, young, resting and seasonal poses. The base bodies live under `textures/entity/`.
+The game uses a finished PNG for each local animal skin. Original Minecraft forms load the unchanged native artwork. Only a separately rolled field pattern on a compatible animal can use a new transparent layer. Equipment, body layers and base patterns remain available to the renderer. See `sheets.tsv` for the full list of local skins and Minecraft overlays, including young, resting and seasonal appearances. The base bodies live under `textures/entity/`.
 
 ## Registration
 
-Check all four tables under `src/main/resources/data/realistic_worldgen/` before drawing.
+Check the wildlife tables under `src/main/resources/data/realistic_worldgen/` before drawing.
 
 * `wildlife_morphs.tsv` lists ordinary and rare slots. A dash in the rare column disables that roll.
 * `wildlife_appearances.tsv` names each new field or lore design, its compatible host, markings and source. Use the exact Minecraft form ID when a design depends on a specific coat. Keep fictional lore separate.
 * `wildlife_studies.tsv` gives field notes for existing named forms.
 * `wildlife_records.tsv` gives the in-game account for each documented real-world shiny in the appearance ledger.
 * `wildlife_markings.tsv` supplies masks for the rare pattern painter.
+* `wildlife_local_marks.tsv` pairs ordinary form IDs with their habitat clues in the field guide.
 
 Keep original Minecraft identifiers and sheets intact. Give additional field forms their own keys. When retiring a slot or changing its meaning, check `WildlifeMigration` and regenerate the current advancements with `tools/build_wildlife_advancements.py`. Retain the previous advancement records for existing worlds.
 

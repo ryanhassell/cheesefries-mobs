@@ -20,6 +20,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.BioBays;
@@ -60,6 +61,7 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
             Blocks.DRIPSTONE_BLOCK,Blocks.SANDSTONE,Blocks.RED_SANDSTONE,Blocks.COBBLED_DEEPSLATE);
 
     private boolean settled;
+    private boolean freshAppearance=true;
     private StarfishExposure exposure=StarfishExposure.UNSEEN;
 
     public Starfish(EntityType<? extends Starfish> type,Level level) {
@@ -199,6 +201,21 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
     }
     /** Whether {@link #settle} has run. */
     public boolean settled() {return settled;}
+
+    // A direct insertion can bypass snapTo. Settle the native colour before looking for
+    // a charm and close the draw for every colour, including ordinary misses.
+    boolean claimFreshAppearance(ServerLevel level) {
+        if(!freshAppearance) return false;
+        freshAppearance=false;
+        if(!settled) settleIn(level);
+        return true;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        super.readAdditionalSaveData(input);
+        // Stock sprites are transient. A restored or copied payload is never a new draw.
+        freshAppearance=false;
+    }
 
     /** The stock (and a spawn egg) places an entity with {@code snapTo} before it is added: the moment to settle, so no client
      *  ever sees the unsettled colour. A client level never settles. */

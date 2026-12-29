@@ -1,0 +1,37 @@
+@art 1
+@name starfish_ochre_purple
+@kind flat
+@size 16x16
+@palette-limit 6-12
+@style Seven rays in violet with high pale ossicles and a plum shadow edge
+
+[palette base]
+l = cd98c6  violet.sun
+h = be84b9  violet.high
+r = b377ab  violet.crest
+m = a6699f  violet.skin
+v = 945c93  violet.fall
+s = 824988  violet.low
+d = 6e3d76  violet.deep
+k = 563069  violet.hem
+b = 40244d  violet.rim
+p = e2b4ce  tubercle
+w = f5dabc  spine
+
+[starfish_ochre_purple 16x16 @ 0,0]
+........hr......
+.......lrd......
+.......rrd....h.
+..hm...wmd..lhm.
+..hrp.hmsk.hpsd.
+...mvrlrrrlrsk..
+....drlpmmsdk...
+....hhprrmmh....
+...rhmrrwvrplh..
+.lprmvshmssmvrvk
+hmsdk.rrsdd.ddkk
+kd...lhskrv.....
+.....wmd..wk....
+....rrk...vmd...
+....vd....dsk...
+....k......b....

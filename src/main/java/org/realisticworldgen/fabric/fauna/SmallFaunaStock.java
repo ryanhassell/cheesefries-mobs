@@ -813,6 +813,8 @@ public final class SmallFaunaStock {
                         }
                     }
                 }
+                // The stock command also finalizes with NATURAL. Only automated stock gets a local draw.
+                if(forced==null&&entity instanceof CanyonWren wren)ShinyCharm.naturalWren(level,wren);
                 if(!level.addFreshEntity(entity))continue;
                 STOCK.add(level,player.getUUID(),entity);
                 put++;

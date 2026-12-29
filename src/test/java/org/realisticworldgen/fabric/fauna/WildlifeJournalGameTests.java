@@ -133,7 +133,7 @@ public class WildlifeJournalGameTests {
         helper.assertTrue(roster.containsAll(VanillaHabitats.ids())&&roster.containsAll(OuterFaunaContent.ids()),
                 "every original species is still in the book");
         helper.assertTrue(roster.size()==259&&WildlifeMigration.matches(WildlifeMorphs.forms(),common.keySet(),rare.keySet()),"full register");
-        for(String species:List.of("beaver","river_otter","plains_zebra","minecraft_fox","minecraft_cow","narwhal")) {
+        for(String species:List.of("beaver","river_otter","plains_zebra","minecraft_fox","minecraft_cow","narwhal","starfish")) {
             helper.assertTrue(rare.containsKey(species),"missing approved rare "+species);
         }
         for(String species:List.of("bee","sheep","copper_golem","iron_golem","snow_golem","allay",
@@ -197,6 +197,11 @@ public class WildlifeJournalGameTests {
         var animal=type.create(h.getLevel(),EntitySpawnReason.COMMAND);
         if(animal instanceof net.minecraft.world.entity.animal.equine.SkeletonHorse horse) horse.setTamed(true);
         animal.setUUID(id);
+        // Select the native host after settlement, so snapTo in the roster tests cannot replace it.
+        if (animal instanceof Starfish star) {
+            star.settle(Double.NaN, p -> false);
+            star.setVariant(Starfish.Variant.OCHRE_PURPLE);
+        }
         // Rare split coloration is documented for the calico crayfish only.
         if (animal instanceof org.realisticworldgen.fabric.Crayfish crawfish)
             crawfish.setVariant(org.realisticworldgen.fabric.CrayfishVariant.CALICO);
@@ -590,6 +595,58 @@ public class WildlifeJournalGameTests {
     public void broadLeopardSpotsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "peacock_mantis_shrimp", MantisShrimpContent.TYPE, .21,
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
+    }
+
+    @GameTest
+    public void sevenArmsEarnOnlyTheRarePageOnAClearView(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var ordinary = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var rareId = id("wildlife/rare_sightings_v2");
+        var rare = journal.getOrStartProgress(registry.get(rareId)).getCriterion("starfish");
+        var first = journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
+        var at = h.absolutePos(new BlockPos(2, 2, 1));
+        player.snapTo(Vec3.atBottomCenterOf(at), 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = at.south().above();
+        var before = level.getBlockState(wall);
+        try {
+            for (int low : new int[]{66000, 66004}) {
+                boolean seven = low == 66000;
+                var star = StarfishContent.STARFISH.create(level, EntitySpawnReason.NATURAL);
+                star.setUUID(new UUID(0x53544152, low));
+                star.settle(Double.NaN, p -> false);
+                star.setFace(net.minecraft.core.Direction.NORTH);
+                star.setPos(player.getEyePosition().add(0, 0, 3));
+                h.assertTrue(level.addFreshEntity(star), "admit purple wall star");
+                try {
+                    h.assertTrue(star.variant() == Starfish.Variant.OCHRE_PURPLE
+                            && RareCoat.present(star) == seven, "settled purple body");
+                    if (seven) {
+                        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                        WildlifeJournal.observe(level, player);
+                        h.assertTrue(!rare.isDone() && !first.isDone()
+                                && WildlifeChecklist.missing(player, rareId).contains("starfish"), "blocked star");
+                        level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                    }
+                    WildlifeJournal.observe(level, player);
+                    h.assertTrue(rare.isDone() && first.isDone()
+                            && !WildlifeChecklist.missing(player, rareId).contains("starfish"), "rare sighting");
+                    for (var key : List.of("red", "blue", "ochre_orange", "ochre_purple"))
+                        h.assertTrue(ordinary.getCriterion("starfish." + key).isDone()
+                                == (!seven && key.equals("ochre_purple")), "separate ordinary entry " + key);
+                } finally {
+                    star.discard();
+                }
+            }
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+        }
+        h.succeed();
     }
 
     @GameTest

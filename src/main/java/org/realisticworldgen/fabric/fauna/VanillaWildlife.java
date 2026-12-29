@@ -730,5 +730,6 @@ public final class VanillaWildlife {
         if(a!=null&&a.category==MobCategory.AMBIENT&&mob instanceof PerchBird bird
                 &&bird instanceof SmallFauna small&&!small.stocked()&&bird.getAge()==0&&!custom(level))
             bird.setWildAmbient(true);
+        if(mob instanceof CanyonWren wren&&!wren.stocked())ShinyCharm.naturalWren(level,wren);
     }
 }

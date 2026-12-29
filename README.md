@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.146
+# Cheesefries’ Mobs 0.62.147
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+A purple ochre sea star can now have seven arms. Look closely when the tips curl in a draining pool. A newly settled purple star has a 1 in 1,000 chance, or 1 in 250 with a Shiny Charm nearby. Find one to record it in Fauna Minecraftia.
+
+Look for the brown-crowned canyon wren on high rocky ground in warm northern latitudes. Wild birds there are a little more likely to have this coat. Existing birds keep their plumage, and rare encounters have the same odds.
+
+## Earlier changes in r162
 
 Shoulder companions avoid closed trapdoor pockets when they land. A bonded animal catching up across water avoids geyser vents. Startled swiftlets can now fly along narrow ledges and return when there’s no room to circle.
 
@@ -414,9 +420,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.145 and World Generator 0.15.146. Biomes 0.6.146 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.146 and World Generator 0.15.147. Biomes 0.6.147 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.146.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.147.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -488,7 +494,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.145 · World Generator 0.15.146 · Biomes 0.6.146 · Mobs 0.62.146 · Weather & Effects 0.1.146
+Core 0.14.146 · World Generator 0.15.147 · Biomes 0.6.147 · Mobs 0.62.147 · Weather & Effects 0.1.147
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

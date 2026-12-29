@@ -196,6 +196,9 @@ public final class WildlifeMorphs {
                     default -> false;
                 };
                 String host = FieldMarks.register(row[0], all, generated);
+                if (row[0].equals("starfish") && (!"ochre_purple".equals(host) || !eligible || legacy
+                        || !ordinary.equals(List.of("red", "blue", "ochre_orange", "ochre_purple"))))
+                    throw new IllegalStateException("Seven arms require a purple ochre star and the four native colours");
                 if (row[0].equals("minecraft_tropical_fish") && (eligible || ordinary.contains("real_b")
                         || ordinary.contains("real_a") && (!"kob".equals(host) || !"ink".equals(row[3])
                         || !ordinary.equals(List.of("kob", "sunstreak", "snooper", "dasher", "brinely", "spotty",

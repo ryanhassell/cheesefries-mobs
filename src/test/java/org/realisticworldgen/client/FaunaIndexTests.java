@@ -32,6 +32,35 @@ class FaunaIndexTests {
         }
     }
 
+    @Test void sevenArmsStayPrivateUntilTheFifthStarfishFormIsSeen() {
+        var id = "starfish";
+        var book = new FaunaIndex(java.util.Set.of(id));
+        var entries = new ArrayList<Entry>();
+        for (var form : WildlifeMorphs.forms().get(id)) entries.add(new Entry(id, form, false, "", 0, 0));
+        book.refresh(List.copyOf(entries), WORLD);
+        assertEquals("red", book.portrait(book.animal()));
+        assertEquals(2, book.formPages());
+        entries.set(3, new Entry(id, "ochre_purple", true, WORLD, 11, 4));
+        book.refresh(List.copyOf(entries), WORLD);
+        book.turnForms(1);
+        assertEquals("shiny", book.entry().form());
+        assertFalse(book.entry().seen());
+        assertNull(WildlifeRecord.forEntry(book.entry()));
+        assertEquals("ochre_purple", book.portrait(book.animal()));
+        entries.set(4, new Entry(id, "shiny", true, WORLD, 18, 2));
+        book.refresh(List.copyOf(entries), WORLD);
+        assertEquals(2, book.formsFound());
+        assertEquals("shiny", book.portrait(book.animal()));
+        var record = WildlifeRecord.forEntry(book.entry());
+        assertEquals("pattern", record.kind());
+        assertTrue(record.account().contains("Walla Walla University"));
+        book.cycleKnown(1);
+        assertEquals("ochre_purple", book.entry().form());
+        assertNull(WildlifeRecord.forEntry(book.entry()));
+        book.cycleKnown(-1);
+        assertEquals("shiny", book.entry().form());
+    }
+
     @Test void aBoundSnapperPageDoesNotRevealHeadBlotches() {
         assertHiddenUntilSeen("alligator_snapping_turtle");
     }
@@ -767,6 +796,23 @@ class FaunaIndexTests {
         }
     }
 
+    @Test void plateauWrenClueNeedsItsOwnDiscovery() {
+        var base = new Entry("canyon_wren", "base", true, WORLD, 12, 34);
+        var hidden = new Entry("canyon_wren", "warm", false, WORLD, 12, 34);
+        var seen = new Entry("canyon_wren", "warm", true, WORLD, 12, 34);
+        assertEquals("", LocalMarkings.hint(base));
+        assertEquals("", LocalMarkings.hint(hidden));
+        assertEquals("With latitude on, look for dark crowns on high cliffs at 18–23° N.", LocalMarkings.hint(seen));
+        var journal = new FaunaIndex(java.util.Set.of("canyon_wren"));
+        journal.refresh(List.of(base, hidden), WORLD);
+        journal.toggleBound();
+        assertEquals("", LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(base, seen), WORLD);
+        assertEquals(LocalMarkings.hint(seen), LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(base, hidden), WORLD);
+        assertEquals("", LocalMarkings.notes(journal.animal()));
+    }
+
     @Test void onlyDocumentedLocalFormsHaveNotesAcrossModelViews() throws IOException {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
@@ -774,7 +820,7 @@ class FaunaIndexTests {
                 "sidewinder.warm", "sidewinder.pale", "african_wild_dog.warm", "african_wild_dog.pale",
                 "squirrel.warm", "dwarf_chameleon.field_a", "american_pika.warm", "bighorn_sheep.warm", "bluegill.field_a", "burrowing_owl.field_a",
                 "stoat.base", "stoat.field_a", "crab.field_a", "opossum.warm", "opossum.pale", "vicuna.warm", "barn_owl.warm",
-                "ostrich.warm",
+                "canyon_wren.warm", "ostrich.warm",
                 "plains_zebra.warm", "starfish.ochre_purple", "musk_ox.warm", "wild_boar.pale", "wildebeest.warm", "spider_monkey.warm");
         var found = new HashSet<String>();
         var journal = new FaunaIndex();

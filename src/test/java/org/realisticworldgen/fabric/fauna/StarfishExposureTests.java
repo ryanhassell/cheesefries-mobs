@@ -22,6 +22,41 @@ class StarfishExposureTests {
         net.minecraft.server.Bootstrap.bootStrap();
     }
 
+    @Test void sevenArmsBelongOnlyToAnExplicitNewPurpleDecision() {
+        var id="starfish";
+        assertEquals(java.util.List.of("red","blue","ochre_orange","ochre_purple","shiny"),
+                WildlifeMorphs.forms().get(id));
+        assertFalse(WildlifeMorphs.legacyRoll(id));
+        var entry=FieldMarks.get(id,"shiny");
+        assertEquals("Seven-armed",entry.label());
+        assertEquals("ochre_purple",entry.host());
+        assertEquals("https://inverts.wallawalla.edu/Echinodermata/Class%20Asteroidea/Pisaster_ochraceus.html",
+                entry.reference());
+        assertFalse(entry.lore()||entry.relative());
+        assertEquals(entry.label(),RarePattern.get(id).label());
+        assertEquals(entry.label(),WildlifeChecklist.label("starfish.shiny"));
+        for(var variant:Starfish.Variant.values()) {
+            var nativeKey=variant.name().toLowerCase(java.util.Locale.ROOT);
+            assertNull(WildlifeMorphs.skinPalette(id,nativeKey));
+            assertNotNull(FieldMarks.describe(id,nativeKey));
+        }
+        assertEquals(0,ShinyCharm.starfishCoat(null));
+        for(int raw=Byte.MIN_VALUE;raw<=Byte.MAX_VALUE;raw++)
+            assertEquals(raw==16?ShinyCharm.SHINY:0,ShinyCharm.starfishCoat((byte)raw),"slot "+raw);
+
+        // A complete block of 1000 standard residues inside one native purple colour band.
+        int natural=0,withCharm=0;
+        for(int low=66000;low<67000;low++) {
+            var uuid=new UUID(0x53544152,low);
+            assertEquals(Starfish.Variant.OCHRE_PURPLE,Starfish.variantOf(Double.NaN,uuid));
+            long draw=ShinyCharm.roll(uuid,false);
+            if(draw==0) natural++;
+            if(draw==0||ShinyCharm.bonusCandidate(draw)) withCharm++;
+        }
+        assertEquals(1,natural);
+        assertEquals(4,withCharm);
+    }
+
     @Test void shelterOnlyShiftsOneCoolOrangeSlotAndSkipsUnneededLookups() {
         int purple=0,orange=0;
         double cool=Math.nextDown(Starfish.WARM);

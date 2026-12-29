@@ -150,6 +150,15 @@ class JournalCoatTests {
             assertTrue(changed, line);
         }
 
+        // A seven-armed body needs a new silhouette. Its full sprite strip lives outside the
+        // brush table, whose overlays must preserve every pixel of the original cutout.
+        var star = MorphTextures.paintedId(FaunaStudies.body("starfish", "shiny").texture(),
+                WildlifeMorphs.skinPalette("starfish", "shiny"));
+        assertEquals(Identifier.parse("realistic_worldgen:textures/coat/starfish/starfish_ochre_purple.png"), star);
+        assertTrue(sheets.add(star));
+        assertTrue(designs.add("starfish"));
+        assertEquals(16, open(star).getWidth());
+
         var unbanded = sheets.stream().map(Identifier::getPath)
                 .filter(p -> p.startsWith("textures/coat/seahorse.field_a/")).toList();
         assertEquals(Set.of("textures/coat/seahorse.field_a/yellow.png",

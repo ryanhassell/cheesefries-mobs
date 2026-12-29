@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 641 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 642 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -24,7 +24,7 @@ Use the following commands in chat. You can only see your own progress.
 
 * **One in a Thousand** unlocks on your first rare sighting.
 * **The Complete Field Guide** requires 583 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
-* **Against All Odds** requires all 58 rare forms. Of these, 47 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
+* **Against All Odds** requires all 59 rare forms. Of these, 48 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
 
@@ -41,6 +41,10 @@ Iron, copper and snow golems each have a single entry. Damage, oxidation and rem
 The short description points out what to look for. Enlarge a discovered animal and hover over its name for the story behind its markings. **Field sighting** describes an observed animal, **Local population** a look associated with a place, **Pattern study** a documented pattern and **Domestic coat** a color or marking recorded in domestic animals. A pattern can be common in one place and unusual elsewhere. Fantasy animals have their own lore.
 
 [Browse the online field records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) for photographs and studies. The [appearance list](../src/main/resources/data/realistic_worldgen/wildlife_appearances.tsv) gives the sources for individual markings. The [field accounts](../src/main/resources/data/realistic_worldgen/wildlife_records.tsv) put them in context.
+
+**Seven-armed purple ochre star.** Look down into cool tide pools and along submerged rock walls. Trace the edge of one purple star and count its tips. The ordinary purple ochre star has five arms. The rare form has seven and fills its own entry. [Walla Walla University’s field guide](https://inverts.wallawalla.edu/Echinodermata/Class%20Asteroidea/Pisaster_ochraceus.html) describes variation in both arm count and color.
+
+Only a newly settled purple ochre star gets this rare roll. Red, blue and orange stars keep their usual appearance. A star may curl an arm at low tide. Watch it open again when the water returns.
 
 **Two-tusked narwhal.** Watch a pod surface at an opening in the ice. Look for two spirals growing from one upper jaw. If two narwhals cross tusks, wait for them to turn apart. The pair stays together on a two-tusked whale. The ordinary **Pale shoulder spot** sits just behind the head.
 
@@ -248,6 +252,7 @@ For some animals, the [habitat](https://fauna-minecraftia.reliableion7.chatgpt.s
 - At cooler woodland edges, look for opossums with White forefeet and pale ear tips. Warmer edges favor White cheeks with dark ears and toes. In worlds without planet climates, try birch forests for the first look and swamps for the second. These clues follow [regional differences in Virginia opossums](https://www.depts.ttu.edu/nsrl/publications/downloads/SP04.pdf#page=10).
 - In Windswept Forest, look for Tian Shan wild boars with pale faces and dark forelegs. This coat is a little more common there, though all three coats can occur together. The wooded slopes echo the [Tian Shan range of this regional form](https://www.iucn-wpsg.org/eurasian-wild-boar-detailed).
 - On planets with latitude, look for Yucatán spider monkeys in tropical forests between 16° and 22° N. Watch for silvery cheeks and brown hips. This game range draws on [the regional coat](https://treatment.plazi.org/GgServer/xhtml/313A88142A1DF338FF80FE73622DFAB5/10) and [forest groups at Punta Laguna](https://doi.org/10.1371/journal.pone.0062813).
+- On planets with latitude, look for **Mexican plateau** canyon wrens on high cliffs between 18° and 23° N. Watch for a deep brown crown over a white throat. Both looks can occur together. The game favors ground at least 48 blocks above sea level, drawing on [Oberholser’s specimen comparison](https://repository.si.edu/server/api/core/bitstreams/e0c4a478-731b-42f7-b7c4-279f0a4ba3e1/content#page=1) and [the uplands around Real del Monte](https://www.inegi.org.mx/contenidos/app/mexicocifras/datos_geograficos/13/13039.pdf#page=2).
 - Check Taiga and Old Growth Spruce Taiga for Alpine black squirrels.
 - Look on red sand for the Texas Horned Lizard’s Red soil markings and the Sidewinder’s Pink sand markings. On gravel or gray terracotta, look for Gray and Gray sand respectively.
 - The Fynbos pattern turns up twice as often on new Cape Dwarf Chameleons in the Fynbos biome. Their colors can change with their mood, but the markings stay the same.

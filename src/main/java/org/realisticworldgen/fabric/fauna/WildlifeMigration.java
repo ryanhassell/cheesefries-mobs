@@ -33,7 +33,7 @@ final class WildlifeMigration {
             "heron", "hippo", "lynx", "manta_ray", "minecraft_bat", "minecraft_camel", "minecraft_cat", "minecraft_cow",
             "minecraft_dolphin", "minecraft_fox", "minecraft_ocelot", "moose", "narwhal", "orca", "pike", "pyre_wisp",
             "raccoon", "red_deer", "reef_shark", "rift_bound", "ring_tailed_lemur", "river_otter", "robin",
-            "sable", "sidewinder", "soul_lantern", "squirrel", "star_weaver", "tiger", "veilwing", "whale",
+            "sable", "sidewinder", "soul_lantern", "squirrel", "star_weaver", "starfish", "tiger", "veilwing", "whale",
             "woodpecker");
 
     // These r121 synthetic keys do not identify later field marks.
