@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.145
+# Cheesefries’ Mobs 0.62.146
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Shoulder companions avoid closed trapdoor pockets when they land. A bonded animal catching up across water avoids geyser vents. Startled swiftlets can now fly along narrow ledges and return when there’s no room to circle.
+
+Look for Southern ostriches in dry southern savanna. In warm river and swamp ponds around 25–30° N, bluegill have a slightly higher chance of pale fin rims. These changes apply to new wild animals. Existing animals keep their appearance and rare odds stay the same.
+
+## Earlier changes in r161
 
 Look for a **Two-tusked narwhal** at an opening in the ice. Both spirals grow from the same animal. The second tusk is slightly shorter, and the pair moves together. [Fauna Minecraftia](docs/field-guide.md) now tracks 583 ordinary and 58 rare appearances across 259 species. Existing narwhals keep their appearance.
 
@@ -408,9 +414,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.145 and World Generator 0.15.145. Biomes 0.6.145 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.145 and World Generator 0.15.146. Biomes 0.6.146 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.145.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.146.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -482,7 +488,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.145 · World Generator 0.15.145 · Biomes 0.6.145 · Mobs 0.62.145 · Weather & Effects 0.1.145
+Core 0.14.145 · World Generator 0.15.146 · Biomes 0.6.146 · Mobs 0.62.146 · Weather & Effects 0.1.146
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

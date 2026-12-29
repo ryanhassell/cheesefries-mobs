@@ -18,6 +18,7 @@ import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.GeyserContent;
 import org.realisticworldgen.fabric.PowderSnowLayerBlock;
 import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.fabric.mob.LandStock;
@@ -442,6 +443,31 @@ public class WildCompanionGameTests {
         WildCompanions.offer(player,MAIN_HAND,pet);
         h.assertTrue(WildCompanions.catchUp(pet,player)&&pet.blockPosition().equals(h.absolutePos(center.west(2))),
                 "safe catch up");
+        h.succeed();
+    }
+
+    @GameTest
+    public void catchUpSkipsGeyserVentsAcrossWater(GameTestHelper h) {
+        var player=h.makeMockPlayer(GameType.SURVIVAL);
+        var center=new BlockPos(3,3,3);
+        for(int x=-3;x<=3;x++)for(int z=-3;z<=3;z++) {
+            h.setBlock(center.offset(x,-2,z),Blocks.STONE);
+            h.setBlock(center.offset(x,-1,z),Math.abs(x)==3||Math.abs(z)==3?Blocks.STONE:Blocks.WATER);
+        }
+        h.setBlock(center.below(),Blocks.STONE);
+        h.setBlock(center.east(2).below(),GeyserContent.GEYSER_VENT);
+        player.snapTo(Vec3.atBottomCenterOf(h.absolutePos(center)));
+        var pet=create(h,"stoat");
+        var start=player.position().add(15,0,0);
+        pet.snapTo(start);
+        WildCompanions.bond(pet,player);
+        h.assertTrue(!WildCompanions.catchUp(pet,player)&&pet.position().equals(start),
+                "A geyser vent is unsafe even between eruptions");
+
+        var bank=center.west(2);
+        h.setBlock(bank.below(),GeyserContent.SILICEOUS_SINTER);
+        h.assertTrue(WildCompanions.catchUp(pet,player)&&pet.blockPosition().equals(h.absolutePos(bank)),
+                "The dry sinter beside the water is safe for recall");
         h.succeed();
     }
 

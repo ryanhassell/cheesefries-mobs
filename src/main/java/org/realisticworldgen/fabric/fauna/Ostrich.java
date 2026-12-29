@@ -127,6 +127,16 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
     }
     @Override public Mind mind() {if(mind==null) mind=new Mind(Minds.OSTRICH,random);return mind;}
 
+    // Includes flock chicks and stocked birds. Never reopen a draw on a saved or moved bird.
+    private enum CoatDraw { NEW, FLOCK, CLOSED }
+    private CoatDraw coatDraw=CoatDraw.NEW;
+
+    boolean claimFlockCoat() {
+        boolean fresh=coatDraw==CoatDraw.FLOCK;
+        coatDraw=CoatDraw.CLOSED;
+        return fresh;
+    }
+
     // Only adults from a fresh natural flock may start a scrape. Unknown provenance stays read-only.
     private OstrichScrapeGoal scrape;
     private boolean wild;
@@ -399,8 +409,9 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         if(data==null) data=new AgeableMob.AgeableMobGroupData(random.nextInt(3)==0,.4F);
         var out=super.finalizeSpawn(level,difficulty,reason,data);
         setMale(first&&!isBaby());
-        wild=!isBaby()&&!LandStock.stocked(this)
-                &&(reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION);
+        boolean flock=reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION;
+        if(coatDraw==CoatDraw.NEW) coatDraw=flock?CoatDraw.FLOCK:CoatDraw.CLOSED;
+        wild=flock&&!isBaby()&&!LandStock.stocked(this);
         return out;
     }
     @Override public boolean isFood(ItemStack stack) {return stack.is(Items.WHEAT_SEEDS)||stack.is(Items.BEETROOT_SEEDS);}
@@ -435,6 +446,7 @@ public final class Ostrich extends Animal implements Herd,Mind.Holder,MobBehavio
         var c=input.getStringOr("Cock","");
         try {cock=c.isEmpty()?null:UUID.fromString(c);} catch(IllegalArgumentException e) {cock=null;}
         mind().load(input);
+        coatDraw=CoatDraw.CLOSED;
         wild=input.getBooleanOr("WildOstrich",false);
         laid=input.getBooleanOr("OstrichClutch",false);
         alarm=0;rolling=false;sprint=Sprint.FRESH;

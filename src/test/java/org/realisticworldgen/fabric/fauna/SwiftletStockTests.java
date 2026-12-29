@@ -9,6 +9,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.Vec3;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.realisticworldgen.fabric.Heights;
@@ -78,6 +79,33 @@ class SwiftletStockTests {
         hall.loaded=true;
         hall.blocked=CELL.east().south();
         assertNull(hall.spot());
+    }
+
+    @Test void aTightCeilingAllowsAnAlarmFlightOnlyOnTheClearSide() {
+        // Medium 847. Dry collision-free cells at y=84 around the calcite lip, north first.
+        var home=new BlockPos(6839,84,763);
+        var centre=Vec3.atBottomCenterOf(home);
+        var ledge=new SwiftletPlan.World() {
+            final String[] rows={".........",".........",".........",".......##",".....####",
+                    "#..######","#..######",".########","#########"};
+            boolean obstructed;
+            public boolean air(int x,int y,int z) {
+                assertEquals(home.getY(),y);
+                return rows[z-759].charAt(x-6835)=='.'&&!(obstructed&&x==6836&&z==761);
+            }
+            public boolean stone(int x,int y,int z) {throw new AssertionError();}
+            public boolean sky(int x,int y,int z) {throw new AssertionError();}
+            public int surface(int x,int z) {throw new AssertionError();}
+        };
+        var route=SwiftletPlan.startle(ledge,home,140);
+        assertEquals(2,route.size());
+        assertEquals(centre.add(-3,0,-3),route.getFirst());
+        assertEquals(centre,route.getLast());
+        ledge.obstructed=true; // One wing blocked, centre line still open.
+        assertEquals(java.util.List.of(centre),SwiftletPlan.startle(ledge,home,140));
+        var circle=SwiftletPlan.startle(new Hall(),CELL.above(5),140);
+        assertTrue(circle.size()>2);
+        assertEquals(Vec3.atBottomCenterOf(CELL.above(5)),circle.getLast());
     }
 
     @Test void savedAndReturningFlocksNeedAShelteredUncontestedHome() {

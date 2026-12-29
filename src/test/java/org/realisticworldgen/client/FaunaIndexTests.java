@@ -772,8 +772,9 @@ class FaunaIndexTests {
         net.minecraft.server.Bootstrap.bootStrap();
         var expected = java.util.Set.of("texas_horned_lizard.warm", "texas_horned_lizard.pale",
                 "sidewinder.warm", "sidewinder.pale", "african_wild_dog.warm", "african_wild_dog.pale",
-                "squirrel.warm", "dwarf_chameleon.field_a", "american_pika.warm", "bighorn_sheep.warm", "burrowing_owl.field_a",
+                "squirrel.warm", "dwarf_chameleon.field_a", "american_pika.warm", "bighorn_sheep.warm", "bluegill.field_a", "burrowing_owl.field_a",
                 "stoat.base", "stoat.field_a", "crab.field_a", "opossum.warm", "opossum.pale", "vicuna.warm", "barn_owl.warm",
+                "ostrich.warm",
                 "plains_zebra.warm", "starfish.ochre_purple", "musk_ox.warm", "wild_boar.pale", "wildebeest.warm", "spider_monkey.warm");
         var found = new HashSet<String>();
         var journal = new FaunaIndex();

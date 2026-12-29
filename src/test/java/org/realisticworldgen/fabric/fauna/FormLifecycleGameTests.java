@@ -2774,6 +2774,76 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void onlyFreshOstrichFlocksGainTheSouthernCoat(GameTestHelper h) {
+        var level = h.getLevel();
+        var config = new org.realisticworldgen.planet.PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63,
+                org.realisticworldgen.planet.PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new org.realisticworldgen.planet.PlanetModel(847, config);
+        var dry = new BlockPos(-4448, 67, 1248);
+        var wet = new BlockPos(-4384, 81, 1184);
+        var id = new UUID(77 ^ 2, 77);
+        var type = OstrichContent.OSTRICH;
+        var difficulty = level.getCurrentDifficultyAt(h.absolutePos(new BlockPos(3, 2, 3)));
+        java.util.function.Function<EntitySpawnReason, Ostrich> fresh = reason -> {
+            var bird = type.create(level, reason);
+            bird.setUUID(id);
+            bird.snapTo(Vec3.atBottomCenterOf(dry));
+            bird.finalizeSpawn(level, difficulty, reason, null);
+            return bird;
+        };
+        h.assertTrue(OstrichContent.ostrichColumn(planet, dry.getX(), dry.getZ())
+                && OstrichContent.ostrichColumn(planet, wet.getX(), wet.getZ()), "both flock habitats");
+        var moved = fresh.apply(EntitySpawnReason.NATURAL);
+        moved.snapTo(Vec3.atBottomCenterOf(wet));
+        h.assertFalse(BirthHabitat.southernOstrich(moved, planet), "wetter savanna");
+        moved.snapTo(Vec3.atBottomCenterOf(dry));
+        h.assertFalse(BirthHabitat.southernOstrich(moved, planet), "migration cannot retry");
+        var plain = fresh.apply(EntitySpawnReason.NATURAL);
+        ShinyCharm.onSpawn(level, plain);
+        h.assertTrue(savedFieldCoat(h, plain) == -1 && !BirthHabitat.southernOstrich(plain, planet), "plain world");
+        var owned = fresh.apply(EntitySpawnReason.NATURAL);
+        var owner = new UUID(17, 84);
+        WildCompanions.adopt(owned, owner);
+        h.assertTrue(!BirthHabitat.southernOstrich(owned, planet) && owner.equals(WildCompanions.ownerId(owned)), "bond");
+        h.assertFalse(BirthHabitat.southernOstrich(fresh.apply(EntitySpawnReason.SPAWN_ITEM_USE), planet), "spawn egg");
+        var chick = fresh.apply(EntitySpawnReason.CHUNK_GENERATION);
+        chick.setAge(-24000);
+        chick.setMale(false);
+        h.assertFalse(WildlifeMorphs.eligible(chick) || WildlifeMorphs.legacySlots(chick), "ordinary only");
+        for (int raw : new int[]{-1, 0, 1, 2, 3}) {
+            var old = (Ostrich) withOldCoat(h, chick, raw);
+            h.assertFalse(BirthHabitat.southernOstrich(old, planet), "saved chick");
+            ShinyCharm.onSpawn(level, old);
+            h.assertTrue(savedFieldCoat(h, old) == raw && !RareCoat.present(old)
+                    && (raw == 1 ? "warm" : "base").equals(WildlifeJournal.form("ostrich", old)), "old slot " + raw);
+        }
+        h.assertTrue(BirthHabitat.southernOstrich(chick, planet), "wild flock chick");
+        var rows = new java.util.ArrayList<CompoundTag>();
+        var row = ShinyCharm.appendGenerated(rows, id, (byte) 1, () -> {
+            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            h.assertTrue(chick.save(out), "serialize chick");
+            rows.add(out.buildResult());
+        });
+        var born = type.create(level, EntitySpawnReason.LOAD);
+        born.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), row));
+        h.assertTrue(born.isBaby() && "ostrich.warm".equals(WildlifeMorphs.skinPalette(born).design()), "chick drawing");
+        born.setAge(0);
+        born.snapTo(Vec3.atBottomCenterOf(wet));
+        var hen = (Ostrich) reload(h, born);
+        ShinyCharm.onSpawn(level, hen);
+        h.assertTrue(!hen.isBaby() && !hen.male() && id.equals(hen.getUUID()) && savedFieldCoat(h, hen) == 1
+                && "warm".equals(WildlifeJournal.form("ostrich", hen)) && !RareCoat.present(hen), "grown hen");
+        var cock = type.create(level, EntitySpawnReason.NATURAL);
+        cock.addTag(org.realisticworldgen.fabric.mob.LandStock.TAG);
+        cock.setUUID(id);
+        cock.snapTo(Vec3.atBottomCenterOf(dry));
+        cock.finalizeSpawn(level, difficulty, EntitySpawnReason.NATURAL, null);
+        h.assertTrue(cock.male() && BirthHabitat.southernOstrich(cock, planet)
+                && !BirthHabitat.southernOstrich(cock, planet), "stocked flock leader, once only");
+        h.succeed();
+    }
+
+    @GameTest
     public void onlyFreshMuskOxenCanGainAWhiteFaceOnNorthernTundra(GameTestHelper h) {
         var level = h.getLevel();
         var config = new org.realisticworldgen.planet.PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63,
@@ -5871,6 +5941,41 @@ public class FormLifecycleGameTests {
         var occupants = level.getEntitiesOfClass(Bluegill.class, new net.minecraft.world.phys.AABB(at).inflate(1));
         h.assertTrue(occupants.size() == 1 && occupants.getFirst().fromBucket(), "one released bluegill");
         return occupants.getFirst();
+    }
+
+    @GameTest
+    public void localFinRimsOnlyRollAtWildAdmission(GameTestHelper h) {
+        var level = h.getLevel();
+        var type = SmallFaunaContent.BLUEGILL;
+        var id = new UUID(138L ^ Long.rotateLeft(8, 23), 8);
+        boolean male = Bluegill.maleOf(id);
+        for (var reason : java.util.List.of(EntitySpawnReason.NATURAL, EntitySpawnReason.CHUNK_GENERATION,
+                EntitySpawnReason.SPAWN_ITEM_USE, EntitySpawnReason.COMMAND)) {
+            var fish = type.create(level, reason);
+            fish.setUUID(id);
+            fish.snapTo(center(h));
+            fish.finalizeSpawn(level, level.getCurrentDifficultyAt(fish.blockPosition()), reason, null);
+            boolean wild = reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION;
+            h.assertTrue(fish.claimFreshCoat() && !fish.claimFreshCoat(), "one fin draw");
+            byte choice = ShinyCharm.bluegillChoice(id, fish.finOrigin(), () -> true);
+            h.assertTrue(choice == (wild ? 9 : 8), "fin draw for " + reason);
+            var rows = new java.util.ArrayList<CompoundTag>();
+            var row = ShinyCharm.appendGenerated(rows, id, choice, () -> {
+                var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                h.assertTrue(fish.save(out), "serialize fish");
+                rows.add(out.buildResult());
+            });
+            var saved = type.create(level, EntitySpawnReason.LOAD);
+            saved.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), row));
+            h.assertFalse(saved.claimFreshCoat(), "restored fish");
+            ShinyCharm.onSpawn(level, saved);
+            checkBluegill(h, saved, male, choice);
+            var released = releaseBluegill(h, bluegillBucket(saved), bluegillId(!male, !wild));
+            checkBluegill(h, released, male, choice);
+            h.assertFalse(released.claimFreshCoat(), "bucket cannot retry");
+        }
+        checkBluegill(h, releaseBluegill(h, new CompoundTag(), id), male, -1);
+        h.succeed();
     }
 
     @GameTest

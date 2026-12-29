@@ -24,6 +24,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.realisticworldgen.fabric.Crab;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.Squirrel;
+import org.realisticworldgen.planet.Ecoregions;
 import org.realisticworldgen.planet.PlanetConfig;
 import org.realisticworldgen.planet.PlanetModel;
 import org.realisticworldgen.planet.season.SeasonHemisphere;
@@ -169,6 +170,31 @@ final class BirthHabitat {
                 && southernSavanna(planet, animal.blockPosition());
     }
 
+    // Approximate the Southern ostrich's arid savannas within the existing flock range.
+    static boolean ostrichRange(PlanetConfig config, double latitude) {
+        return config.latitude() && Math.abs(latitude) >= 18.0 / 90 && Math.abs(latitude) <= 35.0 / 90
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.SOUTH;
+    }
+
+    static boolean southernThorn(PlanetModel planet, BlockPos pos) {
+        if (planet == null) return false;
+        int x = pos.getX(), z = pos.getZ();
+        // The drier of the two zones allowed by MobSpawns.hotSavannaColumn.
+        return ostrichRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
+                && MobSpawns.grazedGrasslandColumn(planet, x, z)
+                && planet.ecoregions().at(x, z, planet.column(x, z)).zone() == Ecoregions.Zone.HOT_THORN;
+    }
+
+    static boolean ostrichCandidate(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 3 && ShinyCharm.standardFieldCandidate(id);
+    }
+
+    static boolean southernOstrich(Ostrich bird, PlanetModel planet) {
+        return bird.claimFlockCoat() && ostrichCandidate(bird.getUUID())
+                && bird.level().dimension() == Level.OVERWORLD && !WildCompanions.bonded(bird)
+                && southernThorn(planet, bird.blockPosition());
+    }
+
     // Approximate Yucatán woodland by latitude within the spider monkey's existing jungle range.
     static boolean yucatanRange(PlanetConfig config, double latitude) {
         return config.latitude() && Math.abs(latitude) >= 16.0 / 90 && Math.abs(latitude) <= 22.0 / 90
@@ -188,17 +214,44 @@ final class BirthHabitat {
                 && SpiderMonkeyContent.range(planet, x, z);
     }
 
-    // Florida Burrowing Owls have whiter spotting. Approximate their open
-    // prairie habitat with warm, grazable Plains in the northern subtropics.
-    static boolean floridaPrairieRange(PlanetConfig config, double latitude) {
+    // A shared latitude band for peninsular Florida. Each species also needs its own habitat.
+    static boolean floridaRange(PlanetConfig config, double latitude) {
         return config.latitude() && Math.abs(latitude) >= 25.0 / 90 && Math.abs(latitude) <= 30.0 / 90
                 && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.NORTH;
     }
 
+    private static ResourceKey<Biome> birthBiome(ServerLevelAccessor world, ChunkAccess generated, BlockPos pos) {
+        var chunk = local(world instanceof ServerLevel level ? level : null, generated, pos);
+        if (chunk == null || !chunk.getPos().contains(pos) || !chunk.getPersistedStatus().isOrAfter(ChunkStatus.BIOMES)) return null;
+        return biome(chunk, pos).unwrapKey().orElse(null);
+    }
+
+    // Coppernose bluegill can have pale fin edges. Favor that existing marking
+    // in warm freshwater within the normal pond range, without changing spawns.
+    static boolean warmBluegillWater(double thermal) {
+        return thermal > MobSpawns.WARM_BAND && MobSpawns.Pond.BLUEGILL.holds(thermal);
+    }
+
+    static boolean coppernosePond(PlanetModel planet, BlockPos pos, ResourceKey<Biome> habitat) {
+        if (planet == null || habitat != Biomes.RIVER && habitat != Biomes.SWAMP) return false;
+        int x = pos.getX(), z = pos.getZ();
+        if (!floridaRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))) return false;
+        return warmBluegillWater(MobSpawns.thermal(planet, x, z)) && MobSpawns.pondColumn(planet, x, z);
+    }
+
+    static boolean coppernosePond(Bluegill fish, ServerLevelAccessor world, ChunkAccess generated) {
+        if (fish.level().dimension() != Level.OVERWORLD || WildCompanions.bonded(fish)) return false;
+        var planet = MobSpawns.planet(world);
+        if (planet == null) return false;
+        var pos = fish.blockPosition();
+        return coppernosePond(planet, pos, birthBiome(world, generated, pos));
+    }
+
+    // Florida Burrowing Owls have whiter spotting on warm, open prairie.
     static boolean owlPrairie(PlanetModel planet, BlockPos pos, ResourceKey<Biome> habitat) {
         if (planet == null || habitat != Biomes.PLAINS) return false;
         int x = pos.getX(), z = pos.getZ();
-        return floridaPrairieRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
+        return floridaRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
                 && MobSpawns.grazedGrasslandColumn(planet, x, z)
                 && MobSpawns.thermal(planet, x, z) > MobSpawns.WARM_BAND;
     }
@@ -208,9 +261,7 @@ final class BirthHabitat {
         var planet = MobSpawns.planet(world);
         if (planet == null) return false;
         var pos = owl.blockPosition();
-        var chunk = local(world instanceof ServerLevel level ? level : null, generated, pos);
-        return chunk != null && chunk.getPos().contains(pos) && chunk.getPersistedStatus().isOrAfter(ChunkStatus.BIOMES)
-                && owlPrairie(planet, pos, biome(chunk, pos).unwrapKey().orElse(null));
+        return owlPrairie(planet, pos, birthBiome(world, generated, pos));
     }
 
     // Approximate the High Arctic range of white-faced muskoxen. Latitude alone

@@ -27,6 +27,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.MobCategory;
@@ -407,17 +408,24 @@ public final class ShinyCharm {
         return FRESH_BASE;
     }
 
-    // Keep both halves of the original spotted slot. Only half of the next
-    // plain slot can gain spots, outside the reserved natural and charm draws.
-    static byte burrowingOwlChoice(UUID id, BooleanSupplier prairie) {
+    // Keep both halves of the original marking slot. Only half of the next
+    // plain slot can gain the marking, outside the reserved natural and charm draws.
+    static byte regionalFieldChoice(UUID id, BooleanSupplier habitat) {
         int bits = fieldBits(id);
         if ((bits & 15) == 0) return FRESH_FIELD_A;
-        return (bits & 31) == 1 && standardFieldCandidate(id) && prairie.getAsBoolean()
+        return (bits & 31) == 1 && standardFieldCandidate(id) && habitat.getAsBoolean()
                 ? FRESH_FIELD_A : FRESH_BASE;
     }
 
+    static byte bluegillChoice(UUID id, EntitySpawnReason reason, BooleanSupplier pond) {
+        return reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION
+                ? regionalFieldChoice(id, pond) : freshFieldChoice(id);
+    }
+
     private static byte freshFieldChoice(Entity animal, ServerLevelAccessor world, ChunkAccess generated) {
-        if (animal instanceof BurrowingOwl owl) return burrowingOwlChoice(owl.getUUID(),
+        if (animal instanceof Bluegill fish) return bluegillChoice(fish.getUUID(), fish.finOrigin(),
+                () -> BirthHabitat.coppernosePond(fish, world, generated));
+        if (animal instanceof BurrowingOwl owl) return regionalFieldChoice(owl.getUUID(),
                 () -> BirthHabitat.owlPrairie(owl, world, generated));
         if (animal instanceof PlainsZebra) return zebraChoice(animal.getUUID(),
                 () -> BirthHabitat.southernSavanna(MobSpawns.planet(world), animal.blockPosition()));
@@ -471,7 +479,7 @@ public final class ShinyCharm {
         if (level instanceof WorldGenRegion region && saved != null && !(animal instanceof TropicalFish)
                 && (WildlifeMorphs.minecraft(animal) || fieldHost || barn || animal instanceof MuskOx
                     || animal instanceof WildBoar || animal instanceof Wildebeest || animal instanceof SpiderMonkey
-                    || animal instanceof DwarfChameleon
+                    || animal instanceof DwarfChameleon || animal instanceof Ostrich
                     || animal instanceof LocalHost host && !host.restoredLocalCoat())
                 && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && !restoredMount(animal)
                 && WildlifeMorphs.canRoll(animal)
@@ -494,6 +502,12 @@ public final class ShinyCharm {
                 choice = 1;
             } else if (animal instanceof Wildebeest gnu) {
                 if (!BirthHabitat.blackBeard(gnu, MobSpawns.planet(region))) {
+                    insert.run();
+                    return;
+                }
+                choice = 1;
+            } else if (animal instanceof Ostrich bird) {
+                if (!BirthHabitat.southernOstrich(bird, MobSpawns.planet(region))) {
                     insert.run();
                     return;
                 }
@@ -619,6 +633,10 @@ public final class ShinyCharm {
         }
         if (animal instanceof Wildebeest gnu) {
             if (WildlifeMorphs.canRoll(gnu) && BirthHabitat.blackBeard(gnu, MobSpawns.planet(level))) remember(gnu, (byte) 1);
+            return;
+        }
+        if (animal instanceof Ostrich bird) {
+            if (WildlifeMorphs.canRoll(bird) && BirthHabitat.southernOstrich(bird, MobSpawns.planet(level))) remember(bird, (byte) 1);
             return;
         }
         if (animal instanceof WildBoar boar) {

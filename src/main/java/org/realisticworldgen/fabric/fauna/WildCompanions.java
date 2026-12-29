@@ -269,6 +269,8 @@ public final class WildCompanions {
                 if(!surface.isAir()&&!surface.is(Blocks.SNOW)&&!surface.is(Blocks.SHORT_GRASS))continue;
                 var ground=level.getBlockState(at.below());
                 if(mob.getType().isBlockDangerous(ground)||ground.getBlock() instanceof org.realisticworldgen.fabric.QuicksandBlock
+                        // A dry vent can start scalding between recall and the pet's next step.
+                        ||ground.getBlock() instanceof org.realisticworldgen.fabric.GeyserVentBlock
                         ||ground.is(net.minecraft.tags.BlockTags.INVALID_SPAWN_INSIDE)||ground.is(Blocks.POWDER_SNOW)
                         ||!ground.isFaceSturdy(level,at.below(),Direction.UP)||ground.is(Blocks.MAGMA_BLOCK)
                         ||ground.is(Blocks.CAMPFIRE)||ground.is(Blocks.SOUL_CAMPFIRE)

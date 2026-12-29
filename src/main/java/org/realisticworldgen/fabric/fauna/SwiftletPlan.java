@@ -292,9 +292,11 @@ public final class SwiftletPlan {
         double y=Math.max(from.y,cruise(w,cx,cz,ex,ez,way.rim()));
         return List.of(from,new Vec3(ex,y,ez));
     }
-    /** A short startle inside the cave: a circle round the roost cell through air only, as long as {@code ticks} asks, ending on the cell. */
+    /** Startled at rest, circle the roost or make a short flight along a clear ledge and back. */
     public static List<Vec3> startle(World w,BlockPos cell,int ticks) {
-        var out=new ArrayList<Vec3>();
+        return startle(w,cell,ticks,true);
+    }
+    static List<Vec3> startle(World w,BlockPos cell,int ticks,boolean atRest) {
         double cx=cell.getX()+.5,cz=cell.getZ()+.5,y=cell.getY();
         double radius=0;
         for(double r=3;r>=1;r-=.5) {
@@ -305,11 +307,25 @@ public final class SwiftletPlan {
             }
             if(clear) {radius=r;break;}
         }
-        double step=radius<=0?0:Math.min(Math.PI/6,2.1/radius);
-        int n=radius<=0?0:(int)Math.ceil(ticks*BirdFlock.STREAM_SPEED/(radius*step));
+        if(radius==0) {
+            var home=Vec3.atBottomCenterOf(cell);
+            // A one-point route lands immediately. Only launch from the checked origin, beyond the two-block waypoint reach.
+            if(atRest&&ticks>0) for(int dx=-1;dx<=1;dx++) for(int dz=-1;dz<=1;dz++)
+                if((dx!=0||dz!=0)&&clearRun(w,cell,dx,dz)) return List.of(home.add(3*dx,0,3*dz),home);
+            return List.of(home);
+        }
+        var out=new ArrayList<Vec3>();
+        double step=Math.min(Math.PI/6,2.1/radius);
+        int n=(int)Math.ceil(ticks*BirdFlock.STREAM_SPEED/(radius*step));
         for(int i=0;i<n;i++) out.add(new Vec3(cx+Math.cos(i*step)*radius,y,cz+Math.sin(i*step)*radius));
         out.add(new Vec3(cx,y,cz));
         return out;
+    }
+    // At half-block centres the two-wide flock overlaps three cells on each axis. Air also excludes fluid and unloaded cells.
+    private static boolean clearRun(World w,BlockPos cell,int dx,int dz) {
+        for(int i=1;i<=3;i++) for(int x=-1;x<=1;x++) for(int z=-1;z<=1;z++)
+            if(!w.air(cell.getX()+i*dx+x,cell.getY(),cell.getZ()+i*dz+z)) return false;
+        return true;
     }
     /** The route's length in blocks. */
     public static double length(List<Vec3> route) {

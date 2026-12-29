@@ -14,11 +14,13 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.DifficultyInstance;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySelector;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.AvoidEntityGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
@@ -30,6 +32,7 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -77,6 +80,20 @@ import java.util.UUID;
  *  temporary renderer draws vanilla's cod model; the look reads these. */
 public final class Bluegill extends AbstractFish implements SmallFauna, ShinyCharm.FreshFieldHost {
     private boolean freshCoat = true;
+    // The default natural route and optional pond stock both finalize as wild fish.
+    // A missing reason, spawn egg or command still gets the original fin draw.
+    private EntitySpawnReason finOrigin;
+
+    @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level, DifficultyInstance difficulty,
+                                                   EntitySpawnReason reason, SpawnGroupData group) {
+        var data = super.finalizeSpawn(level, difficulty, reason, group);
+        if (freshCoat && finOrigin == null) finOrigin = reason;
+        return data;
+    }
+
+    EntitySpawnReason finOrigin() {
+        return fromBucket() ? EntitySpawnReason.BUCKET : finOrigin;
+    }
 
     @Override public boolean claimFreshCoat() {
         boolean fresh = freshCoat && !fromBucket();

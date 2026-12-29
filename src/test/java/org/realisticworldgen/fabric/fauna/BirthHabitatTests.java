@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import java.util.UUID;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
@@ -122,6 +123,49 @@ class BirthHabitatTests {
         assertFalse(BirthHabitat.wildebeestCandidate(new UUID(5L << 32, 5))); // zero on the mixed roll
     }
 
+    @Test void southernOstrichesKeepEveryExistingCoatAndReservedDraw() {
+        assertEquals(java.util.List.of("base", "warm"), WildlifeMorphs.forms().get("ostrich"));
+        assertEquals("v2:ostrich.warm", WildlifeMigration.locationKey("ostrich.warm"));
+        int changes = 0;
+        for (int draw = 0; draw < 1000; draw++) for (int slot = 0; slot < 100; slot++) {
+            var id = new UUID(draw ^ slot, draw);
+            boolean extra = BirthHabitat.ostrichCandidate(id);
+            assertEquals(slot < 3 && draw >= 4, extra);
+            if (extra) {
+                assertEquals(0, ShinyCharm.natural(id, false));
+                changes++;
+            }
+        }
+        assertEquals(2988, changes);
+        assertFalse(BirthHabitat.ostrichCandidate(new UUID(5L << 32, 5)));
+    }
+
+    @Test void southernOstrichesNeedDryGrazingLandInTheSouthernBand() {
+        for (var topology : PlanetConfig.Topology.values()) {
+            double south = topology == PlanetConfig.Topology.CUBE ? -1 : 1;
+            var on = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+            var off = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+            for (double edge : new double[]{18.0 / 90, 35.0 / 90}) {
+                assertTrue(BirthHabitat.ostrichRange(on, south * edge));
+                assertFalse(BirthHabitat.ostrichRange(on, -south * edge));
+                assertFalse(BirthHabitat.ostrichRange(off, south * edge));
+            }
+            assertFalse(BirthHabitat.ostrichRange(on, south * Math.nextDown(18.0 / 90)));
+            assertFalse(BirthHabitat.ostrichRange(on, south * Math.nextUp(35.0 / 90)));
+        }
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var config = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new PlanetModel(847, config);
+        assertTrue(BiomeResidents.includes("savanna", "ostrich"));
+        assertFalse(BirthHabitat.southernThorn(null, BlockPos.ZERO));
+        assertTrue(BirthHabitat.southernThorn(planet, new BlockPos(-4448, 67, 1248)));
+        // Wetter savanna at the same latitude, unsuitable thorn ground, equatorial and northern thorn.
+        for (var pos : java.util.List.of(new BlockPos(-4384, 81, 1184), new BlockPos(-4576, 65, 1376),
+                new BlockPos(-4448, 103, 224), new BlockPos(-4384, 98, -352)))
+            assertFalse(BirthHabitat.southernThorn(planet, pos), pos::toString);
+    }
+
     @Test void yucatanIsNorthernAndPreservesBothExistingRegionalDraws() {
         assertEquals(java.util.List.of("base", "warm", "pale"), WildlifeMorphs.forms().get("spider_monkey"));
         for (var topology : PlanetConfig.Topology.values()) {
@@ -143,18 +187,18 @@ class BirthHabitatTests {
         }
     }
 
-    @Test void burrowingOwlPrairieFollowsTheNorthernBandOnlyWithLatitude() {
+    @Test void floridaMarkingsFollowTheNorthernBandOnlyWithLatitude() {
         for (var topology : PlanetConfig.Topology.values()) {
             double north = topology == PlanetConfig.Topology.CUBE ? 1 : -1;
             var on = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
             var off = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
             for (double edge : new double[]{25.0 / 90, 30.0 / 90}) {
-                assertTrue(BirthHabitat.floridaPrairieRange(on, north * edge));
-                assertFalse(BirthHabitat.floridaPrairieRange(on, -north * edge));
-                assertFalse(BirthHabitat.floridaPrairieRange(off, north * edge));
+                assertTrue(BirthHabitat.floridaRange(on, north * edge));
+                assertFalse(BirthHabitat.floridaRange(on, -north * edge));
+                assertFalse(BirthHabitat.floridaRange(off, north * edge));
             }
-            assertFalse(BirthHabitat.floridaPrairieRange(on, north * Math.nextDown(25.0 / 90)));
-            assertFalse(BirthHabitat.floridaPrairieRange(on, north * Math.nextUp(30.0 / 90)));
+            assertFalse(BirthHabitat.floridaRange(on, north * Math.nextDown(25.0 / 90)));
+            assertFalse(BirthHabitat.floridaRange(on, north * Math.nextUp(30.0 / 90)));
         }
     }
 
@@ -176,7 +220,51 @@ class BirthHabitatTests {
         assertFalse(BirthHabitat.owlPrairie(planet, new BlockPos(-5184, 89, -1888), Biomes.PLAINS));
     }
 
-    @Test void burrowingOwlKeepsEveryOriginalSpotAndSkipsTheReservedWindow() {
+    @Test void finRimsFavorOnlyWarmBluegillPondsInTheNorthernBand() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var config = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, PlanetConfig.Topology.BOUNDED, true, .4, 2);
+        var planet = new PlanetModel(1701, config);
+        var swamp = new BlockPos(-3824, 70, -1616);
+        var river = new BlockPos(-3952, 69, -1680);
+        assertFalse(BirthHabitat.warmBluegillWater(.13));
+        assertTrue(BirthHabitat.warmBluegillWater(Math.nextUp(.13)));
+        assertTrue(BirthHabitat.warmBluegillWater(.40));
+        assertFalse(BirthHabitat.warmBluegillWater(Math.nextUp(.40)));
+        assertTrue(VanillaHabitats.accepts("bluegill", "river"));
+        assertTrue(VanillaHabitats.accepts("bluegill", "swamp"));
+        assertTrue(BirthHabitat.coppernosePond(planet, swamp, Biomes.SWAMP));
+        assertTrue(BirthHabitat.coppernosePond(planet, river, Biomes.RIVER));
+        assertFalse(BirthHabitat.coppernosePond(null, river, Biomes.RIVER));
+        assertFalse(BirthHabitat.coppernosePond(planet, river, null));
+        assertFalse(BirthHabitat.coppernosePond(planet, river, Biomes.PLAINS));
+        // Warm ponds too far north and in the southern hemisphere, then dry ground within the band.
+        assertFalse(BirthHabitat.coppernosePond(planet, new BlockPos(-3376, 68, -1936), Biomes.RIVER));
+        assertFalse(BirthHabitat.coppernosePond(planet, new BlockPos(2512, 63, 1808), Biomes.RIVER));
+        assertFalse(BirthHabitat.coppernosePond(planet, new BlockPos(-5104, 99, -1552), Biomes.RIVER));
+    }
+
+    @Test void onlyNewWildBluegillUseThePond() {
+        assertEquals(java.util.List.of("base", "field_a"), WildlifeMorphs.forms().get("bluegill"));
+        for (String key : java.util.List.of("bluegill.base", "bluegill.field_a"))
+            assertEquals(key, WildlifeMigration.locationKey(key));
+        for (String retired : java.util.List.of("bluegill.warm", "bluegill.pale"))
+            assertEquals("v2:" + retired, WildlifeMigration.locationKey(retired));
+        var id = new UUID(138L ^ Long.rotateLeft(8, 23), 8);
+        assertEquals(ShinyCharm.FRESH_BASE, ShinyCharm.freshFieldChoice(id));
+        for (var reason : EntitySpawnReason.values()) {
+            boolean wild = reason == EntitySpawnReason.NATURAL || reason == EntitySpawnReason.CHUNK_GENERATION;
+            assertEquals(ShinyCharm.FRESH_BASE, ShinyCharm.bluegillChoice(id, reason, () -> false));
+            assertEquals(wild ? ShinyCharm.FRESH_FIELD_A : ShinyCharm.FRESH_BASE,
+                    ShinyCharm.bluegillChoice(id, reason, () -> {
+                        assertTrue(wild, reason::name);
+                        return true;
+                    }));
+        }
+        assertEquals(ShinyCharm.FRESH_BASE, ShinyCharm.bluegillChoice(id, null, () -> fail("unknown origin")));
+    }
+
+    @Test void regionalMarkingsKeepEveryOriginalHitAndSkipTheReservedWindow() {
         assertEquals(java.util.List.of("base", "field_a"), WildlifeMorphs.forms().get("burrowing_owl"));
         // Cancel the low word's rotation to hold the five field bits at 0, 16, 1 and 17.
         for (int word : new int[]{0, 3, 138, 13}) for (long draw = 0; draw < 1000; draw++) {
@@ -185,13 +273,15 @@ class BirthHabitatTests {
             assertEquals(draw, ShinyCharm.roll(id, false));
             byte old = word == 0 || word == 3 ? ShinyCharm.FRESH_FIELD_A : ShinyCharm.FRESH_BASE;
             assertEquals(old, ShinyCharm.freshFieldChoice(id));
-            assertEquals(old, ShinyCharm.burrowingOwlChoice(id, () -> false));
+            assertEquals(old, ShinyCharm.regionalFieldChoice(id, () -> false));
             boolean extra = word == 138 && draw >= 4;
-            byte local = ShinyCharm.burrowingOwlChoice(id, () -> {
+            byte local = ShinyCharm.regionalFieldChoice(id, () -> {
                 assertTrue(extra, "only the extra ordinary slot needs the birth column");
                 return true;
             });
             assertEquals(extra ? ShinyCharm.FRESH_FIELD_A : old, local);
+            assertEquals(local, ShinyCharm.bluegillChoice(id, EntitySpawnReason.NATURAL, () -> true));
+            assertEquals(old, ShinyCharm.bluegillChoice(id, EntitySpawnReason.SPAWN_ITEM_USE, () -> true));
         }
     }
 

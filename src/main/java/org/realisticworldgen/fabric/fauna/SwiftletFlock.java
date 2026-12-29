@@ -232,7 +232,8 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
     /** In the cave a hit or a flush startles the flock round its roost; in the open it wheels as any flock does. */
     @Override public void startWheel(double fromX,double fromZ) {
         if(roost!=null&&way!=null&&mode()!=Mode.WHEEL&&validatePlan()&&!inOpen()) {
-            stream(SwiftletPlan.startle(world(),roost,100+random.nextInt(101)),End.ROOST);
+            boolean atRest=mode()==Mode.ROOST&&position().equals(Vec3.atBottomCenterOf(roost));
+            stream(SwiftletPlan.startle(world(),roost,100+random.nextInt(101),atRest),End.ROOST);
             return;
         }
         super.startWheel(fromX,fromZ);

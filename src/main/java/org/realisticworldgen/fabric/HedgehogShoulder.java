@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FenceBlock;
 import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -177,6 +178,9 @@ public final class HedgehogShoulder {
     private static boolean blocksExit(Level level,BlockPos wall,Direction side,double width) {
         var state=level.getBlockState(wall);
         if(state.isCollisionShapeFullBlock(level,wall)) return true;
+        // A thin trapdoor can seal the near face as a lid, floor or upright shutter.
+        if(state.getBlock() instanceof TrapDoorBlock)
+            return Block.isFaceFull(state.getCollisionShape(level,wall),side.getOpposite());
         var axis=side.getAxis();
         // A slab can close the floor or ceiling even when its far half contains water.
         if(axis==Direction.Axis.Y) return state.getBlock() instanceof SlabBlock

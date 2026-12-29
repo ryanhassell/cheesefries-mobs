@@ -19,6 +19,57 @@ import net.minecraft.world.phys.Vec3;
 /** Isolate flight selection from the random wild patrol and from physics between ticks. */
 public class OwlCompanionGameTests {
     @GameTest
+    public void fullShouldersAvoidTrapdoorPocket(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(4,3,3));
+        var pocket=at.east().south();
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)
+            level.setBlockAndUpdate(at.offset(x,-1,z),Blocks.STONE.defaultBlockState());
+        for(var side:net.minecraft.core.Direction.Plane.HORIZONTAL)
+            level.setBlockAndUpdate(pocket.relative(side),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pocket.above(),Blocks.OAK_TRAPDOOR.defaultBlockState());
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        var barn=HuntingOwls.BARN.create(level,EntitySpawnReason.COMMAND);
+        var snowy=HuntingOwls.SNOWY.create(level,EntitySpawnReason.COMMAND);
+        try {
+            owner.snapTo(Vec3.atBottomCenterOf(at),0,0);
+            owner.yBodyRot=owner.yBodyRotO=0;
+            owner.setOnGround(true);
+            barn.snapTo(Vec3.atBottomCenterOf(at.north()));
+            snowy.snapTo(Vec3.atBottomCenterOf(at.west()));
+            for(var owl:java.util.List.of(barn,snowy)) {
+                h.assertTrue(level.addFreshEntity(owl),"owl present");
+                WildCompanions.bond(owl,owner);
+            }
+            WildCompanions.offer(owner,InteractionHand.MAIN_HAND,barn);
+            owner.setShiftKeyDown(true);
+            WildCompanions.offer(owner,InteractionHand.MAIN_HAND,barn);
+            WildCompanions.offer(owner,InteractionHand.MAIN_HAND,snowy);
+            owner.setShiftKeyDown(false);
+            barn.aiStep();
+            snowy.aiStep();
+            h.assertTrue(CompanionShoulder.occupies(barn,owner,true)&&CompanionShoulder.occupies(snowy,owner,false),
+                    "both shoulders occupied");
+            owner.setShiftKeyDown(true);
+            barn.aiStep();
+            snowy.aiStep();
+            h.assertFalse(pocket.equals(barn.blockPosition())||pocket.equals(snowy.blockPosition()),
+                    "neither owl lands under the closed hatch");
+            h.assertTrue(!barn.blockPosition().equals(snowy.blockPosition())
+                    &&WildCompanions.staying(barn)&&!WildCompanions.staying(snowy),"separate landings keep both orders");
+            for(var owl:java.util.List.of(barn,snowy))
+                h.assertTrue(!CompanionShoulder.riding(owl)&&!owl.noPhysics&&level.noCollision(owl)&&owl.getY()==at.getY()
+                        &&level.getEntity(owl.getUUID())==owl&&owner.getUUID().equals(WildCompanions.ownerId(owl)),
+                        "same bonded owl on open ground");
+        } finally {
+            barn.discard();
+            snowy.discard();
+            owner.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void owlAvoidsPocketsClosedByRailsOrWaterloggedSlabs(GameTestHelper h) {
         var level=h.getLevel();
         var at=h.absolutePos(new BlockPos(3,3,3));
