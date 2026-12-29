@@ -105,7 +105,7 @@ public final class WildlifeMorphs {
     // A new marking on a previously unmarked species uses a dedicated birth roll.
     // Migration must use the same list so an old journal gets credit for the base only.
     private static final Set<String> BASE_MARKINGS = Set.of(
-        "alligator_snapping_turtle",
+        "aardvark", "alligator_snapping_turtle",
         "bearded_vulture", "bison", "bluegill", "burrowing_owl", "canary", "common_basilisk", "crab", "crested_porcupine", "desert_tortoise",
         "duck", "dwarf_chameleon", "elephant", "gemsbok", "gharial", "glass_frog", "gorilla", "greater_roadrunner",
         "hedgehog", "hippo", "ibex", "komodo_dragon", "lion", "marmot", "mole", "mountain_goat",

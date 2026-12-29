@@ -32,10 +32,11 @@ import org.realisticworldgen.fabric.mob.TortoiseBurrow;
 import org.realisticworldgen.fabric.mob.UseBurrowGoal;
 
 /** A night feeder. A roofed three-cell tunnel can shelter lizards even after its digger moves on. */
-public final class Aardvark extends PathfinderMob implements MobBehaviour.Busy,MobBehaviour.Keeps {
+public final class Aardvark extends PathfinderMob implements MobBehaviour.Busy,MobBehaviour.Keeps,ShinyCharm.FreshFieldHost {
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Aardvark.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Float> PHASE=SynchedEntityData.defineId(Aardvark.class,EntityDataSerializers.FLOAT);
     private static final MobBehaviour.Doing[] ACTIONS=MobBehaviour.Doing.values();
+    private boolean freshCoat = true;
     private BlockPos burrow;
     private long lastDig=Long.MIN_VALUE,nextHunt;
     public float shovel,shovelO,rest,restO,feed,feedO;
@@ -109,7 +110,14 @@ public final class Aardvark extends PathfinderMob implements MobBehaviour.Busy,M
         output.putLong("LastDig",lastDig);
         output.putLong("NextHunt",nextHunt);
     }
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        // A resident can predate the coat tag. Keep its original tail.
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         burrow=input.getInt("DenY").isPresent()?new BlockPos(input.getIntOr("DenX",0),
                 input.getIntOr("DenY",0),input.getIntOr("DenZ",0)):null;

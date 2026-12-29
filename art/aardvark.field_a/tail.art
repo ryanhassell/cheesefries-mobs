@@ -1,0 +1,75 @@
+@art 1
+@name tail
+@kind flat
+@size 64x64
+@palette-limit 9-12
+@style native aardvark UV inlay, warm ivory ending in a tapered dark upper wedge
+
+[palette base]
+h = fff6e2 chalk.high
+i = f2e7d2 chalk.lit
+p = e2d7c2 chalk.mid
+b = d2c6b0 chalk.turn
+s = c2b59e chalk.low
+t = ac9885 chalk.shade
+a = 9c7258 earth.sun
+r = 896044 earth.light
+c = 76503e earth.mid
+d = 644033 earth.low
+
+[root_top 3x6 @ 49,33]
+ccr
+rrr
+raa
+raa
+rrc
+ccc
+
+[root_under 3x4 @ 52,33]
+ssb
+bss
+sst
+stt
+
+[root_west 5x3 @ 42,40]
+ccrrc
+bbtd.
+ttt..
+
+[root_east 6x3 @ 53,40]
+.dccrr
+..ddbb
+..ttss
+
+[root_end 3x3 @ 59,40]
+crc
+b.b
+sss
+
+[tip_top 2x5 @ 7,44]
+hh
+hi
+ii
+pr
+rr
+
+[tip_under 2x7 @ 9,44]
+bb
+bs
+ss
+bs
+ss
+tt
+tt
+
+[tip_west 6x2 @ 0,51]
+iipccc
+bssstt
+
+[tip_east 6x2 @ 10,51]
+.ccppi
+tttssb
+
+[tip_end 2x2 @ 16,51]
+ii
+bb

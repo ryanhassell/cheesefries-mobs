@@ -582,6 +582,41 @@ public class HabitatGameTests {
     }
 
     @GameTest
+    public void colugoBrowsesOnlyOnBarkUnderLeavesAfterDark(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var grip=helper.absolutePos(new BlockPos(3,3,3));
+        var leaf=Blocks.JUNGLE_LEAVES.defaultBlockState();
+        helper.assertTrue(level.isEmptyBlock(grip)&&level.isEmptyBlock(grip.east())
+                &&level.isEmptyBlock(grip.above()),"clear test perch");
+        long clock=level.getDefaultClockTime();
+        try {
+            level.setBlock(grip.east(),Blocks.JUNGLE_LOG.defaultBlockState(),18);
+            level.setBlock(grip.above(),leaf,18);
+            for(int hour:new int[]{6000,18000}) {
+                helper.setTime(hour);
+                level.environmentAttributes().invalidateTickCache();
+                level.updateSkyBrightness();
+                var animal=ColugoContent.TYPE.create(level,EntitySpawnReason.NATURAL);
+                animal.snapTo(grip.getX()+.72,grip.getY(),grip.getZ()+.5,0,0);
+                for(int tick=1;tick<=32;tick++) {
+                    animal.tickCount=tick;
+                    animal.moveThroughTrees(level);
+                    boolean browse=hour==18000&&tick>=5&&tick<=24;
+                    helper.assertTrue(animal.posture()==(browse?Colugo.BROWSE:Colugo.CLING),"bark pose at "+hour+" tick "+tick);
+                }
+                helper.assertTrue(level.getBlockState(grip.above())==leaf,"leaves remain in place");
+            }
+        } finally {
+            helper.setTime(clock);
+            level.environmentAttributes().invalidateTickCache();
+            level.updateSkyBrightness();
+            level.setBlock(grip.above(),Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(grip.east(),Blocks.AIR.defaultBlockState(),18);
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void everyListedSpeciesPassesPlacementInItsHabitat(GameTestHelper helper) {
         var level=helper.getLevel();
         var bed=helper.absolutePos(new BlockPos(3,3,3));

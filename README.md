@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.135
+# Cheesefries’ Mobs 0.62.136
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Look for an aardvark with a **White-tipped tail**. Follow the pale stripe along the underside of its tail. This is an ordinary marking. Existing aardvarks keep their looks and dens. Fauna Minecraftia now tracks **580 ordinary and 57 rare appearances across 259 species**.
+
+At night, watch a Malayan colugo clinging to a trunk beneath oak or jungle leaves. It lifts its head to nibble and sheds a few leaf flecks. The leaves stay intact. Kingfishers now check for solid barriers before diving and catching fish.
+
+## Earlier changes in r151
 
 Fauna Minecraftia tracks **579 ordinary and 57 rare appearances across 259 species**. Look for **Golden marbling** across the back of an adult brook trout. The original and rare Aurora skins keep their artwork. Bucketing a trout preserves its pattern.
 
@@ -342,9 +348,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.135 and World Generator 0.15.135. Biomes 0.6.135 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.136 and World Generator 0.15.136. Biomes 0.6.136 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.135.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.136.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -416,7 +422,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.135 · World Generator 0.15.135 · Biomes 0.6.135 · Mobs 0.62.135 · Weather & Effects 0.1.135
+Core 0.14.136 · World Generator 0.15.136 · Biomes 0.6.136 · Mobs 0.62.136 · Weather & Effects 0.1.136
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

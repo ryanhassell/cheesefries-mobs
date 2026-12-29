@@ -40,6 +40,7 @@ final class WildlifeMigration {
     // Retired color keys stay reserved even if their names return.
     // Never match just the suffix: pale wolves and warm cows are native variants.
     static final Set<String> WITHHELD_ORDINARY = Set.of(
+            "aardvark.pale", "aardvark.warm",
             "african_wild_dog.pale", "african_wild_dog.warm",
             "alligator_snapping_turtle.pale", "alligator_snapping_turtle.warm",
             "american_pika.warm", "anaconda.warm",

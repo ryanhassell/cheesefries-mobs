@@ -96,8 +96,12 @@ public final class ColugoRenderer extends MobRenderer<Colugo,ColugoRenderer.Stat
             float low=fold*ground;
             angle(body,90*vertical-9*open,0,180*s.hang+open*bank*10);
             body.y=15.4F+6.5F*low+6.25F*s.hang*(1-open);
-            angle(head,13+35*vertical+4*Mth.sin(t*.12F),16*Mth.sin(.09F*t),0);
-            angle(snout,8+1.8F*Mth.sin(.46F*t),0,0);
+            float bite=s.feed*vertical;
+            float nod=Mth.sin(t*.65F)*bite;
+            // Fold the neck slightly as the muzzle turns up, keeping the face below the leaves.
+            head.z+=bite*(2-bite);
+            angle(head,13+35*vertical+4*Mth.sin(t*.12F)-24*bite+4*nod,16*Mth.sin(.09F*t)*(1-bite),0);
+            angle(snout,8+1.8F*Mth.sin(.46F*t)+7*nod,0,0);
             angle(ear_r,-14,0,-34);
             angle(ear_l,-21,0,28);
             angle(web_r,0,0,7+72*vertical+62*low);

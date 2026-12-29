@@ -24,6 +24,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.LevelAccessor;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
@@ -287,18 +288,22 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     private boolean fishable(ServerLevel server,LivingEntity e) {
         if(!e.isAlive()||e.level()!=server||e.isPassenger()||!e.isInWater()) return false;
         String h=FoodWeb.id(this),p=FoodWeb.id(e);
-        if(!PlungeRules.fishable(h,p,e.getScale(),FoodWeb.edible(e),true,depthUnderSurface(server,e.blockPosition()))) return false;
+        if(!PlungeRules.fishable(h,p,e.getScale(),FoodWeb.edible(e),true,plungeDepth(server,e.blockPosition()))) return false;
         if(FoodWeb.discards(h)&&FoodWeb.kept(e)) return false;
         return !(e instanceof MobBehaviour.Prey held)||held.takeableBy(this);
     }
 
-    /** 1 for a fish in the top layer of water, 2 for the next, and so on (0 when the cell is not water). */
-    static int depthUnderSurface(Level level,BlockPos cell) {
-        if(!level.getFluidState(cell).is(FluidTags.WATER)) return 0;
-        int depth=1;
-        var up=cell.above();
-        while(depth<8&&level.getFluidState(up).is(FluidTags.WATER)) {depth++;up=up.above();}
-        return depth;
+    /** Depth accessible from above, checked both on selection and on contact. A wet
+     *  root or a solid cap can separate a fish from a bird within striking distance. */
+    static int plungeDepth(LevelReader level,BlockPos cell) {
+        if(!level.hasChunkAt(cell)) return 0;
+        for(int depth=0;depth<=PlungeRules.DEPTH_MOST;depth++) {
+            var at=cell.above(depth);
+            var state=level.getBlockState(at);
+            if(state.isCollisionShapeFullBlock(level,at)) return 0;
+            if(!state.getFluidState().is(FluidTags.WATER)) return depth;
+        }
+        return 0;
     }
     /** The y of the water's surface over a cell. */
     static double surfaceY(Level level,BlockPos cell) {
@@ -441,10 +446,8 @@ public final class Kingfisher extends PerchBird implements SmallFauna {
     /** A water cell within 6, shallow, with air above, picked and claimed: fly to 2 to 4 above it. */
     private void goHover(ServerLevel server) {
         var env=new Spots.LevelEnv(server);
-        var cells=Spots.scan(env,blockPosition(),6,3,random,c->{
-            if(!server.getFluidState(c).is(FluidTags.WATER)||!server.getBlockState(c.above()).isAir()) return false;
-            return depthUnderSurface(server,c)<=3;
-        },4);
+        var cells=Spots.scan(env,blockPosition(),6,3,random,
+                c->server.getFluidState(c).is(FluidTags.WATER)&&server.getBlockState(c.above()).isAir(),4);
         var got=Spots.pick(random,cells,c->0,1.0,c->Spots.Claims.of(server).free(c,PlungeRules.CLAIM,getUUID(),1,server.getGameTime()));
         if(got==null) return;
         returnCell=blockPosition();returnPoint=position();

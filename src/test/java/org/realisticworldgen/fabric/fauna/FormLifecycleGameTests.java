@@ -2717,7 +2717,7 @@ public class FormLifecycleGameTests {
             restored.setAge(0);
             checkHippoCoat(h, (Hippo) reload(h, restored), expected);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "ibex", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "crested_porcupine", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "mudskipper", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("aardvark", "alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "ibex", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "crested_porcupine", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "mudskipper", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2727,6 +2727,7 @@ public class FormLifecycleGameTests {
             for (boolean hit : new boolean[]{false, true}) {
                 var type = switch (id) {
                     case "reindeer" -> org.realisticworldgen.fabric.HerdContent.REINDEER;
+                    case "aardvark" -> AardvarkContent.TYPE;
                     case "alligator_snapping_turtle" -> SnapperContent.TYPE;
                     case "hippo" -> HippoContent.HIPPO;
                     case "narwhal" -> org.realisticworldgen.fabric.PackIceLife.NARWHAL;
@@ -2852,6 +2853,47 @@ public class FormLifecycleGameTests {
                 && (visible ? "field_a" : "base").equals(WildlifeJournal.form(id, animal))
                 && (visible ? skin != null && (id + ".field_a").equals(skin.design()) : skin == null),
                 id + " coat " + stored + ", visible=" + visible);
+    }
+
+    @GameTest
+    public void aardvarksKeepTheirFirstTailAcrossBurrowVisitsAndReloads(GameTestHelper h) {
+        var level = h.getLevel();
+        String id = "aardvark";
+        for (boolean hit : new boolean[]{false, true}) {
+            var animal = AardvarkContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            animal.snapTo(center(h));
+            animal.setUUID(new UUID(0x41415244, hit ? 2000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(!animal.isBaby() && ShinyCharm.roll(animal.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(animal.getUUID()) == stored, "single adult model and fixed draw");
+            checkFieldMark(h, id, animal, -1, false);
+            for (int raw : new int[]{-1, 0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14}) {
+                var old = (Aardvark) withOldCoat(h, animal, raw);
+                ShinyCharm.onSpawn(level, old);
+                h.assertFalse(old.claimFreshCoat(), "loaded aardvarks never draw a new tail");
+                checkFieldMark(h, id, old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(animal), "admit aardvark");
+            try {
+                h.assertFalse(animal.claimFreshCoat(), "the first admission decides the tail");
+                var den = animal.blockPosition().below();
+                animal.keep(den);
+                for (var pose : java.util.List.of(MobBehaviour.Doing.IDLE, MobBehaviour.Doing.DIG,
+                        MobBehaviour.Doing.RAID, MobBehaviour.Doing.DEN)) {
+                    animal.setDoing(pose);
+                    ShinyCharm.onSpawn(level, animal);
+                    checkFieldMark(h, id, animal, stored, hit);
+                    h.assertTrue(animal.doing() == pose, "tail preserves action " + pose);
+                }
+                var saved = (Aardvark) reload(h, animal);
+                h.assertTrue(den.equals(saved.kept()), "tail and den persist together");
+                saved.setUUID(new UUID(0x41415244, hit ? 0 : 2000));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, id, saved, stored, hit);
+                checkFieldMark(h, id, reload(h, saved), stored, hit);
+            } finally { animal.discard(); }
+        }
+        h.succeed();
     }
 
     @GameTest

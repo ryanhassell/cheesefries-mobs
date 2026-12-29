@@ -47,18 +47,24 @@ class ShinyCharmTests {
     }
 
     @Test void darkPorcupineRumpsStayOrdinaryAcrossAllCharmThresholds() {
-        String id = "crested_porcupine";
+        checkOrdinaryDraw("crested_porcupine", "Dark rump stripe", 0x504f5243, 19000, 8001, 4002, 14003, 2004);
+    }
+
+    @Test void whiteTippedAardvarkTailsStayOrdinaryAcrossAllCharmThresholds() {
+        checkOrdinaryDraw("aardvark", "White-tipped tail", 0x41415244, 2000, 46001, 20002, 16003, 2004);
+    }
+
+    private static void checkOrdinaryDraw(String id, String label, long high, int... marked) {
         assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
-        assertEquals("Dark rump stripe", WildlifeMorphs.label(id, "field_a"));
+        assertEquals(label, WildlifeMorphs.label(id, "field_a"));
         assertEquals("base", FieldMarks.get(id, "field_a").host());
         assertNull(RarePattern.get(id));
         assertNull(WildlifeMorphs.skinPalette(id, "shiny"));
         for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
             assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
-        int[] marked = {19000, 8001, 4002, 14003, 2004};
         for (int roll = 0; roll < marked.length; roll++) {
-            var hit = new UUID(0x504f5243, marked[roll]);
-            var miss = new UUID(0x504f5243, roll);
+            var hit = new UUID(high, marked[roll]);
+            var miss = new UUID(high, roll);
             assertEquals(roll, ShinyCharm.roll(hit, false));
             assertEquals(roll, ShinyCharm.roll(miss, false));
             assertEquals(9, ShinyCharm.generatedFieldChoice(hit, false));

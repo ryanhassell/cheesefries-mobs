@@ -205,7 +205,7 @@ class JournalCoatTests {
                     || key.equals("red_deer.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
                     || key.equals("ptarmigan.field_a") || key.equals("pupfish.field_a")
-                    || key.equals("crested_porcupine.field_a") || key.equals("brook_trout.field_a")
+                    || key.equals("aardvark.field_a") || key.equals("crested_porcupine.field_a") || key.equals("brook_trout.field_a")
                     || key.equals("saiga.field_a")
                     || key.equals("sable.field_a") || key.equals("maned_wolf.field_a")
                     || key.equals("hedgehog.field_a")
@@ -279,6 +279,44 @@ class JournalCoatTests {
         }
         assertEquals(BESPOKE.keySet(), direct);
         assertEquals(designs, selectedDesigns);
+    }
+
+    @Test void aardvarkWhiteTipStaysOnBothPartsOfTheTail() throws IOException {
+        String id = "aardvark";
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/aardvark.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/aardvark.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace(host.getPath()), ink));
+        var target = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/aardvark.field_a/aardvark.png", target.toString());
+        var base = open(host);
+        var painted = open(target);
+        assertEquals(64, painted.getWidth());
+        assertEquals(64, painted.getHeight());
+        // Top, underside, two flanks and cap for each articulated tail box.
+        int[][] faces = {
+            {49,33,3,7}, {52,33,3,7}, {42,40,7,3}, {52,40,7,3}, {59,40,3,3},
+            {7,44,2,7}, {9,44,2,7}, {0,51,7,2}, {9,51,7,2}, {16,51,2,2}
+        };
+        int[] changed = new int[faces.length];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int before = base.getRGB(x, y), after = painted.getRGB(x, y);
+            if (after == before) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            int count = 0;
+            for (int i = 0; i < faces.length; i++) {
+                int[] face = faces[i];
+                if (x >= face[0] && x < face[0] + face[2] && y >= face[1] && y < face[1] + face[3]) {
+                    changed[i]++;
+                    count++;
+                }
+            }
+            assertEquals(1, count, "tail UV at " + x + "," + y);
+        }
+        assertArrayEquals(new int[]{18,12,12,13,8,10,14,12,11,4}, changed);
     }
 
     @Test void porcupineStripeFollowsTheRumpAndBothFacesOfTheQuillFan() throws IOException {

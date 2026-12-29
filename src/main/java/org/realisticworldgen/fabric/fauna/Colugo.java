@@ -2,12 +2,16 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 
 /** A downhill run between trees. Reaching another launch point costs a climb. */
@@ -15,13 +19,39 @@ public final class Colugo extends CanopyMob {
     private BlockPos destination,hold;
     private Direction side;
     private int delay=36,index,travel,latched;
+    private static final int BROWSE_START=32,BROWSE_END=13;
+    private BlockState leaves;
+    private int nextBrowse;
     public Colugo(EntityType<? extends Colugo> type,Level level) {super(type,level);}
     public static AttributeSupplier.Builder createAttributes() {return canopyAttributes(8,.22);}
     @Override protected SoundEvent getAmbientSound() {return BigFaunaCall.MALAYAN_COLUGO_CHIRP.event();}
     @Override protected SoundEvent getHurtSound(DamageSource source) {return BigFaunaCall.MALAYAN_COLUGO_SQUEAL.event();}
-    @Override void releaseTree() {hold=destination=null;travel=index=latched=0;delay=35;}
+    @Override void releaseTree() {hold=destination=null;leaves=null;travel=index=latched=0;delay=35;}
     private Vec3 grip(BlockPos air,Direction wall) {
         return Vec3.atBottomCenterOf(air).add(wall.getStepX()*.22,0,wall.getStepZ()*.22);
+    }
+    // Sample once in the existing pre-glide pause. Stay upright on the bark throughout.
+    private int trunkPose(ServerLevel level,Vec3 grip) {
+        if(leaves==null&&(delay!=BROWSE_START||tickCount<nextBrowse))return CLING;
+        if(!level.isDarkOutside()||onGround()||hurtTime>0||isOnFire()||distanceToSqr(grip)>.058*.058||!room(hold)) {
+            leaves=null;
+            return CLING;
+        }
+        var leaf=level.getBlockState(hold.above());
+        if(leaves==null) {
+            if(!(leaf.is(Blocks.JUNGLE_LEAVES)||leaf.is(Blocks.OAK_LEAVES))||!leaf.getFluidState().isEmpty())return CLING;
+            leaves=leaf;
+            nextBrowse=tickCount+320;
+        } else if(leaf!=leaves) {
+            leaves=null;
+            return CLING;
+        }
+        if(delay==BROWSE_END) {
+            leaves=null;
+            level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,leaf),
+                    getX(),getY()+.96,getZ(),2,.05,.02,.05,.01);
+        }
+        return BROWSE;
     }
     private void search() {
         // Visit every column in a 37-square neighbourhood once, in a dispersed order.
@@ -68,10 +98,12 @@ public final class Colugo extends CanopyMob {
         if(wall!=null) {
             if(hold==null||!wood(level,hold.relative(side))||distanceToSqr(grip(hold,side))>1.5) {
                 hold=cell;
+                leaves=null;
                 side=wall;
                 latched=0;
             }
-            boolean arrived=approach(grip(hold,side),.058,CLING);
+            var target=grip(hold,side);
+            boolean arrived=approach(target,.058,trunkPose(level,target));
             face(new Vec3(side.getStepX(),0,side.getStepZ()));
             if(!arrived)return;
             if(++latched>42&&room(hold.above())&&wood(level,hold.above().relative(side))) {
@@ -79,9 +111,11 @@ public final class Colugo extends CanopyMob {
                 return;
             }
         } else if(ceiling(level,cell)) {
+            leaves=null;
             hold=null;
             pose(HANG,Vec3.ZERO);
         } else {
+            leaves=null;
             hold=null;
             pose(FREE,Vec3.ZERO);
             if(onGround()&&tickCount%45==1)walkToTrunk(cell,7,1);

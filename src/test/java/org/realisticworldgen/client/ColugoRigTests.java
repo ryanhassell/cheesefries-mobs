@@ -40,6 +40,31 @@ class ColugoRigTests {
         assertTrue(edge(0,-1,m.body,m.web_l)<5);
         assertTrue(edge(0,1,m.body,m.web_r)<5);
     }
+    @Test void browsingReachesLeavesWithoutRollingOffTheBark() {
+        var m=new ColugoRenderer.Model(ColugoRenderer.Model.layer().bakeRoot());
+        var s=new ColugoRenderer.State();
+        for(int i=0;i<96;i++) {
+            s.ageInTicks=i;
+            s.feed=0;
+            m.setupAnim(s);
+            float pitch=m.head.xRot;
+            float paw=edge(2,-1,m.body,m.brace_r);
+            s.feed=1;
+            m.setupAnim(s);
+            assertTrue(m.head.xRot>pitch+.3F);
+            assertEquals(-Math.PI/2,m.body.xRot,.01);
+            assertEquals(paw,edge(2,-1,m.body,m.brace_r),.001);
+            float muzzle=24+edge(1,-1,m.body,m.head,m.snout);
+            assertTrue(muzzle>=16&&muzzle<16.4F,"muzzle at the underside of the leaf");
+            s.landed=true;
+            m.setupAnim(s);
+            float grounded=m.head.xRot;
+            s.feed=0;
+            m.setupAnim(s);
+            assertEquals(grounded,m.head.xRot);
+            s.landed=false;
+        }
+    }
     @Test void tuckedLandingKeepsTailAboveGround() {
         var m=new ColugoRenderer.Model(ColugoRenderer.Model.layer().bakeRoot());
         var s=new ColugoRenderer.State();

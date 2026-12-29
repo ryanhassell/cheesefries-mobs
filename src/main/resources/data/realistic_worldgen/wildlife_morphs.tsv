@@ -1,5 +1,5 @@
 # species	ordinary	rare	first roll ink	second roll ink	rare roll
-aardvark	base	-	-	-	-
+aardvark	base,field_a	-	ink	-	-
 adelie_penguin	base	shiny	-	-	standard
 african_jacana	base	-	-	-	-
 african_wild_dog	base,warm,pale	-	ink	ink	-

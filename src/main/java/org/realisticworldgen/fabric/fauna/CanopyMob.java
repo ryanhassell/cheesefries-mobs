@@ -26,7 +26,7 @@ import org.realisticworldgen.fabric.mob.Spots;
 /** All anchors are checked against blocks in loaded chunks. Losing the tree releases the animal. */
 public abstract class CanopyMob extends PathfinderMob {
     private static final EntityDataAccessor<Integer> POSTURE=SynchedEntityData.defineId(CanopyMob.class,EntityDataSerializers.INT);
-    public static final int FREE=0,HANG=1,REACH=2,FLY=3,CLING=4,LAND=5,FEED=6;
+    public static final int FREE=0,HANG=1,REACH=2,FLY=3,CLING=4,LAND=5,FEED=6,BROWSE=7;
     public float hanging,hangingO,spread,spreadO,reach,reachO,feed,feedO;
     CanopyMob(EntityType<? extends CanopyMob> type,Level level) {super(type,level);}
     static AttributeSupplier.Builder canopyAttributes(double health,double speed) {
@@ -166,7 +166,7 @@ public abstract class CanopyMob extends PathfinderMob {
             hanging=Mth.approach(hanging,p==HANG||p==REACH||p==FEED?1:0,.11F);
             spread=Mth.approach(spread,p==FLY?1:p==LAND?.4F:0,.13F);
             reach=Mth.approach(reach,p==REACH?1:0,.07F);
-            feed=Mth.approach(feed,p==FEED?1:0,.08F);
+            feed=Mth.approach(feed,p==FEED||p==BROWSE?1:0,.08F);
         }
     }
 }

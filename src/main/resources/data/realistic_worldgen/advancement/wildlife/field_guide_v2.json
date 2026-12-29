@@ -14,6 +14,7 @@
   },
   "criteria": {
     "aardvark.base": {"trigger": "minecraft:impossible"},
+    "aardvark.field_a": {"trigger": "minecraft:impossible"},
     "adelie_penguin.base": {"trigger": "minecraft:impossible"},
     "african_jacana.base": {"trigger": "minecraft:impossible"},
     "african_wild_dog.base": {"trigger": "minecraft:impossible"},
