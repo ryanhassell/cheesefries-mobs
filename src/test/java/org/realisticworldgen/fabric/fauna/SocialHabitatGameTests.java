@@ -8,8 +8,10 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -393,6 +395,62 @@ public class SocialHabitatGameTests {
             helper.assertTrue(level.addFreshEntity(released)&&!first.getUUID().equals(released.getUUID()),"fresh entity");
             helper.assertTrue(released.lastGreetDay()==7L,"greeting day preserved");
             helper.assertTrue(released.bond(mate)&&mate.partner()==released&&released.partner()==mate,"reunited pair");
+        } finally {
+            if(!first.isRemoved())first.discard();
+            released.discard();
+            mate.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void bucketedSeahorseFreesMateAcrossDimensions(GameTestHelper helper) {
+        var home=helper.getLevel();
+        var away=home.getServer().getLevel(Level.END);
+        helper.assertTrue(away!=null&&away!=home,"independent capture dimension");
+        var type=SeahorseContent.SEAHORSE;
+        var first=type.create(home,EntitySpawnReason.COMMAND);
+        var mate=type.create(home,EntitySpawnReason.COMMAND);
+        var released=type.create(home,EntitySpawnReason.BUCKET);
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,2)));
+        first.snapTo(at);
+        mate.snapTo(at.add(1,0,0));
+        released.snapTo(at);
+        first.setMale(true);
+        first.setVariant(SeahorseRules.Variant.BROWN);
+        first.setFromBucket(true);
+        mate.setMale(false);
+        mate.setFromBucket(true);
+        try {
+            helper.assertTrue(home.addFreshEntity(first)&&home.addFreshEntity(mate)&&first.bond(mate),"initial pair");
+            // Use the dimension transfer copy path. Keep every remote copy detached to avoid chunk tickets.
+            var moved=type.create(away,EntitySpawnReason.DIMENSION_TRAVEL);
+            moved.restoreFrom(first);
+            var stale=type.create(away,EntitySpawnReason.DIMENSION_TRAVEL);
+            stale.restoreFrom(first);
+            var duplicate=type.create(away,EntitySpawnReason.DIMENSION_TRAVEL);
+            duplicate.restoreFrom(first);
+            duplicate.discard();
+            helper.assertTrue(first.getUUID().equals(mate.pairId()),"a duplicate cannot free a live original's mate");
+            first.remove(Entity.RemovalReason.CHANGED_DIMENSION);
+            helper.assertTrue(first.getUUID().equals(moved.getUUID())&&mate.getUUID().equals(moved.pairId())
+                    &&moved.getUUID().equals(mate.pairId()),"transfer retains the bond");
+            helper.assertTrue(away.getEntity(mate.getUUID())==null&&away.getEntityInAnyDimension(mate.getUUID())==mate
+                    &&away.getEntityInAnyDimension(moved.getUUID())==null,"only the distant mate is indexed");
+            var bucket=moved.getBucketItemStack();
+            moved.saveToBucketTag(bucket);
+            var data=bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+            helper.assertTrue(mate.paired()&&!data.contains("Pair"),"saving neither frees nor copies the bond");
+            moved.discard();
+            helper.assertFalse(mate.paired(),"capture must free the loaded mate across dimensions");
+            released.loadFromBucketTag(data);
+            released.setFromBucket(true);
+            helper.assertTrue(home.addFreshEntity(released)&&!released.getUUID().equals(first.getUUID())
+                    &&released.male()&&released.variant()==SeahorseRules.Variant.BROWN&&released.bond(mate),"new pair");
+            helper.assertTrue(mate.getUUID().equals(stale.pairId()),"old snapshot still names this mate");
+            stale.discard();
+            helper.assertTrue(released.getUUID().equals(mate.pairId())&&mate.getUUID().equals(released.pairId())
+                    &&mate.fromBucket()&&released.fromBucket(),"a stale outgoing link cannot break the new pair");
         } finally {
             if(!first.isRemoved())first.discard();
             released.discard();

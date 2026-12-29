@@ -4,6 +4,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.WorldGenRegion;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
@@ -23,10 +24,13 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.biome.MobSpawnSettings.SpawnerData;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunkSection;
 import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.BlindCaveFish;
 import org.realisticworldgen.fabric.BrownBearContent;
@@ -262,11 +266,12 @@ public final class VanillaWildlife {
         }
         var habitat=biome(level,pos);
         var choices=biomeChoices(habitat,category,existing,generation,planet);
-        // The dry savanna list deliberately omits crocodiles. At an actual river bank
-        // keep the registered entry for this roll only, outside the biome cache.
-        if(!planet&&!generation&&category==MobCategory.CREATURE&&"savanna".equals(habitat)&&choices!=existing) {
+        // Only restore the registered row at a bank. Generation rolls for a whole
+        // chunk before picking feet. Keep both decisions outside the biome cache.
+        if(!planet&&category==MobCategory.CREATURE&&"savanna".equals(habitat)&&choices!=existing) {
             for(var row:existing.unwrap())if(row.value().type()==CrocodileContent.CROCODILE
-                    &&savannaBank(level,pos)&&!contains(choices,CrocodileContent.CROCODILE))
+                    &&!contains(choices,CrocodileContent.CROCODILE)
+                    &&(generation?savannaBankInChunk(level,pos):savannaBank(level,pos,false)))
                 return WeightedList.<SpawnerData>builder().addAll(choices).add(row.value(),row.weight()).build();
         }
         return choices;
@@ -400,7 +405,8 @@ public final class VanillaWildlife {
             return false;
         }
         if(planet==null&&a.id.equals("crocodile")&&"savanna".equals(habitat))
-            return reason==EntitySpawnReason.NATURAL&&savannaBank(level,pos);
+            return (reason==EntitySpawnReason.NATURAL||reason==EntitySpawnReason.CHUNK_GENERATION)
+                    &&savannaBank(level,pos,reason==EntitySpawnReason.CHUNK_GENERATION);
         if(!VanillaHabitats.accepts(a.id,habitat))return false;
         // A biome cell at a gas hollow's edge also includes safe ground above the gas.
         if(planet!=null&&habitat.equals("limnic_gas")
@@ -593,9 +599,57 @@ public final class VanillaWildlife {
         return false;
     }
 
+    // The generation anchor is the sky over the chunk corner. NaturalSpawner
+    // clamps this 1.45-wide animal to local columns 1..14, then rules checks
+    // the actual landing again. Never nominate a pack just for an edge cell.
+    private static boolean savannaBankInChunk(ServerLevelAccessor level,BlockPos anchor) {
+        if(!level.hasChunkAt(anchor))return false;
+        var chunk=ChunkPos.containing(anchor);
+        int sea=level.getSeaLevel();
+        // The SPAWN region already owns its center. No server lookup or terrain cache.
+        // In 26.4.1 WorldGenRegion reads the resolved biome from this very section.
+        var center=level instanceof WorldGenRegion region&&chunk.equals(region.getCenter())
+                ?region.getChunk(chunk.x(),chunk.z()):null;
+        var surface=center!=null&&sea-1>=center.getMinY()&&sea-1<=center.getMaxY()
+                ?center.getSection(center.getSectionIndex(sea-1)):null;
+        if(surface!=null&&!hasRiverColumn(center,surface,sea-1))return false;
+        var map=Heightmap.Types.MOTION_BLOCKING_NO_LEAVES;
+        for(int x=chunk.getMinBlockX()+1;x<chunk.getMaxBlockX();x++) {
+            for(int z=chunk.getMinBlockZ()+1;z<chunk.getMaxBlockZ();z++) {
+                if(surface!=null&&!nextToWater(surface,x&15,(sea-1)&15,z&15))continue;
+                int y=center==null?Heights.free(level,map,x,z):Heights.free(center,map,x,z);
+                if(y<sea||y>sea+1)continue;
+                var feet=new BlockPos(x,y,z);
+                if(savannaBank(level,feet,true)&&level.getBiome(feet).is(Biomes.SAVANNA))
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    // The terminal source must be two deep and in River. A cave aquifer,
+    // shallow strip or adjoining pond can share a section with that biome.
+    private static boolean hasRiverColumn(ChunkAccess center,LevelChunkSection surface,int y) {
+        if(!surface.hasFluid()||!surface.getBiomes().maybeHas(b->b.is(Biomes.RIVER))||y<=center.getMinY())return false;
+        var below=center.getSection(center.getSectionIndex(y-1));
+        for(int x=0;x<16;x++)for(int z=0;z<16;z++) {
+            if((x==0||x==15)&&(z==0||z==15))continue; // unreachable from an interior cardinal line
+            if(riverSource(surface.getBlockState(x,y&15,z))&&riverSource(below.getBlockState(x,(y-1)&15,z))
+                    &&surface.getBiome(x,y&15,z).is(Biomes.RIVER))return true;
+        }
+        return false;
+    }
+
+    // Every valid path starts with an adjacent source. Feet are interior but
+    // that first step can land at local 0 or 15, including for a raised bank.
+    private static boolean nextToWater(LevelChunkSection surface,int x,int y,int z) {
+        return riverSource(surface.getBlockState(x-1,y,z))||riverSource(surface.getBlockState(x+1,y,z))
+                ||riverSource(surface.getBlockState(x,y,z-1))||riverSource(surface.getBlockState(x,y,z+1));
+    }
+
     // A Normal river can put the dry side of the seam in savanna. Follow only
     // contiguous open surface water from the bank to a two-deep river column.
-    private static boolean savannaBank(ServerLevelAccessor level,BlockPos pos) {
+    private static boolean savannaBank(ServerLevelAccessor level,BlockPos pos,boolean generation) {
         int sea=level.getSeaLevel();
         if(pos.getY()<sea||pos.getY()>sea+1||!level.hasChunkAt(pos))return false;
         var bank=level.getBlockState(pos.below());
@@ -605,10 +659,12 @@ public final class VanillaWildlife {
             var edge=pos.atY(sea-1);
             for(int i=0;i<CrocodileContent.DEEP_WITHIN;i++) {
                 edge=edge.relative(side);
+                // A generation neighbour may report loaded while it is still at FEATURES.
+                if(generation&&ChunkPos.pack(edge)!=ChunkPos.pack(pos))break;
                 if(!level.hasChunkAt(edge)||!level.getBlockState(edge.above()).isAir()
                         ||!riverSource(level.getBlockState(edge)))break;
                 if(riverSource(level.getBlockState(edge.below()))
-                        &&level.getBiome(edge).is(net.minecraft.world.level.biome.Biomes.RIVER))return true;
+                        &&level.getBiome(edge).is(Biomes.RIVER))return true;
             }
         }
         return false;

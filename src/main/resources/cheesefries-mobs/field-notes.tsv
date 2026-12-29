@@ -4,7 +4,7 @@ adelie_penguin	Rocky shores and ice shelves	Check bare rock above the waterline.
 african_jacana	Warm river margins and swamp pools	Scan floating leaves for long toes.
 african_wild_dog	Savannas and wooded plateaus	Look beyond the first dog for the rest of its pack.
 alligator_snapping_turtle	Slow rivers and swamp pools	Check the bottom for a motionless shell.
-american_pika	Mountain meadows and block fields	Give three treats, then show it a poppy while crouching.	Wheat or dandelion
+american_pika	Rocky peaks, meadows and block fields	Give three treats while standing. Crouch and hold still to show a poppy or cornflower.	Wheat or dandelion
 american_white_pelican	Rivers and mangrove swamps	Look for a large white bird near shallow water.
 anaconda	Mangroves and jungle streams	Back away when it coils to strike.
 andean_condor	High peaks and tepui walls	Watch the skyline above steep cliffs.
@@ -84,7 +84,7 @@ greater_roadrunner	Deserts and eroded badlands	Scan open ground between shrubs.
 grey_seal	Cold oceans and ice shelves	Check the water and nearby haul-outs.
 hagfish	Deep oceans and brine pools	Look for scavengers on the seabed.
 harvester_ant	Dry savanna and desert	Follow the trail across the ground.
-hedgehog	Woodland edges and meadows	Feed by hand. Crouch with a stick to tell it to stay.	Earthworm or cooked chicken
+hedgehog	Woodland edges and meadows	One treat by hand tames it. Crouch and use a stick to switch between stay and follow.	Earthworm or cooked chicken
 hermit_crab	Beaches and mangrove margins	Look for a shell walking along the shore.
 heron	Riverbanks and inland deltas	Scan the shallows for a still, long-legged fisher.
 herring	Cold seas and kelp forests	Watch for schools turning together.
@@ -193,7 +193,7 @@ raccoon	Wooded riverbanks and swamps	Search after dark along the water.
 red_crowned_crane	Wet meadows and inland deltas	Scan open marsh for tall white birds.
 red_deer	Deciduous forests and heather moors	Watch clearings for a loose herd.
 red_kangaroo	Savannas and dry badlands	Look for long bounding strides across open ground.
-red_panda	Bamboo jungle and mountain groves	Wait for it to climb down. Offer three treats.	Bamboo or sweet berries
+red_panda	Bamboo jungle, windswept forest and groves	When it walks on the ground, offer three treats. Pause between bites.	Bamboo or sweet berries
 reef_shark	Warm reefs and blue holes	Watch the edge of the reef for black fins.
 reindeer	Boreal forests and snowy plains	Lead an adult to a sleigh to form a team.
 rhinoceros_hornbill	Jungles and tower karst	Scan high branches for a large curved bill.
@@ -235,7 +235,7 @@ star_weaver	End islands with open sky	Check above chorus flowers for a flutter o
 starfish	Stony shores and kelp beds	Search tide pools and submerged rocks.
 stoat	Cold uplands, bogs and glaciers	Offer three treats. Watch it peek between bites.	Raw rabbit or chicken
 sturgeon	Rivers and frozen rivers	Look down the deeper channels.
-sugar_glider	Forests, cherry groves and jungle	Stand still and offer six treats to earn a shoulder companion.	Apple, melon slice, sweet or glow berries, honeycomb or bottled honey
+sugar_glider	Forests, cherry groves and jungle	Stand still and feed six treats to tame a shoulder pet. Skip golden dandelions.	Melon slice, bottled honey, sweet or glow berries, honeycomb, apple, most flowers
 superb_lyrebird	Dense forests and jungles	Check openings on the forest floor.
 tapir	Swamps and jungle margins	Watch the ferns close to water.
 termite	Savanna grasslands	Inspect the ground near termite mounds.

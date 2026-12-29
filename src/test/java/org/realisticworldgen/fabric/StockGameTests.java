@@ -3,6 +3,9 @@ package org.realisticworldgen.fabric;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.GenerationChunkHolder;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.StaticCache2D;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.level.biome.MobSpawnSettings;
 import net.minecraft.core.component.DataComponents;
@@ -23,6 +26,13 @@ import net.minecraft.world.entity.SpawnPlacements;
 import net.minecraft.world.item.SpawnEggItem;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.PalettedContainerFactory;
+import net.minecraft.world.level.chunk.ProtoChunk;
+import net.minecraft.world.level.chunk.UpgradeData;
+import net.minecraft.world.level.chunk.status.ChunkPyramid;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.levelgen.Heightmap;
 import org.realisticworldgen.fabric.fauna.StarMoleContent;
 import org.realisticworldgen.fabric.fauna.Newt;
 import org.realisticworldgen.fabric.fauna.SmallFaunaStock;
@@ -153,6 +163,87 @@ public class StockGameTests {
         loaded.set(true);
         cells.put(at.below().east(),Blocks.STONE);
         expect.accept(false);
+    }
+
+    @GameTest
+    public void generatedSavannaCrocodilesNeedAnAccessibleRiverBank(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var biomes=level.registryAccess().lookupOrThrow(Registries.BIOME);
+        var savanna=biomes.getOrThrow(Biomes.SAVANNA);
+        var river=biomes.getOrThrow(Biomes.RIVER);
+        var spawns=EnvironmentAttributes.NATURAL_MOB_SPAWNS;
+        var settings=savanna.value().getAttributes().applyModifier(spawns,spawns.defaultValue());
+        var base=settings.getMobsToSpawn(MobCategory.CREATURE);
+        var type=org.realisticworldgen.fabric.fauna.CrocodileContent.CROCODILE;
+        var entry=base.unwrap().stream().filter(e->e.value().type()==type).findFirst().orElseThrow();
+        var corner=new BlockPos(-32,level.getMaxY(),16);
+        var chunk=net.minecraft.world.level.ChunkPos.containing(corner);
+        int sea=65; // surface and second source fall in different sections
+        var bank=new BlockPos(-21,sea,23);
+        var edge=bank.below().east(4); // local 15 is reachable by water, not by feet
+        var center=new ProtoChunk(chunk,UpgradeData.EMPTY,level,PalettedContainerFactory.create(level.registryAccess()),null) {
+            int heights;
+            @Override public int getHeight(Heightmap.Types type,int x,int z) {
+                heights++;
+                return super.getHeight(type,x,z);
+            }
+        };
+        center.setPersistedStatus(ChunkStatus.FEATURES); // maintain heightmaps during edits
+        center.fillBiomes((x,y,z)->x==edge.getX()&&z==edge.getZ()&&y==sea-1?river:savanna);
+        var holder=new GenerationChunkHolder(chunk) {
+            @Override public ProtoChunk getChunkIfPresentUnchecked(ChunkStatus status) {return center;}
+            @Override protected void addSaveDependency(java.util.concurrent.CompletableFuture<?> future) {}
+            @Override public int getTicketLevel() {return 0;}
+            @Override public int getQueueLevel() {return 0;}
+        };
+        var cache=StaticCache2D.<GenerationChunkHolder>create(chunk.x(),chunk.z(),0,(x,z)->holder);
+        var view=new WorldGenRegion(level,cache,ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN),center) {
+            @Override public int getSeaLevel() {return sea;}
+            @Override public int getRawBrightness(BlockPos pos,int darken) {return 15;}
+            @Override public boolean canSeeSky(BlockPos pos) {return true;}
+            @Override public boolean hasChunk(int x,int z) {return true;} // neighbours may report loaded
+            @Override public ChunkAccess getChunk(int x,int z,ChunkStatus status,boolean create) {
+                check(x==chunk.x()&&z==chunk.z(),"generation must stay in center");
+                return super.getChunk(x,z,status,create);
+            }
+        };
+        java.util.function.BiConsumer<BlockPos,Boolean> expect=(at,allowed)->{
+            var rolls=VanillaWildlife.choices(view,corner,MobCategory.CREATURE,base,true);
+            var rows=rolls.unwrap().stream().filter(e->e.value().type()==type).toList();
+            boolean site=VanillaWildlife.rules(type,view,EntitySpawnReason.CHUNK_GENERATION,at,level.getRandom(),()->false);
+            check(allowed?rows.size()==1&&rows.getFirst().value()==entry.value()
+                    &&rows.getFirst().weight()==entry.weight():rows.isEmpty(),"generated bank "+at+" expected="+allowed
+                    +" rows="+rows.size()+" placement="+site);
+            check(site==allowed,"generated placement "+at+" "+allowed);
+        };
+        center.setBlockState(bank.below(),Blocks.SAND.defaultBlockState());
+        var dry=VanillaWildlife.biomeChoices("savanna",MobCategory.CREATURE,base,true);
+        center.heights=0;
+        check(VanillaWildlife.choices(view,corner,MobCategory.CREATURE,base,true)==dry&&center.heights==0,
+                "dry center reuses the normal list without a height scan");
+        for(int i=1;i<=4;i++)center.setBlockState(bank.below().east(i),Blocks.WATER.defaultBlockState());
+        center.heights=0;
+        expect.accept(bank,false);
+        check(center.heights==0,"shallow border must not cause a height scan");
+        center.setBlockState(edge.below(),Blocks.WATER.defaultBlockState());
+        expect.accept(bank,true);
+        var empty=WeightedList.<MobSpawnSettings.SpawnerData>of();
+        check(VanillaWildlife.choices(view,corner,MobCategory.CREATURE,empty,true).unwrap().stream()
+                .noneMatch(e->e.value().type()==type),"no registration means no bank entry");
+        center.setBlockState(bank.below().north(),Blocks.SAND.defaultBlockState());
+        check(!VanillaWildlife.rules(type,view,EntitySpawnReason.CHUNK_GENERATION,bank.north(),
+                level.getRandom(),()->true),"a wet chunk does not qualify a dry pack member");
+        center.setBlockState(bank,Blocks.GRAVEL.defaultBlockState());
+        expect.accept(bank.above(),true);
+        center.setBlockState(edge.above(),Blocks.STONE.defaultBlockState());
+        expect.accept(bank.above(),false);
+        center.setBlockState(edge.above(),Blocks.AIR.defaultBlockState());
+        center.setBlockState(bank.below().east(),Blocks.STONE.defaultBlockState());
+        expect.accept(bank.above(),false);
+        center.setBlockState(edge.west(),Blocks.SAND.defaultBlockState());
+        center.setBlockState(edge.below(),Blocks.AIR.defaultBlockState());
+        expect.accept(edge.west().above(),false); // cannot continue into the neighbouring chunk
+        helper.succeed();
     }
 
     @GameTest

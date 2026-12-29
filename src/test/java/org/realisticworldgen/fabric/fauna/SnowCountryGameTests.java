@@ -6,11 +6,13 @@ import java.util.LinkedHashMap;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -28,7 +30,10 @@ import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.SlabType;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.Penguin;
 import org.realisticworldgen.fabric.PenguinContent;
 import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.planet.season.SeasonCoat;
@@ -333,6 +338,51 @@ public class SnowCountryGameTests {
         helper.assertTrue(Stoat.prey(hare),"wild adult rabbit");
         hare.setCustomName(Component.literal("Snowdrop"));
         helper.assertFalse(Stoat.prey(hare),"named rabbit");
+        helper.succeed();
+    }
+
+    private static void courtSnapshot(Penguin bird,Penguin mate,int ticks) {
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,bird.registryAccess());
+        bird.addAdditionalSaveData(out);
+        var data=out.buildResult();
+        data.store("Mate",UUIDUtil.CODEC,mate.getUUID());
+        data.putInt("Courted",ticks);
+        bird.readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING,bird.registryAccess(),data));
+        bird.setNoAi(true);
+        bird.tickCount=40;
+    }
+
+    @GameTest
+    public void returningEmperorCannotGiveANewPairASecondEgg(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var type=PenguinContent.EMPEROR_PENGUIN;
+        // The lower UUID lays. Recreate a returning layer and the pair formed while it was away.
+        var adults=java.util.stream.Stream.generate(()->type.create(level,EntitySpawnReason.COMMAND)).limit(3)
+                .sorted(java.util.Comparator.comparing(Penguin::getUUID)).toList();
+        var old=adults.get(0);
+        var layer=adults.get(1);
+        var carrier=adults.get(2);
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,2)));
+        try {
+            for(int i=0;i<adults.size();i++) {
+                var bird=adults.get(i);
+                bird.snapTo(at.add(i-1,0,0));
+                helper.assertTrue(level.addFreshEntity(bird),"loaded emperor");
+            }
+            courtSnapshot(old,layer,Penguin.COURT-40);
+            courtSnapshot(layer,carrier,Penguin.COURT-40);
+            courtSnapshot(carrier,layer,Penguin.COURT);
+            layer.aiStep();
+            helper.assertTrue(carrier.egg()&&!layer.egg(),"the reciprocal pair passes one egg");
+            old.aiStep();
+            helper.assertTrue(carrier.egg()&&!layer.egg()&&!old.egg(),"a stale mate must not pass a second egg");
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            old.addAdditionalSaveData(out);
+            var state=out.buildResult();
+            helper.assertTrue(!state.contains("Mate")&&state.getIntOr("Courted",-1)==0,"returning adult can pair again");
+        } finally {
+            for(var bird:adults)bird.discard();
+        }
         helper.succeed();
     }
 

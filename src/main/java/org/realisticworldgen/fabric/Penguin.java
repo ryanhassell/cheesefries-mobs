@@ -451,7 +451,8 @@ public abstract class Penguin extends AgeableMob implements BirdBehaviour.Nester
         if(tickCount%40!=0) return;
         var level=(ServerLevel)level();
         var partner=mate==null?null:level.getEntity(mate) instanceof Penguin p&&p.isAlive()&&!p.isBaby()?p:null;
-        if(mate!=null&&(partner==null||partner.distanceToSqr(this)>48*48)) {
+        // A returning bird can still name a mate that has already paired again.
+        if(mate!=null&&(partner==null||!getUUID().equals(partner.mate)||partner.distanceToSqr(this)>48*48)) {
             // Lost at sea, or gone: the pair is over unless there is a chick of theirs still growing.
             if(!childOf(level,mate)) {mate=null;courted=0;}
             return;

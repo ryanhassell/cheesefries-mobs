@@ -425,11 +425,11 @@ public final class Seahorse extends WaterAnimal implements Mind.Holder,Bucketabl
 
     @Override public void onRemoval(RemovalReason reason) {
         if(greeting!=null)greeting.stop();
-        // A captured fish returns with a fresh UUID. Free its loaded mate only on permanent removal,
+        // A captured fish returns with a fresh UUID. Free its loaded mate even across dimensions on permanent removal,
         // never during serialization, chunk unload or dimension transfer.
         if(reason.shouldDestroy()&&getRemovalReason()==reason&&pair!=null&&level() instanceof ServerLevel server) {
-            var current=server.getEntity(getUUID());
-            if((current==null||current==this)&&server.getEntity(pair) instanceof Seahorse mate&&getUUID().equals(mate.pair)) {
+            var current=server.getEntityInAnyDimension(getUUID());
+            if((current==null||current==this)&&server.getEntityInAnyDimension(pair) instanceof Seahorse mate&&getUUID().equals(mate.pair)) {
                 mate.pair=null;
                 mate.partnerCache=null;
             }

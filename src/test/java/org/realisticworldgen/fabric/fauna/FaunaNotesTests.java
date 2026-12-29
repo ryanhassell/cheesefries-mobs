@@ -57,6 +57,33 @@ class FaunaNotesTests {
         assertTrue(tip.contains("raw chicken") && tip.contains("follow"));
     }
 
+    @Test void handFeedingUsesTheAnimalsOwnTrustRules() {
+        var key = "sugar_glider";
+        var treats = FaunaNotes.treats(key).toLowerCase(java.util.Locale.ROOT);
+        for (var food : Set.of("apple", "melon slice", "honeycomb", "bottled honey", "sweet", "glow berries", "most flowers"))
+            assertTrue(treats.contains(food), food);
+        assertFalse(treats.contains("golden dandelion"));
+        var tip = FaunaNotes.tip(key);
+        assertEquals(6, Math.ceilDiv(org.realisticworldgen.fabric.SugarGlider.TRUST_TAME,
+                org.realisticworldgen.fabric.SugarGlider.TRUST_PER_FEED));
+        assertTrue(tip.contains("six treats") && tip.contains("Stand still") && tip.contains("Skip golden dandelions"));
+        var hedgehog = FaunaNotes.tip("hedgehog");
+        assertTrue(hedgehog.contains("One treat") && hedgehog.contains("stick") && hedgehog.contains("follow"));
+    }
+
+    @Test void smallCompanionHabitatAndGesturesAreSeparateFromTamingFoods() {
+        var pika = "american_pika";
+        assertTrue(VanillaHabitats.accepts(pika, "jagged_peaks"));
+        assertTrue(FaunaNotes.habitat(pika).contains("peaks"));
+        assertEquals("Wheat or dandelion", FaunaNotes.treats(pika));
+        var tip = FaunaNotes.tip(pika);
+        assertTrue(tip.contains("three treats") && tip.contains("Crouch") && tip.contains("poppy") && tip.contains("cornflower"));
+        var panda = "red_panda";
+        assertTrue(VanillaHabitats.accepts(panda, "windswept_forest"));
+        assertTrue(FaunaNotes.habitat(panda).contains("windswept forest"));
+        assertTrue(FaunaNotes.tip(panda).contains("walk") && FaunaNotes.tip(panda).contains("three treats"));
+    }
+
     @Test void obsoletePagesHaveNoInventedNotes() {
         assertEquals("", FaunaNotes.habitat("removed_species"));
         assertEquals("", FaunaNotes.tip("removed_species"));
