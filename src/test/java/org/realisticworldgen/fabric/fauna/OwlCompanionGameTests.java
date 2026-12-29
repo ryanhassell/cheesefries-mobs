@@ -5,14 +5,61 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.phys.Vec3;
 
 /** Isolate flight selection from the random wild patrol and from physics between ticks. */
 public class OwlCompanionGameTests {
+    @GameTest
+    public void shoulderOwlLandsClearWhenOwnerBoardsBoat(GameTestHelper h) {
+        var level=h.getLevel();
+        var waterline=h.absolutePos(new BlockPos(4,4,4));
+        var pier=waterline.west(3);
+        level.setBlockAndUpdate(pier.below(),Blocks.STONE.defaultBlockState());
+        for(int dx=-2;dx<=2;dx++)for(int dz=-2;dz<=2;dz++)for(int depth=1;depth<=3;depth++)
+            level.setBlockAndUpdate(waterline.offset(dx,-depth,dz),Blocks.WATER.defaultBlockState());
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        var owl=HuntingOwls.SNOWY.create(level,EntitySpawnReason.COMMAND);
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        try {
+            owner.snapTo(Vec3.atBottomCenterOf(pier),-90,0);
+            owner.yBodyRot=owner.yBodyRotO=-90;
+            owner.setOnGround(true);
+            owl.snapTo(owner.position());
+            h.assertTrue(level.addFreshEntity(owl),"owl present");
+            WildCompanions.bond(owl,owner);
+            owner.setShiftKeyDown(true);
+            WildCompanions.offer(owner,InteractionHand.MAIN_HAND,owl);
+            owner.setShiftKeyDown(false);
+            owl.aiStep();
+            h.assertTrue(CompanionShoulder.occupies(owl,owner,true),"owl on the shoulder at the dock");
+            boat.snapTo(Vec3.atBottomCenterOf(waterline).add(0,-.30,0),0,0);
+            h.assertTrue(level.addFreshEntity(boat),"boat afloat");
+            var hit=boat.getBoundingBox().getCenter().subtract(.65,0,0);
+            h.assertTrue(owner.getEyePosition().distanceTo(hit)<3
+                    &&owner.interactOn(boat,InteractionHand.MAIN_HAND,hit.subtract(boat.position())).consumesAction()
+                    &&owner.getVehicle()==boat,"keeper boards within reach");
+            boat.positionRider(owner);
+            owl.tick();
+            h.assertTrue(!CompanionShoulder.riding(owl)&&!owl.noPhysics&&!owl.isPassenger()
+                    &&owner.getUUID().equals(WildCompanions.ownerId(owl))&&boat.getFirstPassenger()==owner,
+                    "keeper stays aboard and the same owl dismounts");
+            h.assertTrue(owl.getY()==waterline.getY()&&level.getBlockState(owl.blockPosition().below()).is(Blocks.WATER)
+                    &&!owl.getBoundingBox().intersects(boat.getBoundingBox())&&level.noCollision(owl),
+                    "owl lands on open water clear of the hull");
+        } finally {
+            owl.discard();
+            boat.discard();
+            owner.discard();
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void bothOwlsWaitForFoodThenTakeWingAndHeedStay(GameTestHelper h) {
         var world=h.getLevel();

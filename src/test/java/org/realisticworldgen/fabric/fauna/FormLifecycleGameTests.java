@@ -2594,7 +2594,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2625,6 +2625,7 @@ public class FormLifecycleGameTests {
                     case "komodo_dragon" -> KomodoContent.TYPE;
                     case "common_basilisk" -> BasiliskContent.TYPE;
                     case "peacock_mantis_shrimp" -> MantisShrimpContent.TYPE;
+                    case "snow_monkey" -> FaunaTwoContent.SNOW_MONKEY;
                     case "oarfish" -> OarfishContent.TYPE;
                     case "snowshoe_hare" -> SnowshoeHareContent.SNOWSHOE_HARE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
@@ -2656,7 +2657,7 @@ public class FormLifecycleGameTests {
                 String expected = hit ? "field_a" : "base";
                 String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion")
                         || id.equals("mountain_goat") || id.equals("bison") || id.equals("elephant") || id.equals("duck")
-                        || id.equals("snowshoe_hare") || id.equals("red_kangaroo") || id.equals("white_rhinoceros") ? "base" : expected;
+                        || id.equals("snow_monkey") || id.equals("snowshoe_hare") || id.equals("red_kangaroo") || id.equals("white_rhinoceros") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
                 if (loaded instanceof Bluegill fish) checkBluegill(h, fish, Bluegill.maleOf(uuid), hit ? 9 : 8);
@@ -2917,6 +2918,54 @@ public class FormLifecycleGameTests {
                 ShinyCharm.onSpawn(level, saved);
                 checkFieldMark(h, id, saved, stored, hit);
             } finally { shrimp.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void snowMonkeysKeepOneTuftDrawThroughGrowthAndReloads(GameTestHelper h) {
+        var level = h.getLevel();
+        String id = "snow_monkey";
+        var mate = FaunaTwoContent.SNOW_MONKEY.create(level, EntitySpawnReason.NATURAL);
+        for (boolean hit : new boolean[]{false, true}) {
+            var monkey = FaunaTwoContent.SNOW_MONKEY.create(level, EntitySpawnReason.NATURAL);
+            monkey.snapTo(center(h));
+            monkey.setUUID(new UUID(0x52454546, hit ? 3000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(monkey.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(monkey.getUUID()) == stored, "ordinary draw at rare UUID");
+            checkFieldMark(h, id, monkey, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, monkey, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, id, old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(monkey), "admit snow monkey");
+            try {
+                h.assertFalse(monkey.claimFreshCoat(), "admission consumed the roll");
+                checkFieldMark(h, id, monkey, stored, hit);
+                var saved = (SnowMonkey) reload(h, monkey);
+                h.assertFalse(saved.claimFreshCoat(), "adult cannot reroll");
+                saved.setUUID(new UUID(0x52454546, hit ? 0 : 3000));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, id, saved, stored, hit);
+                var infant = (SnowMonkey) monkey.getBreedOffspring(level, mate);
+                infant.setBaby(true);
+                infant.snapTo(center(h));
+                infant.setUUID(new UUID(0x52454546, hit ? 1000 : 22000));
+                h.assertTrue(level.addFreshEntity(infant), "admit infant");
+                try {
+                    int childCoat = hit ? 8 : 9;
+                    checkFieldMark(h, id, infant, childCoat, false);
+                    var grown = (SnowMonkey) reload(h, infant);
+                    checkFieldMark(h, id, grown, childCoat, false);
+                    grown.setAge(0);
+                    ShinyCharm.onSpawn(level, grown);
+                    h.assertFalse(grown.claimFreshCoat(), "adult keeps the juvenile draw");
+                    checkFieldMark(h, id, grown, childCoat, !hit);
+                    checkFieldMark(h, id, monkey, stored, hit);
+                } finally { infant.discard(); }
+            } finally { monkey.discard(); }
         }
         h.succeed();
     }

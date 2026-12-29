@@ -676,6 +676,11 @@ class WildlifeMigrationTests {
         checkRetiredSlots("peacock_mantis_shrimp");
     }
 
+    @Test void retiredSnowMonkeyColorsDoNotRevealTheTuft() throws Exception {
+        checkFreshEntry("snow_monkey");
+        checkRetiredSlots("snow_monkey");
+    }
+
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {
         checkFreshEntry("alligator_snapping_turtle");
         checkRetiredSlots("alligator_snapping_turtle");

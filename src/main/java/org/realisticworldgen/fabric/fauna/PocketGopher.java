@@ -134,7 +134,8 @@ public final class PocketGopher extends PathfinderMob implements SmallFauna,MobB
             // Admission and the first tick can straddle a player placing a roof or a block above the animal.
             if(level() instanceof ServerLevel server&&GopherContent.digSite(server,opening)) {
                 playSound(WildlifeSounds.POCKET_GOPHER_DIG,.42F,.94F+random.nextFloat()*.12F);
-                BurrowSoil.dig(server,opening);
+                // One block of the gopher's column is the grass or dirt lip itself.
+                BurrowSoil.dig(server,opening,GopherChips.LAST_DEPTH-1);
                 // Dig may have changed grass into dirt. Closing is visual only, including with mobGriefing off.
                 soil=soilAt(opening);
             }

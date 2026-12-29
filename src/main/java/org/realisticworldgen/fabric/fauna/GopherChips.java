@@ -28,6 +28,8 @@ enum GopherChips {
     BRIGHT(Blocks.QUARTZ_BLOCK,"bright","Bright chips in gopher spoil. Check for shallow gold, diamond or lapis.",
             "Bright chips suggest shallow gems or metal ores, including gold and silver.");
 
+    /** The opening shows the first host and the closing stroke shows ore, both within this column. */
+    static final int LAST_DEPTH=8;
     private final TagKey<Block> ores;
     final Block texture;
     private final String key,hint,pairedHint;
@@ -82,7 +84,7 @@ enum GopherChips {
     static GopherChips read(LevelReader level,BlockPos opening,boolean allowed) {
         if(!allowed||!level.hasChunkAt(opening)||!level.canSeeSky(opening))return null;
         int bottom=level.getMinY();
-        for(int depth=2;depth<=8;depth++) {
+        for(int depth=2;depth<=LAST_DEPTH;depth++) {
             BlockPos pos=opening.below(depth);
             if(pos.getY()<bottom)break;
             var state=level.getBlockState(pos);

@@ -153,6 +153,7 @@ public final class MorphTextures {
         if (key.equals("oarfish.field_a") && !source.getPath().equals("textures/entity/oarfish.png")) return null;
         if (key.equals("sugar_glider.field_a") && !source.equals(SugarGliderRenderer.TEXTURE)
                 && !source.equals(SugarGliderRenderer.SHUT)) return null;
+        if (key.equals("snow_monkey.field_a") && !SnowMonkeyRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("snowshoe_hare.field_a") && !switch (source.getPath()) {
             case "textures/entity/snowshoe_hare/snowshoe_hare.png", "textures/entity/snowshoe_hare/snowshoe_hare_sleep.png",
                  "textures/entity/snowshoe_hare/snowshoe_hare_moult.png", "textures/entity/snowshoe_hare/snowshoe_hare_moult_sleep.png" -> true;

@@ -83,7 +83,16 @@ import java.util.UUID;
  *  THE RENDER CONTRACT (2.3 and 2.33): {@link #individual()}, {@link #bathe()} (0..1, eased: sitting chest deep, eyes half shut),
  *  {@link #snow()} (0..1 cap), {@link #shake()} (0..1 through a shake, 1 to 0), {@link #groom()} (0..1 through a bout),
  *  {@link #huddle()}, {@link #snowball()} (0..1 prop size), {@link #alarm()}, {@code isBaby()} and {@link #inWater()}. */
-public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,MobBehaviour.Busy,HuddleGoal.Huddler {
+public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,MobBehaviour.Busy,HuddleGoal.Huddler,
+        ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
     private static final EntityDataAccessor<Byte> BATHE=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> SNOW=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> SHAKE=SynchedEntityData.defineId(SnowMonkey.class,EntityDataSerializers.BYTE);
@@ -816,6 +825,8 @@ public final class SnowMonkey extends Animal implements Mind.Holder,SmallFauna,M
         output.putLong("Born",born);
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        // Untagged residents also keep their original tails.
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         mind().load(input);
         born=input.getLongOr("Born",0L);

@@ -212,6 +212,7 @@ class JournalCoatTests {
                     || key.equals("oarfish.field_a")
                     || key.equals("elephant.field_a")
                     || key.equals("peacock_mantis_shrimp.field_a")
+                    || key.equals("snow_monkey.field_a")
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("shoebill.field_a")
@@ -1780,6 +1781,42 @@ class JournalCoatTests {
         assertEquals(0xfff9deb0, marked.getRGB(20, 9));
         assertEquals(0xff0c1421, marked.getRGB(3, 9));
         assertEquals(0xffc6ad86, marked.getRGB(5, 11));
+    }
+
+    @Test void whiteTuftWrapsOnlyTheEndOfTheSnowMonkeyTail() throws IOException {
+        String id = "snow_monkey";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals(SnowMonkeyRenderer.TEXTURE, host);
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("White tail tuft", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/snow_monkey.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("minecraft", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/snow_monkey.field_a/snow_monkey.png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        assertEquals(64, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        int changes = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            boolean horizontal = y >= 23 && y < 25 && x >= 30 && x < 34;
+            boolean sides = y >= 26 && y < 28 && (x >= 27 && x < 29 || x >= 33 && x < 37);
+            assertTrue(horizontal || sides, "outside the tail tip at " + x + "," + y);
+            changes++;
+        }
+        assertEquals(18, changes);
+        assertEquals(0xfffff9ec, marked.getRGB(31, 23));
+        assertEquals(0xffa79684, marked.getRGB(33, 24));
+        assertEquals(0xfff5efdf, marked.getRGB(27, 26));
+        assertEquals(0xfffff9ec, marked.getRGB(35, 26));
+        assertEquals(0xffe8e1d2, marked.getRGB(36, 27));
+        assertEquals(plain.getRGB(28, 27), marked.getRGB(28, 27));
+        assertEquals(plain.getRGB(32, 24), marked.getRGB(32, 24));
     }
 
     @Test void snapperBlotchesAreConfinedToCrownAndTemples() throws IOException {

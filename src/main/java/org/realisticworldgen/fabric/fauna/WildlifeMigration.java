@@ -82,6 +82,7 @@ final class WildlifeMigration {
             "secretarybird.pale", "secretarybird.warm",
             "shoebill.pale", "shoebill.warm", "sidewinder.pale",
             "sidewinder.warm", "snow_bunting.warm", "snow_leopard.warm", "southern_cassowary.warm",
+            "snow_monkey.pale", "snow_monkey.warm",
             "snowshoe_hare.pale", "snowshoe_hare.warm",
             "snowy_owl.pale", "snowy_owl.warm",
             "spectacled_flying_fox.warm", "spider_monkey.pale", "spider_monkey.warm", "spotted_hyena.warm",

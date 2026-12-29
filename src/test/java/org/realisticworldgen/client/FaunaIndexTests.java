@@ -68,6 +68,10 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("peacock_mantis_shrimp");
     }
 
+    @Test void aBoundSnowMonkeyPageHidesTheWhiteTuftUntilSeen() {
+        assertHiddenUntilSeen("snow_monkey");
+    }
+
     @Test void aBoundVulturePageDoesNotRevealTheBrokenCollar() {
         assertHiddenUntilSeen("bearded_vulture");
     }

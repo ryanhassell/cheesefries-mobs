@@ -1,0 +1,25 @@
+@art 1
+@name tuft
+@kind flat
+@size 64x64
+@palette-limit 5-6
+
+[palette base]
+1 = fff9ec fur.sun
+2 = f5efdf fur.white
+3 = e8e1d2 fur.fall
+4 = d9d0c1 fur.bend
+5 = bfb3a4 fur.fringe
+6 = a79684 fur.root
+
+[tuft.top.under 4x2 @ 30,23]
+2145
+43.6
+
+[tuft.left 2x2 @ 27,26]
+24
+4.
+
+[tuft.right.end 4x2 @ 33,26]
+3112
+5433

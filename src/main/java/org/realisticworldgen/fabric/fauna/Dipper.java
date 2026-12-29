@@ -27,9 +27,11 @@ import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -107,7 +109,7 @@ public final class Dipper extends PerchBird implements SmallFauna {
     private final BirdLife life=new BirdLife(getUUID());
     private int songAt,restUntil,columnReads,reddAfter;
     private DipperForage.Columns forage;
-    private boolean bedActive;
+    private boolean bedActive,wasPerched;
     private static final byte BED_PROBE=102;
     static final int PROBE_TICKS=12;
     private static final int SECOND_DIP=PROBE_TICKS+4;
@@ -169,6 +171,43 @@ public final class Dipper extends PerchBird implements SmallFauna {
     @Override protected Mind.Profile profile() {return Minds.DIPPER;}
     /** The top of a boulder or a bank stone. */
     @Override protected EnumSet<PerchFinder.Kind> perchKinds() {return EnumSet.of(PerchFinder.Kind.ROCK_TOP);}
+    /** A stone beside a usable spot on the pair's riffle beats an equally free dry one.
+     * The usual finder still chooses, reserves and releases the stone. */
+    @Override protected double perchWeight(PerchFinder.Perch perch) {
+        return perch.kind()==PerchFinder.Kind.ROCK_TOP&&riffleEdge(level(),perch.support(),forage)!=null
+                ?PerchFinder.TEMP*1.5:0;
+    }
+
+    /** Only the four edges of a candidate stone, within the cached bed walk. A shelf can
+     * stand one step above open water. Never read across an unloaded bank. */
+    static BlockPos riffleEdge(LevelReader river,BlockPos stone,DipperForage.Columns pair) {
+        if(pair==null||pair.isEmpty())return null;
+        for(var side:Direction.Plane.HORIZONTAL) {
+            var edge=stone.relative(side);
+            boolean near=false;
+            for(var c:pair.columns()) {
+                if(Math.abs(edge.getX()-c.getX())<=DipperForage.SPOT_SPREAD
+                        &&Math.abs(edge.getZ()-c.getZ())<=DipperForage.SPOT_SPREAD
+                        &&Math.abs(edge.getY()-c.getY())<=3) {near=true;break;}
+            }
+            if(!near||!river.hasChunkAt(edge)||!river.getBlockState(edge.above()).isAir())continue;
+            var top=river.getBlockState(edge);
+            if(top.isAir()) {
+                edge=edge.below();
+                top=river.getBlockState(edge);
+            }
+            if(!top.is(Blocks.WATER))continue;
+            for(int d=1;d<=MOST_DEEP;d++) {
+                var floor=edge.below(d);
+                var bed=river.getBlockState(floor);
+                if(bed.is(Blocks.WATER))continue;
+                if(bed.getFluidState().isEmpty()&&bed.isCollisionShapeFullBlock(river,floor))return edge;
+                break;
+            }
+        }
+        return null;
+    }
+
     @Override protected double flushDistance() {return FLUSH;}
     /** It bobs a great deal (the cue), preens and stretches; it never pecks the ground, dusts or drinks. */
     @Override protected int actWeight(Act act) {
@@ -493,16 +532,29 @@ public final class Dipper extends PerchBird implements SmallFauna {
         setDisplay(life.displaying()?1F:0F);
         long clock=level().getDefaultClockTime();
         if(perchAct()==Act.SING&&actTicks()==2) song();
+        boolean landed=perched()&&!wasPerched;
+        wasPerched=perched();
+        boolean scan=DipperRedd.due(tickCount,getId(),reddAfter);
         boolean due=tickCount>=songAt&&songHours(clock)&&!isBaby()&&!nestBusy()&&!flying()&&!bedActive;
         if(due&&perched()&&perchAct()==Act.NONE&&mind().fear()<.2F) {
             setAct(Act.SING);
             songAt=tickCount+songIn(random);
-        } else if(DipperRedd.due(tickCount,getId(),reddAfter)&&level() instanceof ServerLevel server
+        } else if((landed||scan)&&level() instanceof ServerLevel server
                 &&perched()&&onGround()&&perchAct()==Act.NONE&&!isBaby()&&!flying()&&!bedActive&&!nestBusy()
                 &&getTarget()==null&&!isPassenger()&&!isInWater()&&!isNoAi()&&isAlive()&&hurtTime==0&&mind().fear()<.2F
                 &&!life.displaying()&&songHours(clock)) {
             var eye=getEyePosition();
-            var wake=DipperRedd.find(server,eye);
+            var wake=scan?DipperRedd.find(server,eye):null;
+            // Recheck actual footing after the approach. A salmon wake takes priority.
+            if(wake==null&&landed&&!hovering()&&under()==0) {
+                var stone=blockPosition().below();
+                if(new PerchFinder.LevelSite(server).kind(stone)!=PerchFinder.Kind.ROCK_TOP)return;
+                var edge=riffleEdge(server,stone,forage);
+                if(edge==null)return;
+                getLookControl().setLookAt(edge.getX()+.5,edge.getY()+1,edge.getZ()+.5);
+                setAct(Act.BOB);
+                return;
+            }
             if(wake==null)return;
             reddAfter=tickCount+DipperRedd.REST;
             float yaw=DipperRedd.heading(eye,wake);

@@ -78,6 +78,40 @@ public final class NaturalistTableGameTests {
         h.succeed();
     }
 
+    @GameTest public void disconnectKeepsChangeAfterDirectNaturalistPurchases(GameTestHelper h) {
+        for(boolean journal:new boolean[]{false,true}) {
+            var player=h.makeMockServerPlayerInLevel();
+            var worker=h.spawn(net.minecraft.world.entity.EntityTypes.VILLAGER,new BlockPos(2,2,2));
+            worker.setVillagerData(worker.getVillagerData()
+                    .withProfession(h.getLevel().registryAccess(),NaturalistProfession.PROFESSION).withLevel(1));
+            var offers=worker.getOffers();
+            var sale=offers.stream().filter(o->journal?NaturalistTable.isBook(o.getResult())
+                    :o.getResult().is(NaturalistTable.PAGE)).reduce((a,b)->b).orElseThrow();
+            var expected=sale.assemble();
+            int price=sale.getCostA().getCount();
+            int paid=journal?price:64;
+            worker.setTradingPlayer(player);
+            var menu=new net.minecraft.world.inventory.MerchantMenu(22,player.getInventory(),worker);
+            player.containerMenu=menu;
+            menu.setSelectionHint(offers.indexOf(sale));
+            menu.getSlot(0).set(sale.getCostA().copyWithCount(paid));
+            if(journal)menu.getSlot(1).set(new ItemStack(Items.BOOK,2));
+            h.assertTrue(ItemStack.matches(expected,menu.getSlot(2).getItem()),"selected Naturalist offer");
+            menu.clicked(2,0,journal?ContainerInput.SWAP:ContainerInput.QUICK_MOVE,player);
+            int bought=journal?1:sale.getMaxUses();
+            h.assertTrue(sale.getUses()==bought&&menu.getCarried().isEmpty()&&!menu.getSlot(2).hasItem()
+                    &&menu.getSlot(journal?1:0).hasItem(),"only the unspent payment remains");
+            player.disconnect();
+            h.assertTrue(player.containerMenu==player.inventoryMenu&&worker.getTradingPlayer()==null,"close before save");
+            menu.removed(player);
+            var bag=player.getInventory();
+            h.assertTrue(bag.countItem(expected.getItem())==bought&&bag.findSlotMatchingItem(expected)>=0
+                    &&bag.countItem(Items.EMERALD)==paid-price*bought&&bag.countItem(Items.BOOK)==(journal?1:0)
+                    &&sale.getUses()==bought,"keep the purchase and return the change exactly once");
+        }
+        h.succeed();
+    }
+
     @GameTest public void disconnectDuringBindingKeepsExactlyOneEdition(GameTestHelper h) {
         for(boolean take:new boolean[]{false,true}) {
             var player=h.makeMockServerPlayerInLevel();

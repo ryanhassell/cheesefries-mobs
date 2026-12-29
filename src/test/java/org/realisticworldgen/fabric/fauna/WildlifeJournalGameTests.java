@@ -405,6 +405,12 @@ public class WildlifeJournalGameTests {
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
     }
 
+    @GameTest
+    public void snowMonkeyTuftsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "snow_monkey", FaunaTwoContent.SNOW_MONKEY, .65,
+                new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
+    }
+
     private static void observeOrdinaryMark(GameTestHelper h, String species, EntityType<?> type,
             double eyeHeight, UUID markedId, UUID plainId) {
         var level = h.getLevel();

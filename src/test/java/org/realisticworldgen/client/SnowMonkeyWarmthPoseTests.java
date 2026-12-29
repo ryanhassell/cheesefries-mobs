@@ -15,6 +15,38 @@ class SnowMonkeyWarmthPoseTests {
     private final ModelPart root=SnowMonkeyModel.createBodyLayer().bakeRoot();
     private final SnowMonkeyModel model=new SnowMonkeyModel(root);
 
+    @Test void tailNetStaysSeparateFromSnowAndEyelidsAcrossPoses() {
+        var state = new SnowMonkeyRenderState();
+        for (int pose = 0; pose < 4; pose++) {
+            SnowMonkeyRenderer.fill(state, pose == 0 ? 1 : 0, pose == 0 ? 1 : 0,
+                    pose == 1 ? 1 : 0, pose == 2 ? .5F : 0, 0, false, false,
+                    pose == 1, pose == 3 ? 1 : 0, .3F);
+            state.isBaby = pose == 3;
+            model.setupAnim(state);
+            var tailPixels = new java.util.BitSet();
+            var otherPixels = new java.util.BitSet();
+            root.visit(new PoseStack(), (stack, path, index, cube) -> {
+                var pixels = path.equals("/body/tail") ? tailPixels : otherPixels;
+                for (var face : cube.polygons) {
+                    int x0 = 64, y0 = 64, x1 = 0, y1 = 0;
+                    for (var vertex : face.vertices()) {
+                        int x = Math.round(vertex.u() * 64), y = Math.round(vertex.v() * 64);
+                        x0 = Math.min(x0, x);
+                        x1 = Math.max(x1, x);
+                        y0 = Math.min(y0, y);
+                        y1 = Math.max(y1, y);
+                    }
+                    for (int y = y0; y < y1; y++) pixels.set(64 * y + x0, 64 * y + x1);
+                }
+            });
+            var expected = new java.util.BitSet();
+            for (int y = 23; y < 26; y++) expected.set(y * 64 + 30, y * 64 + 34);
+            for (int y = 26; y < 28; y++) expected.set(y * 64 + 27, y * 64 + 37);
+            assertEquals(expected, tailPixels);
+            assertFalse(otherPixels.intersects(tailPixels));
+        }
+    }
+
     @Test void pairedArmsAndHeadsResetForTroopGroomingAndSpringPoses() {
         var s=new SnowMonkeyRenderState();
         s.sit=s.warmth=s.snow=1;

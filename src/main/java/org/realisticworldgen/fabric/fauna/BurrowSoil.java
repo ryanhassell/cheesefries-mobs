@@ -15,16 +15,21 @@ public final class BurrowSoil {
 
     /** Called at the animal's feet once per dig. A disabled griefing rule still allows the dust. */
     public static boolean dig(ServerLevel level,BlockPos cell) {
+        return dig(level,cell,BurrowSpoil.SHALLOW);
+    }
+
+    static boolean dig(ServerLevel level,BlockPos cell,int layers) {
         if(!level.hasChunkAt(cell)||!level.getBlockState(cell).isAir())return false;
         BlockPos ground=cell.below();
         var before=level.getBlockState(ground);
         if(!before.is(Blocks.GRASS_BLOCK)&&!before.is(Blocks.DIRT))return false;
         var dirt=Blocks.DIRT.defaultBlockState();
-        var spoil=BurrowSpoil.sample(level,ground,Direction.UP);
+        boolean allowed=level.getGameRules().get(GameRules.MOB_GRIEFING);
+        var spoil=BurrowSpoil.sample(level,ground,Direction.UP,allowed?layers:BurrowSpoil.SHALLOW);
         level.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK,dirt),
                 cell.getX()+.5,cell.getY()+.06,cell.getZ()+.5,spoil==null?6:3,.14,.05,.14,.035);
         if(spoil!=null)spoil.scatter(level,3);
-        return before.is(Blocks.GRASS_BLOCK)&&level.getGameRules().get(GameRules.MOB_GRIEFING)
+        return before.is(Blocks.GRASS_BLOCK)&&allowed
                 &&level.setBlock(ground,dirt,Block.UPDATE_ALL);
     }
 }

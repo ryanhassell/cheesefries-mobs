@@ -134,7 +134,7 @@ public final class HedgehogShoulder {
                 if(companion&&WildCompanions.unsafeSupport(pet,cell,level.getBlockState(cell.below()))) continue;
                 var box=size.makeBoundingBox(feet);
                 // A released pet can use a Nether portal immediately. Its empty collision shape passes vanilla dismount checks.
-                if(!DismountHelper.canDismountTo(level,pet,box)||level.getBlockStates(box.deflate(1.0E-6)).anyMatch(state->
+                if(!fits(pet,box,companion)||level.getBlockStates(box.deflate(1.0E-6)).anyMatch(state->
                         !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)||state.is(BlockTags.PORTALS)
                                 ||pet.getType().isBlockDangerous(state)
                                 // The floor under a trap can pass dismount checks with the body inside it.
@@ -152,10 +152,10 @@ public final class HedgehogShoulder {
         }
         if(underOwner!=null) return new Landing(underOwner,false);
         if(shared!=null) return new Landing(shared,false);
-        return new Landing(fallback(pet,origin),false);
+        return new Landing(fallback(pet,origin,companion),false);
     }
 
-    private static Vec3 fallback(Mob pet,BlockPos origin) {
+    private static Vec3 fallback(Mob pet,BlockPos origin,boolean companion) {
         var level=pet.level();
         var size=pet.getDimensions(pet.getPose());
         // Collision alone also accepts lava. Prefer the surface of nearby water to unsupported air.
@@ -176,7 +176,7 @@ public final class HedgehogShoulder {
                     if(landingWater(next)) continue;
                     var surface=Vec3.atBottomCenterOf(above);
                     var box=size.makeBoundingBox(surface);
-                    if(next.isAir()&&fallbackClear(pet,box)) {
+                    if(next.isAir()&&fallbackClear(pet,box,companion)) {
                         if(!otherPetAt(pet,box)) return surface;
                         if(sharedSurface==null) sharedSurface=surface;
                     }
@@ -184,7 +184,7 @@ public final class HedgehogShoulder {
                 }
             }
             var spot=Vec3.atBottomCenterOf(cell);
-            if(!fallbackClear(pet,size.makeBoundingBox(spot))) continue;
+            if(!fallbackClear(pet,size.makeBoundingBox(spot),companion)) continue;
             if(landingWater(state)) {
                 if(submerged==null) submerged=spot;
                 continue;
@@ -203,7 +203,7 @@ public final class HedgehogShoulder {
                 if(!landingWater(below)) continue;
                 var surface=Vec3.atBottomCenterOf(feet);
                 var box=size.makeBoundingBox(surface);
-                if(!fallbackClear(pet,box)) break;
+                if(!fallbackClear(pet,box,companion)) break;
                 if(!otherPetAt(pet,box)) lower=surface;
                 else if(sharedSurface==null) sharedSurface=surface;
             }
@@ -240,8 +240,14 @@ public final class HedgehogShoulder {
                         &&(other instanceof TamableAnimal tame&&tame.isTame()||WildCompanions.bonded(other))).isEmpty();
     }
 
-    private static boolean fallbackClear(Mob pet,AABB box) {
-        return DismountHelper.canDismountTo(pet.level(),pet,box)
+    // Vanilla dismount checks see blocks and the border, but a boat can occupy the water surface.
+    private static boolean fits(Mob pet,AABB box,boolean companion) {
+        var level=pet.level();
+        return DismountHelper.canDismountTo(level,pet,box)&&(!companion||level.noEntityCollision(pet,box));
+    }
+
+    private static boolean fallbackClear(Mob pet,AABB box,boolean companion) {
+        return fits(pet,box,companion)
                 &&pet.level().getBlockStates(box.deflate(1.0E-6)).noneMatch(state->
                         state.is(BlockTags.PORTALS)||pet.getType().isBlockDangerous(state));
     }

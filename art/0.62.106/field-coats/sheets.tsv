@@ -372,3 +372,4 @@ secretarybird	field_a	realistic_worldgen:textures/entity/secretarybird.png	64	64
 peacock_mantis_shrimp	field_a	realistic_worldgen:textures/entity/peacock_mantis_shrimp.png	128	64	selected
 sugar_glider	field_a	realistic_worldgen:textures/entity/sugar_glider.png	128	64	selected
 sugar_glider	field_a	realistic_worldgen:textures/entity/sugar_glider_sleep.png	128	64	selected
+snow_monkey	field_a	realistic_worldgen:textures/entity/snow_monkey/snow_monkey.png	64	64	selected

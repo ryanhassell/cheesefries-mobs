@@ -502,6 +502,7 @@
     "snow_leopard.base": {"trigger": "minecraft:impossible"},
     "snow_leopard.warm": {"trigger": "minecraft:impossible"},
     "snow_monkey.base": {"trigger": "minecraft:impossible"},
+    "snow_monkey.field_a": {"trigger": "minecraft:impossible"},
     "snowshoe_hare.base": {"trigger": "minecraft:impossible"},
     "snowshoe_hare.field_a": {"trigger": "minecraft:impossible"},
     "snowy_owl.base": {"trigger": "minecraft:impossible"},

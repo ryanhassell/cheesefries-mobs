@@ -68,6 +68,7 @@ public final class WildlifeMorphs {
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Gemsbok calf && calf.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
                     || animal instanceof org.realisticworldgen.fabric.Narwhal calfWhale && calfWhale.isBaby()
+                    || animal instanceof SnowMonkey infant && infant.isBaby()
                     || animal instanceof MountainGoat kid && kid.isBaby()
                     || animal instanceof Marmot pup && pup.isBaby()
                     || animal instanceof Bison youngBison && youngBison.isBaby()
@@ -102,7 +103,7 @@ public final class WildlifeMorphs {
         "duck", "dwarf_chameleon", "elephant", "gemsbok", "gharial", "greater_roadrunner",
         "hedgehog", "hippo", "komodo_dragon", "lion", "marmot", "mole", "mountain_goat",
         "narwhal", "oarfish", "ocean_sunfish", "peacock_mantis_shrimp", "platypus", "ptarmigan", "pupfish", "red_kangaroo", "red_panda",
-        "reindeer", "secretarybird", "shoebill", "snowshoe_hare", "snowy_owl", "spotted_garden_eel", "springbok",
+        "reindeer", "secretarybird", "shoebill", "snow_monkey", "snowshoe_hare", "snowy_owl", "spotted_garden_eel", "springbok",
         "stoat", "sugar_glider", "superb_lyrebird", "thorny_devil", "white_rhinoceros");
 
     static boolean hasBaseMarking(String species) {

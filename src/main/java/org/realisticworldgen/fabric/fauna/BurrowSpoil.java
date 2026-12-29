@@ -18,6 +18,8 @@ import org.realisticworldgen.fabric.mob.Sett;
 /** PT-6. A few chips from the first shallow bed under a working burrow.
  * Read the actual column so the clue also works on old, edited and vanilla terrain. */
 record BurrowSpoil(BlockParticleOption chips,Vec3 point) {
+    static final int SHALLOW=3;
+
     static boolean host(BlockState state) {
         // Worldgen includes its rock families in the vanilla base stone tag.
         return state.is(BlockTags.BASE_STONE_OVERWORLD)||state.is(Blocks.CALCITE)
@@ -26,8 +28,13 @@ record BurrowSpoil(BlockParticleOption chips,Vec3 point) {
 
     /** The caller has verified the opening itself. Never look through water, a void or construction. */
     static BurrowSpoil sample(LevelReader level,BlockPos solid,Direction face) {
+        return sample(level,solid,face,SHALLOW);
+    }
+
+    /** Count only layers below the solid lip, which the caller has already checked. */
+    static BurrowSpoil sample(LevelReader level,BlockPos solid,Direction face,int layers) {
         if(!level.hasChunkAt(solid))return null;
-        for(int depth=1;depth<=3;depth++) {
+        for(int depth=1;depth<=layers;depth++) {
             var p=solid.below(depth);
             if(p.getY()<level.getMinY())break;
             var state=level.getBlockState(p);
