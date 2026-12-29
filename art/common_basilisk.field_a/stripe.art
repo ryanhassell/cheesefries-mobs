@@ -1,0 +1,21 @@
+@art 1
+@name stripe
+@kind flat
+@size 64x64
+@palette-limit 5-6
+
+[palette base]
+1 = f2e4ba stripe.cream
+2 = e7d69f stripe.light
+3 = d9c48d stripe.flank
+4 = c7b67f stripe.fade
+5 = 5f522d bar.olive
+6 = 463a27 bar.deep
+
+[body.right 7x2 @ 0,7]
+.43311.
+.5...6.
+
+[body.left 7x2 @ 10,7]
+.11224.
+.6...5.

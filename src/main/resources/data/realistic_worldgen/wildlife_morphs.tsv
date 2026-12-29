@@ -21,7 +21,7 @@ bearded_vulture	base,field_a	-	ink	-	-
 beaver	base,warm,pale	shiny	ink	ink	legacy
 beluga	base	-	-	-	-
 bighorn_sheep	base,warm	-	ink	-	-
-bison	base	-	-	-	-
+bison	base,field_a	-	ink	-	-
 black_bear	coat_0,coat_1,coat_2	-	-	-	-
 blind_cave_fish	base,warm	-	ink	-	-
 bluegill	base,field_a	-	ink	-	-
@@ -41,7 +41,7 @@ cave_woodrat	buff_grey,basalt,cinnamon	-	-	-	-
 chimpanzee	base,warm,pale	-	ink	ink	-
 chorus_oracle	base,warm,pale	shiny	cobalt	lavender	legacy
 comb_jelly	base	-	-	-	-
-common_basilisk	base	-	-	-	-
+common_basilisk	base,field_a	-	ink	-	-
 crab	base	-	-	-	-
 crayfish	olive,rusty,red,blue,orange,ghost,white_river,calico	shiny	-	-	standard
 crested_porcupine	base	-	-	-	-
@@ -52,7 +52,7 @@ decorator_crab	base	-	-	-	-
 desert_tortoise	base,field_a	-	ink	-	-
 dipper	base,warm	-	ink	-	-
 dragonfly	base	-	-	-	-
-duck	base	-	-	-	-
+duck	base,field_a	-	ink	-	-
 dung_beetle	base,warm	-	ink	-	-
 dwarf_chameleon	base,field_a	-	ink	-	-
 earthworm	base	-	-	-	-
@@ -250,7 +250,7 @@ walrus	base	-	-	-	-
 wandering_albatross	base	-	-	-	-
 whale	base,warm	shiny	ink	-	standard
 whale_shark	base,warm	-	ink	-	-
-white_rhinoceros	base	-	-	-	-
+white_rhinoceros	base,field_a	-	ink	-	-
 wild_boar	base,warm,pale	-	ink	ink	-
 wildebeest	base,warm	-	ink	-	-
 wolverine	base,warm,pale	-	ink	ink	-

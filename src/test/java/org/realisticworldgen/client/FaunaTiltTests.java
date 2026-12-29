@@ -17,6 +17,8 @@ class FaunaTiltTests {
         assertEquals(-50f, FaunaStudyView.openingPitch("manta_ray", "shiny"));
         assertEquals(-42f, FaunaStudyView.openingPitch("whale", "warm"));
         assertEquals(-42f, FaunaStudyView.openingPitch("painted_turtle", "pale"));
+        assertEquals(14f, FaunaStudyView.openingPitch("duck", "base"));
+        assertEquals(35f, FaunaStudyView.openingPitch("duck", "field_a"));
         assertEquals(14f, FaunaStudyView.openingPitch("komodo_dragon", "base"));
         assertEquals(-50f, FaunaStudyView.openingPitch("komodo_dragon", "field_a"));
         assertEquals(-42f, FaunaStudyView.openingPitch("platypus", "field_a"));

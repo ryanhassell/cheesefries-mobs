@@ -35,7 +35,7 @@ public final class DuckRenderer extends MobRenderer<Duck,DuckRenderState,DuckMod
         state.beat=BirdAnimations.phase(entity.beatO,entity.beat,partialTicks);
         state.floating=entity.isInWater()?1:0;
         state.individual=MobAnimations.individual(entity.getUUID());
-        state.drake=(entity.getUUID().getLeastSignificantBits()&1L)==0;
+        state.drake=entity.drakePlumage();
         state.launch=entity.motion.launch(partialTicks);
         state.climb=entity.motion.climb(partialTicks);
         state.land=entity.motion.land(partialTicks);

@@ -198,7 +198,8 @@ class JournalCoatTests {
             boolean rare = form.equals("shiny");
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
-                    || key.equals("bearded_vulture.field_a") || key.equals("bluegill.field_a")
+                    || key.equals("bearded_vulture.field_a") || key.equals("bison.field_a")
+                    || key.equals("white_rhinoceros.field_a") || key.equals("bluegill.field_a")
                     || key.equals("platypus.field_a") || key.equals("thorny_devil.field_a")
                     || key.equals("burrowing_owl.field_a")
                     || key.equals("red_deer.field_a")
@@ -206,6 +207,8 @@ class JournalCoatTests {
                     || key.equals("ptarmigan.field_a") || key.equals("pupfish.field_a")
                     || key.equals("sable.field_a") || key.equals("maned_wolf.field_a")
                     || key.equals("hedgehog.field_a")
+                    || key.equals("common_basilisk.field_a")
+                    || key.equals("duck.field_a")
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("shoebill.field_a")
@@ -459,6 +462,42 @@ class JournalCoatTests {
             assertEquals(0xffb09f71, marked.getRGB(x, 4));
             assertTrue((marked.getRGB(x, 6) & 255) > 160);
         }
+    }
+
+    @Test void strawShoulderCapeIsConfinedToTheNativeAdultForequarter() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("bison", "field_a");
+        var host = BisonRenderer.skin(false);
+        assertEquals("bison.field_a", ink.design());
+        assertEquals("realistic_worldgen:textures/entity/bison/bison.png", host.toString());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("bison", form).texture());
+        assertNull(MorphTextures.paintedId(BisonRenderer.skin(true), ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/bison/bison.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/bison.png"), ink));
+        assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/bison.field_a/bison_young.png"));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/bison.field_a/bison.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertArrayEquals(new int[]{0, 34}, BisonModel.pack(BisonModel.ADULT_ROWS, 128, 128).get("fore"));
+        assertEquals(128, marked.getWidth());
+        assertEquals(128, marked.getHeight());
+        int[] regions = new int[4];
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (x >= 16 && x < 34 && y >= 34 && y < 49) regions[0]++;
+            else if (x < 16 && y >= 50 && y < 65) regions[1]++;
+            else if (x >= 34 && x < 50 && y >= 50 && y < 65) regions[2]++;
+            else if (x >= 16 && x < 34 && y >= 50 && y < 59) regions[3]++;
+            else fail("Outside the adult shoulder cape at " + x + "," + y);
+        }
+        for (int region : regions) assertTrue(region > 60);
+        assertEquals(0xffe5c48a, marked.getRGB(19, 41));
+        assertEquals(0xff673f27, marked.getRGB(9, 64));
+        assertEquals(0xff673f27, marked.getRGB(42, 64));
     }
 
     @Test void bluegillFinRimsFollowBothSidesOfTheMovingFinsOnEachSex() throws IOException {
@@ -1443,6 +1482,37 @@ class JournalCoatTests {
         assertEquals(20, changes);
     }
 
+    @Test void mallardSaddleOnlyPaintsTheHensUpperBill() throws IOException {
+        String id = "duck";
+        var drake = FaunaStudies.body(id, "base").texture();
+        var hen = FaunaStudies.body(id, "field_a").texture();
+        assertEquals(DuckRenderer.DRAKE, drake);
+        assertEquals(DuckRenderer.HEN, hen);
+        assertEquals("Dark bill saddle", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(drake, ink));
+        assertNull(MorphTextures.paintedId(hen.withPath("textures/entity/other/duck_hen.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", hen.getPath()), ink));
+        var drawn = MorphTextures.paintedId(hen, ink);
+        assertEquals("textures/coat/duck.field_a/duck_hen.png", drawn.getPath());
+        var plain = open(hen);
+        var marked = open(drawn);
+        assertEquals(64, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            boolean top = y == 53 && x >= 4 && x <= 6 || y == 54 && x == 6;
+            boolean side = y == 56 && (x == 1 || x == 8 || x == 9);
+            assertEquals(top || side, a != b, "pixel " + x + "," + y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            assertTrue((b >> 16 & 255) < 100);
+        }
+        assertTrue((marked.getRGB(5, 54) >> 16 & 255) > 180, "orange gap before the nail");
+        assertTrue((marked.getRGB(5, 55) >> 16 & 255) < 100, "dark nail");
+    }
+
     @Test void shoebillSpotsStopAtTheLeftUpperBill() throws IOException {
         String id = "shoebill";
         var host = FaunaStudies.body(id, "base").texture();
@@ -1468,6 +1538,34 @@ class JournalCoatTests {
         }
         assertEquals(9, top);
         assertEquals(6, left);
+    }
+
+    @Test void basiliskCreamStripesStayOnTheTwoUpperFlanks() throws IOException {
+        String id = "common_basilisk";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/common_basilisk.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Cream flank stripe", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/common_basilisk.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/common_basilisk.field_a/common_basilisk.png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        assertEquals(64, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            boolean stripe = y == 7 && (x >= 1 && x <= 5 || x >= 11 && x <= 15);
+            boolean bar = y == 8 && (x == 1 || x == 5 || x == 11 || x == 15);
+            assertEquals(stripe || bar, a != b, "pixel " + x + "," + y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            if (stripe) assertTrue((b >> 8 & 255) > (a >> 8 & 255));
+            if (bar) assertTrue((b >> 8 & 255) < (a >> 8 & 255));
+        }
     }
 
     @Test void snapperBlotchesAreConfinedToCrownAndTemples() throws IOException {
@@ -1751,5 +1849,39 @@ class JournalCoatTests {
             var sheet=MorphTextures.paintedId(SeahorseRenderer.texture(0,bright),ink);
             assertEquals("textures/coat/seahorse.field_a/yellow"+(bright?"_bright":"")+".png",sheet.getPath());
         }
+    }
+
+    @Test void rhinoCheekFoldsSpareBothEyesAndTheCalf() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("white_rhinoceros", "field_a");
+        var host = RhinocerosRenderer.skin(false);
+        assertEquals("white_rhinoceros.field_a", ink.design());
+        assertEquals("realistic_worldgen:textures/entity/white_rhinoceros/white_rhinoceros.png", host.toString());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("white_rhinoceros", form).texture());
+        assertNull(MorphTextures.paintedId(RhinocerosRenderer.skin(true), ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/white_rhinoceros/white_rhinoceros.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/white_rhinoceros.png"), ink));
+        assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/white_rhinoceros.field_a/white_rhinoceros_young.png"));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/white_rhinoceros.field_a/white_rhinoceros.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertEquals(128, marked.getWidth());
+        assertEquals(128, marked.getHeight());
+        int[] regions = new int[2];
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            boolean left = x >= 6 && x < 18, right = x >= 32 && x < 44;
+            assertTrue(y >= 75 && y < 85 && (left || right));
+            assertFalse(y >= 78 && y <= 80 && ((x >= 9 && x <= 12) || (x >= 37 && x <= 40)));
+            regions[left ? 0 : 1]++;
+        }
+        for (int region : regions) assertTrue(region > 32);
+        assertEquals(0xff57544e, marked.getRGB(10, 82));
+        assertEquals(0xff57544e, marked.getRGB(37, 81));
+        assertEquals(0xffcac1ae, marked.getRGB(15, 76));
     }
 }

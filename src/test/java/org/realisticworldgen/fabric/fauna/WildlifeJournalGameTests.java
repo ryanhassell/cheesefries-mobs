@@ -369,9 +369,21 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void basiliskFlankStripeRequiresItsOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "common_basilisk", BasiliskContent.TYPE, .34,
+                new UUID(0x42415349, 4000), new UUID(0x42415349, 1000));
+    }
+
+    @GameTest
     public void komodoBarsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "komodo_dragon", KomodoContent.TYPE, .61,
                 new UUID(0x4b4f4d4f, 11000), new UUID(0x4b4f4d4f, 1000));
+    }
+
+    @GameTest
+    public void onlyAnUnobstructedAdultHenWithTheSaddleGrantsItsEntry(GameTestHelper h) {
+        observeOrdinaryMark(h, "duck", org.realisticworldgen.fabric.DuckContent.DUCK, .62,
+                new UUID(0x4455434b, 55), new UUID(0x4455434b, 3));
     }
 
     private static void observeOrdinaryMark(GameTestHelper h, String species, EntityType<?> type,
@@ -396,16 +408,17 @@ public class WildlifeJournalGameTests {
         var before = level.getBlockState(wall);
         for (boolean hit : new boolean[]{true, false}) {
             var animal = type.create(level, EntitySpawnReason.NATURAL);
+            if (animal instanceof org.realisticworldgen.fabric.Duck hen) hen.setMale(false);
             animal.setUUID(hit ? markedId : plainId);
             animal.snapTo(origin.add(0, player.getEyeHeight() - eyeHeight, 3));
             try {
                 h.assertTrue(level.addFreshEntity(animal), "admit " + species);
                 level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
                 WildlifeJournal.observe(level, player);
-                h.assertTrue(!base.isDone() && marked.isDone() == !hit, "no new head pattern sighting through stone");
+                h.assertTrue(!base.isDone() && marked.isDone() == !hit, "no new ordinary marking sighting through stone");
                 level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
                 WildlifeJournal.observe(level, player);
-                h.assertTrue(marked.isDone() && base.isDone() == !hit, "only the visible head pattern earns credit");
+                h.assertTrue(marked.isDone() && base.isDone() == !hit, "only the visible marking earns credit");
             } finally {
                 level.setBlockAndUpdate(wall, before);
                 animal.discard();
@@ -413,7 +426,7 @@ public class WildlifeJournalGameTests {
         }
         h.assertFalse(journal.getOrStartProgress(rare).hasProgress()
                 || journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone(),
-                "neither head pattern earns rare credit");
+                "neither ordinary form earns rare credit");
         h.succeed();
     }
 

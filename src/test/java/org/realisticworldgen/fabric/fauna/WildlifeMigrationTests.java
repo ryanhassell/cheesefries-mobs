@@ -446,6 +446,54 @@ class WildlifeMigrationTests {
         assertTrue(loaded("rare_sightings_v2", id, FIRST).getCriterion(id).isDone());
     }
 
+    @Test void rhinoFoldNeedsOneNewSightingAndKeepsItsFirstLocation() throws Exception {
+        checkFreshEntry("white_rhinoceros");
+        checkRetiredSlots("white_rhinoceros");
+        String base = "white_rhinoceros.base", fold = "white_rhinoceros.field_a";
+        assertFalse(file("rare_sightings_v2").getAsJsonObject("criteria").has("white_rhinoceros"));
+        var progress = loaded("field_guide_v2", base, FIRST);
+        var original = progress.getCriterion(base).getObtained();
+        assertFalse(progress.getCriterion(fold).isDone());
+        assertTrue(progress.grantProgress(fold));
+        assertFalse(progress.grantProgress(fold));
+        var encoded = AdvancementProgress.CODEC.encodeStart(JsonOps.INSTANCE, progress).getOrThrow();
+        var saved = AdvancementProgress.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+        saved.update(AdvancementRequirements.allOf(file("field_guide_v2").getAsJsonObject("criteria").keySet()));
+        assertFalse(saved.grantProgress(fold));
+        assertEquals(original, saved.getCriterion(base).getObtained());
+        assertTrue(saved.getCriterion(fold).isDone());
+        var pins = Locations.EMPTY.first(base, HOME).first(fold, FAR);
+        var restored = Locations.CODEC.parse(JsonOps.INSTANCE,
+                Locations.CODEC.encodeStart(JsonOps.INSTANCE, pins).getOrThrow()).getOrThrow();
+        assertSame(restored, restored.first(fold, HOME));
+        assertEquals(FAR.dimension().toString(), restored.row(fold, true).dimension());
+        assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
+    }
+
+    @Test void bisonCapeNeedsOneNewSightingAndKeepsItsFirstLocation() throws Exception {
+        checkFreshEntry("bison");
+        checkRetiredSlots("bison");
+        String base = "bison.base", cape = "bison.field_a";
+        assertFalse(file("rare_sightings_v2").getAsJsonObject("criteria").has("bison"));
+        var progress = loaded("field_guide_v2", base, FIRST);
+        var original = progress.getCriterion(base).getObtained();
+        assertFalse(progress.getCriterion(cape).isDone());
+        assertTrue(progress.grantProgress(cape));
+        assertFalse(progress.grantProgress(cape));
+        var encoded = AdvancementProgress.CODEC.encodeStart(JsonOps.INSTANCE, progress).getOrThrow();
+        var saved = AdvancementProgress.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+        saved.update(AdvancementRequirements.allOf(file("field_guide_v2").getAsJsonObject("criteria").keySet()));
+        assertFalse(saved.grantProgress(cape));
+        assertEquals(original, saved.getCriterion(base).getObtained());
+        assertTrue(saved.getCriterion(cape).isDone());
+        var pins = Locations.EMPTY.first(base, HOME).first(cape, FAR);
+        var restored = Locations.CODEC.parse(JsonOps.INSTANCE,
+                Locations.CODEC.encodeStart(JsonOps.INSTANCE, pins).getOrThrow()).getOrThrow();
+        assertSame(restored, restored.first(cape, HOME));
+        assertEquals(FAR.dimension().toString(), restored.row(cape, true).dimension());
+        assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
+    }
+
     @Test void archivedZebraColorsDoNotUnlockTheNewFork() throws Exception {
         String fork = "plains_zebra.field_a", base = "plains_zebra.base", old = "plains_zebra.pale";
         var plan = WildlifeMigration.plan(loaded("field_guide", old, FIRST),
@@ -521,6 +569,11 @@ class WildlifeMigrationTests {
         checkRetiredSlots("thorny_devil");
     }
 
+    @Test void retiredDuckRecordsDoNotRevealTheBillSaddle() throws Exception {
+        checkFreshEntry("duck");
+        checkRetiredSlots("duck");
+    }
+
     @Test void retiredShoebillRecordsCannotGrantLinkedSpots() throws Exception {
         checkFreshEntry("shoebill");
         checkRetiredSlots("shoebill");
@@ -529,6 +582,11 @@ class WildlifeMigrationTests {
     @Test void retiredKomodoRecordsCannotGrantChestBars() throws Exception {
         checkFreshEntry("komodo_dragon");
         checkRetiredSlots("komodo_dragon");
+    }
+
+    @Test void retiredBasiliskColorsDoNotRevealTheStripe() throws Exception {
+        checkFreshEntry("common_basilisk");
+        checkRetiredSlots("common_basilisk");
     }
 
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {

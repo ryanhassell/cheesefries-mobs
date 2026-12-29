@@ -52,7 +52,15 @@ import java.util.UUID;
  *  Eight goals (the page's seven and one stroll).
  *
  *  THE RENDER CONTRACT: {@link Work}, {@link #wallowTick()}, {@link #tellSync()}, {@link #individual()}; the client half is {@code RhinocerosRenderState}. */
-public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,WallowGoal.Wallower {
+public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,WallowGoal.Wallower,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     public enum Work {
         IDLE,WALK,TROT,GRAZE,WALLOW,TELL,CHARGE,LOST,SLEEP,DRINK;
 
@@ -347,6 +355,7 @@ public final class WhiteRhinoceros extends Animal implements Mind.Holder,MobBeha
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         nextWallow=input.getLongOr("NextWallow",0L);
         family.load(input);

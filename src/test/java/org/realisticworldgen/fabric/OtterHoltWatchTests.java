@@ -75,6 +75,64 @@ class OtterHoltWatchTests {
         return AABB.ofSize(p.add(0,height/2,0),width,height,width);
     }
 
+    @Test void wetReturnUsesTheMouthAndRealWaterSurfaceInEveryDirection() {
+        for(var facing:Direction.Plane.HORIZONTAL) for(int rise=0;rise<=1;rise++) for(double scale:new double[]{1,.5}) {
+            var home=DOOR.relative(facing.getOpposite()).above(rise);
+            var bounds=body(.8*scale,.55*scale);
+            reads=0;
+            var point=OtterHoltBlockEntity.entrySurface(river,home,facing,bounds);
+            assertNotNull(point);
+            assertTrue(reads<=3);
+            assertEquals(DOOR.getX()+.5,point.x,1e-6);
+            assertEquals(DOOR.getZ()+.5,point.z,1e-6);
+            assertEquals(DOOR.getY()+8./9,point.y,1e-6);
+        }
+    }
+
+    @Test void aWetFlankBreaksTheSurfaceOnlyWhereItTouchesTheMouth() {
+        var side=body(.8,.55).move(-.65,0,.2);
+        var splash=OtterHoltBlockEntity.entrySurface(river,DOOR.west(),Direction.EAST,side);
+        assertNotNull(splash);
+        assertTrue(splash.x>DOOR.getX()&&splash.x<side.maxX);
+        assertTrue(splash.z>=side.minZ&&splash.z<=side.maxZ);
+        assertNull(OtterHoltBlockEntity.entrySurface(river,DOOR.west(),Direction.EAST,side.move(-.4,0,0)));
+    }
+
+    @Test void waterSomewhereNearADryHoltDoesNotCount() {
+        var animal=body(.8,.55);
+        for(var home:new BlockPos[]{DOOR.east(),DOOR.south(),DOOR.west(2),DOOR.west().above(2),DOOR.west().below()})
+            assertNull(OtterHoltBlockEntity.entrySurface(river,home,Direction.EAST,animal));
+        assertEquals(0,reads);
+        var home=DOOR.west();
+        changed=DOOR;
+        for(var s:new BlockState[]{Blocks.AIR.defaultBlockState(),Blocks.MUD.defaultBlockState(),
+                Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL,8),
+                Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL,7),
+                Blocks.OAK_SLAB.defaultBlockState().setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,true)}) {
+            replacement=s;
+            assertNull(OtterHoltBlockEntity.entrySurface(river,home,Direction.EAST,animal));
+        }
+        changed=DOOR.above();
+        for(var block:new net.minecraft.world.level.block.Block[]{Blocks.ICE,Blocks.WATER,Blocks.STONE}) {
+            replacement=block.defaultBlockState();
+            assertNull(OtterHoltBlockEntity.entrySurface(river,home,Direction.EAST,animal));
+        }
+    }
+
+    @Test void movingWaterHasItsOwnSurfaceAndAnUnloadedMouthIsNeverRead() {
+        var animal=body(.8,.55);
+        changed=DOOR;
+        replacement=Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL,4);
+        var point=OtterHoltBlockEntity.entrySurface(river,DOOR.west(),Direction.EAST,animal);
+        assertNotNull(point);
+        assertEquals(DOOR.getY()+4./9,point.y,1e-6);
+        assertNull(OtterHoltBlockEntity.entrySurface(river,DOOR.west(),Direction.EAST,animal.move(0,.4,0)));
+        missing=true;
+        reads=0;
+        assertNull(OtterHoltBlockEntity.entrySurface(river,DOOR,Direction.EAST,animal.move(1,0,0)));
+        assertEquals(0,reads);
+    }
+
     @Test void oneOutwardStrokeFitsAdultAndPupInAllMouthDirections() {
         for(var face:Direction.Plane.HORIZONTAL) for(int bank:new int[]{0,4}) for(double scale:new double[]{1,.5}) {
             var home=DOOR.relative(face.getOpposite(),bank==0?1:3).above(bank);

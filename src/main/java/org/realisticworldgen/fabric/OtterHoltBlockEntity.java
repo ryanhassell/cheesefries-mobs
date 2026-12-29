@@ -58,6 +58,37 @@ public final class OtterHoltBlockEntity extends Lodging {
         return new Stay(save(otter,RealisticWorldgen.LOGGER),0,LIE,false);
     }
 
+    /** RL-25. A wet crossing belongs to the admission itself, never the approach or a refused visit. */
+    @Override public boolean take(Mob mob) {
+        var body=mob.getBoundingBox();
+        if(!super.take(mob)) return false;
+        if(level instanceof ServerLevel server&&getBlockState().getBlock() instanceof OtterHoltBlock) {
+            var surface=entrySurface(server,getBlockPos(),getBlockState().getValue(OtterHoltBlock.FACING),body);
+            if(surface!=null) {
+                server.sendParticles(ParticleTypes.BUBBLE,surface.x,surface.y-.20,surface.z,4,.07,.04,.07,.012);
+                ripple(server,surface.x,surface.y,surface.z);
+            }
+        }
+        return true;
+    }
+
+    /** HoltGoal also admits from dry banks. Only disturb open water under the animal at the actual mouth. */
+    static Vec3 entrySurface(LevelReader level,BlockPos home,Direction facing,AABB body) {
+        int y=net.minecraft.util.Mth.floor(body.minY);
+        if(y>home.getY()||y<home.getY()-1) return null;
+        var water=home.relative(facing).atY(y);
+        var lip=new AABB(water).deflate(.10,0,.10);
+        if(!body.intersects(lip)||!OtterReach.clear(level,Vec3.atCenterOf(water),0)) return null;
+        double surface=y+(double)level.getFluidState(water).getOwnHeight();
+        if(body.minY>=surface) return null;
+        var contact=lip.intersect(body).getCenter();
+        return new Vec3(contact.x,surface,contact.z);
+    }
+
+    private static void ripple(ServerLevel level,double x,double waterY,double z) {
+        level.sendParticles(ParticleTypes.SPLASH,x,waterY+.07,z,3,.08,.015,.08,.02);
+    }
+
     /** RL-25. A quiet observer can wait closer. Test each player before picking the nearest so a
      *  crouched observer cannot mask someone walking up behind them. */
     static boolean disturbs(double distanceSqr,boolean sneaking) {
@@ -96,6 +127,7 @@ public final class OtterHoltBlockEntity extends Lodging {
         otter.setYHeadRot(otter.getYRot());
         otter.setDeltaMovement(push);
         level.sendParticles(ParticleTypes.BUBBLE,otter.getX(),otter.getY()+.22,otter.getZ(),6,.12,.08,.12,.015);
+        ripple(level,otter.getX(),door.getY()+(double)level.getFluidState(door).getOwnHeight(),otter.getZ());
     }
 
     /** At .9 swim drag this impulse coasts at most one block horizontally. Check both ends of

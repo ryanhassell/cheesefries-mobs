@@ -61,11 +61,15 @@ public final class WildlifeMorphs {
             // Territorial blue hides the olive bars in both the world and journal. Keep the stored draw.
             if (animal instanceof Pupfish fish && fish.skin() == PupfishRules.Skin.BLUE) return 0;
             byte coat = ShinyCharm.coat(animal, legacySlots);
+            if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof org.realisticworldgen.fabric.Duck duck
+                    && (duck.isBaby() || duck.drakePlumage())) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Gemsbok calf && calf.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
                     || animal instanceof org.realisticworldgen.fabric.Narwhal calfWhale && calfWhale.isBaby()
                     || animal instanceof MountainGoat kid && kid.isBaby()
                     || animal instanceof Marmot pup && pup.isBaby()
+                    || animal instanceof Bison youngBison && youngBison.isBaby()
+                    || animal instanceof WhiteRhinoceros rhino && rhino.isBaby()
                     || animal instanceof Lion cub && cub.isBaby()
                     || animal instanceof RedDeer deer && deer.isBaby())) return 0;
             return coat;
@@ -90,12 +94,12 @@ public final class WildlifeMorphs {
     // Migration must use the same list so an old journal gets credit for the base only.
     private static final Set<String> BASE_MARKINGS = Set.of(
         "alligator_snapping_turtle",
-        "bearded_vulture", "bluegill", "burrowing_owl", "desert_tortoise",
-        "dwarf_chameleon", "gemsbok", "gharial", "greater_roadrunner",
+        "bearded_vulture", "bison", "bluegill", "burrowing_owl", "common_basilisk", "desert_tortoise",
+        "duck", "dwarf_chameleon", "gemsbok", "gharial", "greater_roadrunner",
         "hedgehog", "hippo", "komodo_dragon", "lion", "marmot", "mountain_goat",
         "narwhal", "ocean_sunfish", "platypus", "ptarmigan", "pupfish", "red_panda",
         "reindeer", "shoebill", "snowy_owl", "spotted_garden_eel", "springbok",
-        "stoat", "superb_lyrebird", "thorny_devil");
+        "stoat", "superb_lyrebird", "thorny_devil", "white_rhinoceros");
 
     static boolean hasBaseMarking(String species) {
         return BASE_MARKINGS.contains(species);

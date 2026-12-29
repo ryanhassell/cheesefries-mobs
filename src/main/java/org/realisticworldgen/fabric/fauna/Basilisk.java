@@ -17,12 +17,27 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 
 /** Only a running start from a bank lets the lizard cross the surface. */
-public final class Basilisk extends PathfinderMob {
+public final class Basilisk extends PathfinderMob implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        // Residents without a coat record keep their original flanks.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Integer> STRIDE=SynchedEntityData.defineId(Basilisk.class,EntityDataSerializers.INT);
     public float rear,rearO;
     public Basilisk(EntityType<? extends Basilisk> type,Level level) {super(type,level);}

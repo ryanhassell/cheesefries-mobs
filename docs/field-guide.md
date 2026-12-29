@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 612 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 616 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 556 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 560 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -118,7 +118,11 @@ Watch a Bearded Vulture from the front. The **Broken collar** slopes down from b
 
 Look just above the hind paws of a walking adult lion. **Retained spots** form small brown hooks there, with fainter marks along the belly. Both maned lions and lionesses can have them. Cubs reveal their adult pattern as they grow.
 
+Watch a mallard hen from above for a **Dark bill saddle**. A strip of orange separates the dark patch near her face from the dark tip. [The size and shape vary among wild hens](https://doi.org/10.34080/os.v26.22530). The game gives one in sixteen new ducks with both the hen’s plumage and pairing role this ordinary marking. It first shows when the hen grows up. Existing ducks keep their bills.
+
 Face a shoebill and look to your right for **Linked bill spots**. The chain follows the bird’s left side of the upper bill. [Ueno Zoo uses bill markings to tell individual shoebills apart](https://www.tokyo-zoo.net/en/ueno/shoebill/index.html). In the game, one in sixteen new shoebills has the spots. Birds already in your world keep their original bills.
+
+Look for a **Cream flank stripe** on a common basilisk near a jungle stream or swamp bank. A pale line runs just below the sail from shoulder toward hip. Watch from the side while the lizard stands still. Its forelegs can cover the stripe as it runs across water. [Two common basilisks in Costa Rica](https://tetzoo.com/blog/2023/5/10/basilisks-revisited) show how much this stripe can vary. In the game, one in sixteen new basilisks gets the stripe. Existing animals keep their markings.
 
 Look down at an alligator snapping turtle. Some have **Dark head blotches** above and behind the eyes. The side patches stay visible as the turtle opens its jaws to lure fish. [Naturalis describes these darker patches](https://turtles.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=7971). In the game, one in sixteen new turtles of this species gets the marking. Turtles already in your world keep their original appearance.
 

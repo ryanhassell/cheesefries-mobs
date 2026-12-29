@@ -62,7 +62,15 @@ import org.realisticworldgen.fabric.mob.WallowGoal;
  *  THE RENDER CONTRACT: {@link Work} (the states of 1.2), {@link #wallowTick()}, {@link #male()}, {@link #individual()}; the client
  *  half is {@code BisonRenderState}. There is no renderer here: the install card (BF-I1) writes it. */
 public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Displays,MobBehaviour.Busy,
-        WallowGoal.Wallower {
+        WallowGoal.Wallower,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     /** The states of BIG-FAUNA 1.2: idle (chew cud), walk, trot, gallop, graze, wallow, ring, bellow, sleep. New values go on the END. */
     public enum Work {IDLE,WALK,TROT,GALLOP,GRAZE,WALLOW,RING,BELLOW,SLEEP,LICK,LICK_PILE}
     public enum Voice {BELLOW,GRUNT,CALF_BLEAT,ROLL}
@@ -363,6 +371,7 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         entityData.set(MALE,input.getBooleanOr("Male",false));
         nextWallow=input.getLongOr("NextWallow",0L);

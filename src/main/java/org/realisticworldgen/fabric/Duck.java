@@ -45,6 +45,7 @@ import org.realisticworldgen.fabric.bird.BirdMotion;
 import org.realisticworldgen.fabric.bird.BirdNestBlock;
 import org.realisticworldgen.fabric.bird.DefendNestGoal;
 import org.realisticworldgen.fabric.bird.NestingGoal;
+import org.realisticworldgen.fabric.fauna.ShinyCharm;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.GroundForage;
 import org.realisticworldgen.fabric.mob.MobBehaviour;
@@ -73,7 +74,21 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
  *
  *  AND IT NESTS, through the shared framework ({@link BirdBehaviour}): a SCRAPE in the grass near the water, alone, with
  *  a big clutch and a short brood, because ducklings leave the nest the day they hatch. */
-public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.Nester,Brood.Chick {
+public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.Nester,Brood.Chick,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    /** Preserve the renderer's native UUID choice. Pairing can assign a different sex at spawn. */
+    public boolean drakePlumage() {
+        return (getUUID().getLeastSignificantBits() & 1L) == 0;
+    }
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        // Only the server knows the saved pairing sex. Require both hen traits before drawing.
+        return first && !male() && !drakePlumage();
+    }
+
     public enum Work {PADDLE,DABBLE,LOAF,FLY,NEST,
         /** SF-2b: pecking at a worm on the shore, or at a prey afloat within reach ({@link GroundForage}). */
         FORAGE}
@@ -650,6 +665,8 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         life.save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // A saved hen with no attachment keeps her original bill.
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         nestAt=input.getIntOr("NestY",Integer.MIN_VALUE)==Integer.MIN_VALUE?null
                 :new BlockPos(input.getIntOr("NestX",0),input.getIntOr("NestY",0),input.getIntOr("NestZ",0));

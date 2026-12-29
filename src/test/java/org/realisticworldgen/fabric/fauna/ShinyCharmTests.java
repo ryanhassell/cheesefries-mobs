@@ -46,6 +46,71 @@ class ShinyCharmTests {
         assertEquals(9, ShinyCharm.freshFieldChoice(extra));
     }
 
+    @Test void bisonCapesNeedAnExplicitOrdinaryDrawEvenOnRareThresholds() {
+        String id = "bison";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.get(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("Straw shoulder cape", entry.label());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x4249534f, 15)));
+        assertEquals(8, ShinyCharm.freshFieldChoice(new UUID(0x4249534f, 0)));
+        int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
+        for (int i = 0; i < hits.length; i++) {
+            var hit = new UUID(0x44454552, hits[i]);
+            var miss = new UUID(0x44454552, i == 1 ? 1001 : i);
+            assertEquals(i, ShinyCharm.roll(hit, false));
+            assertEquals(i, ShinyCharm.roll(miss, false));
+            assertEquals(9, ShinyCharm.freshFieldChoice(hit));
+            assertEquals(8, ShinyCharm.freshFieldChoice(miss));
+            assertEquals(9, ShinyCharm.generatedFieldChoice(hit, false));
+            assertEquals(8, ShinyCharm.generatedFieldChoice(miss, false));
+        }
+    }
+
+
+    @Test void generatedRhinoRowsKeepBothTheHitAndTheMissOnDisk() throws Exception {
+        for (boolean hit : new boolean[]{false, true}) {
+            var uuid = new UUID(0x5248494e, hit ? 4 : 0);
+            var rows = new java.util.ArrayList<net.minecraft.nbt.CompoundTag>();
+            var row = new net.minecraft.nbt.CompoundTag();
+            row.store("UUID", net.minecraft.core.UUIDUtil.CODEC, uuid);
+            ShinyCharm.appendGenerated(rows, uuid, ShinyCharm.generatedFieldChoice(uuid, false), () -> rows.add(row));
+            var buffer = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.NbtIo.write(row, new java.io.DataOutputStream(buffer));
+            var saved = net.minecraft.nbt.NbtIo.read(new java.io.DataInputStream(
+                    new java.io.ByteArrayInputStream(buffer.toByteArray())));
+            assertEquals(uuid, saved.read("UUID", net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
+            var data = saved.getCompoundOrEmpty(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY);
+            byte value = data.getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+            assertEquals(hit ? 9 : 8, value);
+            assertEquals(hit ? "field_a" : "base", WildlifeMorphs.rolledForm("white_rhinoceros", value));
+        }
+    }
+
+    @Test void generatedBisonRowsKeepBothTheHitAndTheMissOnDisk() throws Exception {
+        for (boolean hit : new boolean[]{false, true}) {
+            var uuid = new UUID(0x4249534f, hit ? 15 : 0);
+            var rows = new java.util.ArrayList<net.minecraft.nbt.CompoundTag>();
+            var row = new net.minecraft.nbt.CompoundTag();
+            row.store("UUID", net.minecraft.core.UUIDUtil.CODEC, uuid);
+            ShinyCharm.appendGenerated(rows, uuid, ShinyCharm.generatedFieldChoice(uuid, false), () -> rows.add(row));
+            var buffer = new java.io.ByteArrayOutputStream();
+            net.minecraft.nbt.NbtIo.write(row, new java.io.DataOutputStream(buffer));
+            var saved = net.minecraft.nbt.NbtIo.read(new java.io.DataInputStream(
+                    new java.io.ByteArrayInputStream(buffer.toByteArray())));
+            assertEquals(uuid, saved.read("UUID", net.minecraft.core.UUIDUtil.CODEC).orElseThrow());
+            var data = saved.getCompoundOrEmpty(net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY);
+            byte value = data.getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+            assertEquals(hit ? 9 : 8, value);
+            assertEquals(hit ? "field_a" : "base", WildlifeMorphs.rolledForm("bison", value));
+        }
+    }
+
     @Test void forkedStripesUseOnlyFreshUnmarkedZebrasOutsideTheCharmWindow() {
         String id = "plains_zebra";
         assertEquals(List.of("base", "warm", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
@@ -851,6 +916,32 @@ class ShinyCharmTests {
             assertEquals("base", WildlifeMorphs.rolledForm(id,ShinyCharm.natural(uuid,false)));
             assertEquals(ShinyCharm.fieldOrdinary("minecraft_cow",uuid)==1 ? 9 : 8,
                     ShinyCharm.freshFieldChoice(uuid));
+        }
+    }
+
+    @Test void rhinoFoldsNeedAnExplicitOrdinaryDrawEvenOnRareThresholds() {
+        String id = "white_rhinoceros";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.get(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("Sweeping cheek folds", entry.label());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x5248494e, 4)));
+        assertEquals(8, ShinyCharm.freshFieldChoice(new UUID(0x5248494e, 0)));
+        int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
+        for (int i = 0; i < hits.length; i++) {
+            var hit = new UUID(0x44454552, hits[i]);
+            var miss = new UUID(0x44454552, i == 1 ? 1001 : i);
+            assertEquals(i, ShinyCharm.roll(hit, false));
+            assertEquals(i, ShinyCharm.roll(miss, false));
+            assertEquals(9, ShinyCharm.freshFieldChoice(hit));
+            assertEquals(8, ShinyCharm.freshFieldChoice(miss));
+            assertEquals(9, ShinyCharm.generatedFieldChoice(hit, false));
+            assertEquals(8, ShinyCharm.generatedFieldChoice(miss, false));
         }
     }
 }

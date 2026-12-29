@@ -75,6 +75,7 @@ desert_tortoise	realistic_worldgen:textures/entity/desert_tortoise/desert_tortoi
 dipper	realistic_worldgen:textures/entity/dipper/adult.png
 dragonfly	realistic_worldgen:textures/entity/dragonfly.png
 duck	realistic_worldgen:textures/entity/duck_drake.png
+duck.field_a	realistic_worldgen:textures/entity/duck_hen.png
 dung_beetle	realistic_worldgen:textures/entity/dung_beetle.png
 dwarf_chameleon	realistic_worldgen:textures/entity/dwarf_chameleon/dwarf_chameleon_calm.png
 earthworm	realistic_worldgen:textures/entity/earthworm/earthworm.png

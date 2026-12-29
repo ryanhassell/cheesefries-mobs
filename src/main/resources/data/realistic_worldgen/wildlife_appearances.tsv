@@ -24,6 +24,7 @@ beaver.warm	field	*	Reddish brown	Reddish brown fur covers the cheeks and flanks
 beaver.pale	field	*	Blond brown	Tufts of straw-brown hair lighten the back above the dark paws and tail.	https://www.dnr.sc.gov/wildlife/species/beaver.html
 beaver.shiny	field	*	Piebald	Uneven white patches cross the brown shoulders and flanks.	https://martinezbeavers.org/a-rare-beaver-sight-to-see/
 bighorn_sheep.warm	field	*	Slate desert bighorn	White patches around the eyes and rump stand out against a slate-gray coat.	https://wildlife.ca.gov/Conservation/Mammals/Bighorn-Sheep/Desert/Peninsular/Conservation
+bison.field_a	field	base	Straw shoulder cape	Straw-colored locks part along the dark nape. On each shoulder they taper to a point above the front leg.	https://www.gutenberg.org/files/17748/17748-h/17748-h.htm
 blind_cave_fish.warm	field	*	Brown flecks	A few brown flecks mark the pale body behind the eyeless head.	https://journals.plos.org/plosgenetics/article?id=10.1371%2Fjournal.pgen.1000326
 bluegill.field_a	field	base	Pale fin rims	Look for a cream edge along the dorsal fin and around both lobes of the tail. Some coppernose bluegill have these pale margins.	https://extension.rwfm.tamu.edu/wp-content/uploads/sites/8/2013/10/Species-Profiles-for-Stocking.pdf#page=1
 brook_trout.shiny	field	*	Aurora trout	A band of steel blue separates the unmarked olive back from the silver sides.	https://www.canada.ca/en/environment-climate-change/services/species-risk-public-registry/cosewic-assessments-status-reports/eligibility-aurora-trout-2011.html
@@ -41,8 +42,10 @@ chorus_oracle.shiny	lore	*	Amber blossom	A single golden flower marks an oracle 
 crayfish.shiny	field	calico	Blue right half	Follow the line down the back. The right half is blue and the left is gray-green, right down to the tail.	https://scholarworks.uni.edu/pias/vol76/iss1/64/
 crocodile.warm	field	*	Unblotched back	The back is evenly olive, with dark bars across the tail.	https://www.worldlandtrust.org/species/nile-crocodile/?sci=Crocodylus+niloticus
 dart_frog.shiny	field	strawberry	Orange flanks	Orange flanks separate the brown back from the blue-marbled legs.	https://journals.ku.edu/reptilesandamphibians/article/view/14158
+common_basilisk.field_a	field	base	Cream flank stripe	A cream stripe runs from the shoulder toward the hip on each side. Look just below the sail for the stripe crossing the dark bars.	https://tetzoo.com/blog/2023/5/10/basilisks-revisited
 desert_tortoise.field_a	field	base	Yellow centers	Warm yellow centers stand out on the dark brown plates along the dome of the shell.	https://cec.org/files/documents/publications/11699-sustainable-trade-in-turtles-and-tortoises-action-plan-north-america-en.pdf#page=35
 dipper.warm	field	*	Black-bellied	The white bib meets the charcoal belly with no chestnut band between them.	https://www.birdsinbulgaria.org/birds.php?id=1619&l=en&semeystvo=45&type=bird&vid=273
+duck.field_a	field	base	Dark bill saddle	On some adult mallard hens, a broad dark patch crosses the orange upper bill near the face. A sliver of orange separates it from the dark tip.	https://doi.org/10.34080/os.v26.22530
 dung_beetle.warm	field	*	Bronze	A narrow seam divides the bronze wing cases just behind the thorax.	https://researchspace.ukzn.ac.za/server/api/core/bitstreams/0eea9e8b-c75b-4642-8ef0-a0c87bc79155/content#page=45
 dwarf_chameleon.field_a	field	base	Fynbos	Small green scales run along the flanks without a bright stripe.	https://opus.sanbi.org/sanbiserver/api/core/bitstreams/fd60b487-796e-49a3-a067-e2e4a6a245d8/content#page=2
 emperor_penguin.shiny	field	*	Flecked black	Scattered white flecks stand out on the penguin’s dark belly below faint golden ear patches.	https://polarjournal.net/black-emperor-penguin-spotted-during-filming/
@@ -219,6 +222,7 @@ vicuna.warm	field	*	Southern	Pale fur reaches halfway up the ribs and over the h
 whale.warm	field	*	Dark-centered flukes	Beneath the tail, dark patches flank the central notch and leave the outer flukes pale.	https://www.marinemammal.org.au/news/humpback
 whale.shiny	field	*	Piebald	Look for irregular white patches across the dark back as the whale surfaces.	https://www.researchgate.net/publication/316937513_First_Sighting_of_a_Leucistic_Humpback_Whale_Megaptera_novaeangliae_in_South_African_Coastal_Waters
 whale_shark.warm	field	*	Brown-backed	Thin pale lines cross the brown back between rows of cream spots.	https://www.floridamuseum.ufl.edu/discover-fish/species-profiles/whale-shark/
+white_rhinoceros.field_a	field	base	Sweeping cheek folds	A long fold sweeps from below the front horn under the eye. A shorter fold runs down toward the lip.	https://pachydermjournal.org/index.php/pachyderm/article/download/271/232
 wild_boar.warm	field	*	North African	Red-brown tips stand out among the dark bristles along the back and sides.	https://www.iucn-wpsg.org/eurasian-wild-boar-detailed
 wild_boar.pale	field	*	Tian Shan	The face is pale against the tan back, and the lower forelegs are darker than the hind legs.	https://www.iucn-wpsg.org/eurasian-wild-boar-detailed
 wildebeest.warm	field	*	Black-bearded	A black beard runs from the jaw down the throat, matching the mane and tail tuft.	https://www.sanparks.org/conservation/parks/marakele-national-park/primary-consumers-herbivores/blue-wildebeest

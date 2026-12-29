@@ -24,6 +24,7 @@ basalt_sentinel	shiny	realistic_worldgen:textures/entity/outer_fauna/basalt_sent
 beaver	warm	realistic_worldgen:textures/entity/beaver.png	64	64	all
 beaver	pale	realistic_worldgen:textures/entity/beaver.png	64	64	all
 bighorn_sheep	warm	realistic_worldgen:textures/entity/bighorn_sheep.png	64	64	all
+bison	field_a	realistic_worldgen:textures/entity/bison/bison.png	128	128	selected
 blind_cave_fish	warm	realistic_worldgen:textures/entity/blind_cave_fish.png	64	16	all
 brook_trout	shiny	realistic_worldgen:textures/entity/brook_trout/brook_trout.png	32	16	all
 brown_bear	shiny	realistic_worldgen:textures/entity/brown_bear_2.png	128	128	all
@@ -287,6 +288,7 @@ whale	warm	realistic_worldgen:textures/entity/whale.png	128	256	all
 whale	shiny	realistic_worldgen:textures/entity/whale.png	128	256	all
 whale_shark	warm	realistic_worldgen:textures/entity/whale_shark.png	128	128	all
 whale_shark	warm	realistic_worldgen:textures/entity/whale_shark_pup.png	64	64	selected
+white_rhinoceros	field_a	realistic_worldgen:textures/entity/white_rhinoceros/white_rhinoceros.png	128	128	selected
 wild_boar	warm	realistic_worldgen:textures/entity/wild_boar/male.png	64	64	all
 wild_boar	warm	realistic_worldgen:textures/entity/wild_boar/piglet.png	64	32	selected
 wild_boar	warm	realistic_worldgen:textures/entity/wild_boar/sow.png	64	64	all
@@ -354,3 +356,5 @@ superb_lyrebird	field_a	realistic_worldgen:textures/entity/superb_lyrebird.png	1
 platypus	field_a	realistic_worldgen:textures/entity/platypus.png	64	64	selected
 shoebill	field_a	realistic_worldgen:textures/entity/shoebill.png	128	64	selected
 komodo_dragon	field_a	realistic_worldgen:textures/entity/komodo_dragon.png	128	64	selected
+common_basilisk	field_a	realistic_worldgen:textures/entity/common_basilisk.png	64	64	selected
+duck	field_a	realistic_worldgen:textures/entity/duck_hen.png	64	64	selected
