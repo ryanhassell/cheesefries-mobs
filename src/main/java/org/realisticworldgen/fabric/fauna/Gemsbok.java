@@ -20,7 +20,20 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 /** Southern oryx search for shade from the canopy, tracking the sun across the savanna. */
-public final class Gemsbok extends SavannaGrazer {
+public final class Gemsbok extends SavannaGrazer implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Boolean> SHADE=SynchedEntityData.defineId(Gemsbok.class,EntityDataSerializers.BOOLEAN);
     private BlockPos restSpot;
     public float settle,settleO;

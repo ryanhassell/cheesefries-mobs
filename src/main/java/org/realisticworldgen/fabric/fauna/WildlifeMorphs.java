@@ -59,6 +59,7 @@ public final class WildlifeMorphs {
         // spotted calves reveal their ordinary field marks only as adults.
         byte visibleCoat(Entity animal) {
             byte coat = ShinyCharm.coat(animal, legacySlots);
+            if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Gemsbok calf && calf.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
                     || animal instanceof RedDeer deer && deer.isBaby())) return 0;
             return coat;
@@ -88,9 +89,11 @@ public final class WildlifeMorphs {
                 if (row.length != 6 || PROFILES.containsKey(row[0])) throw new IllegalStateException(line);
                 var ordinary = List.of(row[1].split(","));
                 boolean vanilla = row[0].startsWith(VANILLA);
-                boolean ungulateField = row[0].equals("hippo") || row[0].equals("reindeer");
+                boolean ungulateField = row[0].equals("gemsbok") || row[0].equals("hippo") || row[0].equals("reindeer")
+                        || row[0].equals("springbok");
                 boolean sableField = row[0].equals("sable");
-                boolean freshField = (ungulateField || sableField || row[0].equals("red_deer") || row[0].equals("burrowing_owl")
+                boolean freshField = (ungulateField || row[0].equals("hedgehog") || row[0].equals("greater_roadrunner")
+                        || sableField || row[0].equals("red_deer") || row[0].equals("burrowing_owl")
                         || row[0].equals("ptarmigan")
                         || row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
                         || row[0].equals("spotted_garden_eel") || row[0].equals("ocean_sunfish")
@@ -166,7 +169,7 @@ public final class WildlifeMorphs {
                         && (!"brown".equals(host) || !ordinary.equals(List.of(
                         "creamy", "white", "brown", "gray", "real_a", "real_b")))))
                     throw new IllegalStateException("Trader spots require stable slots on brown without a rare roll");
-                if ((ungulateField || row[0].equals("snowy_owl") || row[0].equals("stoat")) && freshField && !"base".equals(host))
+                if ((ungulateField || row[0].equals("hedgehog") || row[0].equals("greater_roadrunner") || row[0].equals("snowy_owl") || row[0].equals("stoat")) && freshField && !"base".equals(host))
                     throw new IllegalStateException("Expected a base-only marking for " + row[0]);
                 if (row[0].equals("spotted_garden_eel") && freshField && !"base".equals(host))
                     throw new IllegalStateException("Pinched flank requires the original garden eel");

@@ -97,7 +97,15 @@ import java.util.UUID;
  *  THE RENDER CONTRACT (2.3 and 2.5): {@link #individual()}, {@link #inWater()}, {@link #swim()}, {@link #flee()}, {@link #variant()}
  *  (0), {@link #ball()} (0 open .. 1 a closed ball, eased), {@link #snout()} (0 head up .. 1 nose down, dipping through a chew) and
  *  {@link #walk()} (0..1, how fast it is going). */
-public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFauna,MobBehaviour.Withdraws {
+public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFauna,MobBehaviour.Withdraws,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     private static final EntityDataAccessor<Byte> BALL=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> SNOUT=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Boolean> SHOULDER=SynchedEntityData.defineId(Hedgehog.class,EntityDataSerializers.BOOLEAN);
@@ -1330,6 +1338,8 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // Older pets without a coat attachment retain their original appearance.
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         entityData.set(SHOULDER,false);
         shoulderCarrier=null;

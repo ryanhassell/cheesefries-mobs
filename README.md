@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.115
+# Cheesefries’ Mobs 0.62.116
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Look for a **dark brow** on hedgehogs, a **streaked breast** on greater roadrunners, a **swept flank band** on springbok and **broad cheek bars** on adult gemsbok. The four new markings bring Fauna Minecraftia to 541 ordinary and 56 rare forms across 259 species. Existing animals keep their coats.
+
+Woodpeckers can now leave a reloaded hollow after they lose their clutch, even when the hollow itself stays in the tree.
+
+## Earlier changes in r131
 
 Look for white spots on adult burrowing owls, a broken stripe over the neck and hips of red deer, and buff sables with a dark stripe and golden bib. In summer, watch for ptarmigans with dark mottling between their white wings. You’ll need to see the summer plumage to record that pattern.
 
@@ -80,7 +86,7 @@ These five ordinary patterns first appeared in [Fauna Minecraftia](https://fauna
 
 * Watch an adult bee leave a newly generated tree nest. [Yellow side spots](https://www.mdpi.com/2075-4450/15/4/213) leave a gap across the back. The same bee keeps its spots when it returns to the hive.
 * On red and blue parrots, watch for [green tips](https://parrots.org/encyclopedia/scarlet-macaw/) between the yellow and blue wing feathers. You can still see them when the bird sits on a shoulder.
-* A new adult nautilus can have [short shell bands](https://doi.org/10.3897/zookeys.1153.84427) that stop halfway down the shell. Calves keep their original markings as they grow.
+* A new adult nautilus can have [short shell bands](https://doi.org/10.3897/zookeys.1163.84427) that stop halfway down the shell. Calves keep their original markings as they grow.
 * Look along a Cape dwarf chameleon’s flank. The [Fynbos pattern](https://opus.sanbi.org/sanbiserver/api/core/bitstreams/fd60b487-796e-49a3-a067-e2e4a6a245d8/content#page=2) lacks the bright stripe and stays recognizable as the chameleon changes color.
 * Check a red panda’s cheeks for [triangular russet marks](https://cza.nic.in/uploads/documents/publications/hindi/IZYB_2025.pdf#page=115). Cubs keep their pattern into adulthood.
 
@@ -218,9 +224,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.115 and World Generator 0.15.115. Biomes 0.6.115 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.116 and World Generator 0.15.116. Biomes 0.6.116 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.115.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.116.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -292,7 +298,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.115 · World Generator 0.15.115 · Biomes 0.6.115 · Mobs 0.62.115 · Weather & Effects 0.1.115
+Core 0.14.116 · World Generator 0.15.116 · Biomes 0.6.116 · Mobs 0.62.116 · Weather & Effects 0.1.116
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

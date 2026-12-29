@@ -1,0 +1,59 @@
+@art 1
+@name streaks
+@kind flat
+@size 64x64
+@palette-limit 6-9
+[palette base]
+1 = fff2d9 cream
+2 = e7cfac sand
+3 = c6a785 buff
+4 = 9c7e64 tan
+5 = 6c5544 walnut
+6 = 44352d shaft
+7 = 292c39 slate
+8 = 181921 smoke
+
+[neck.right 3x7 @ 0,31]
+...
+.52
+.73
+.6.
+.35
+.62
+.83
+
+[neck.front 3x7 @ 3,31]
+...
+..4
+5.6
+621
+5.2
+.16
+.27
+
+[neck.left 3x7 @ 6,31]
+...
+.5.
+27.
+.64
+3..
+6.5
+5..
+
+[breast.front 5x4 @ 10,10]
+...5.
+63.6.
+72.73
+5.26.
+
+[breast.right 3x4 @ 7,10]
+5.6
+.27
+6.5
+.3.
+
+[breast.left 3x4 @ 15,10]
+.55
+62.
+74.
+.2.

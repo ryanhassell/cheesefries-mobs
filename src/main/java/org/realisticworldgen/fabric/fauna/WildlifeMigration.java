@@ -47,9 +47,10 @@ final class WildlifeMigration {
             "chimpanzee.pale", "chimpanzee.warm", "crocodile.warm", "dipper.warm", "dung_beetle.warm",
             "dwarf_chameleon.pale", "dwarf_chameleon.warm",
             "fennec.pale", "fennec.warm", "fishing_cat.warm", "garter_snake.pale", "garter_snake.warm",
-            "gharial.pale", "gharial.warm",
+            "gemsbok.pale", "gemsbok.warm", "gharial.pale", "gharial.warm",
+            "greater_roadrunner.pale", "greater_roadrunner.warm",
             "gerenuk.warm", "giant_anteater.pale", "giant_anteater.warm", "giraffe.warm", "grey_seal.warm",
-            "hippo.pale", "hippo.warm",
+            "hedgehog.pale", "hedgehog.warm", "hippo.pale", "hippo.warm",
             "heron.warm", "jaguar.warm", "kakapo.warm", "kingfisher.warm", "lynx.warm", "malayan_colugo.warm",
             "meerkat.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
             "ocean_sunfish.pale", "ocean_sunfish.warm",
@@ -62,6 +63,7 @@ final class WildlifeMigration {
             "sidewinder.warm", "snow_bunting.warm", "snow_leopard.warm", "southern_cassowary.warm",
             "snowy_owl.pale", "snowy_owl.warm",
             "spectacled_flying_fox.warm", "spider_monkey.pale", "spider_monkey.warm", "spotted_hyena.warm",
+            "springbok.pale", "springbok.warm",
             "squirrel.warm", "stoat.pale", "stoat.warm", "texas_horned_lizard.pale", "texas_horned_lizard.warm",
             "upside_down_jellyfish.warm", "vicuna.warm", "whale.warm", "whale_shark.warm", "wild_boar.pale",
             "wild_boar.warm", "wildebeest.warm", "wolverine.pale", "wolverine.warm", "woodpecker.pale",
@@ -205,10 +207,11 @@ final class WildlifeMigration {
     // The previous journal recognized only one base for these species. New independent
     // marks cannot invalidate that credit or tell us which mark was seen.
     private static boolean singleFieldBase(String species, List<String> forms) {
-        return (species.equals("burrowing_owl") || species.equals("hippo") || species.equals("reindeer")
+        return (species.equals("burrowing_owl") || species.equals("hedgehog") || species.equals("hippo") || species.equals("reindeer")
                 || species.equals("ptarmigan") || species.equals("dwarf_chameleon") || species.equals("red_panda")
-                || species.equals("spotted_garden_eel") || species.equals("ocean_sunfish")
-                || species.equals("gharial") || species.equals("snowy_owl") || species.equals("stoat"))
+                || species.equals("gemsbok") || species.equals("spotted_garden_eel") || species.equals("ocean_sunfish")
+                || species.equals("gharial") || species.equals("snowy_owl")
+                || species.equals("greater_roadrunner") || species.equals("springbok") || species.equals("stoat"))
                 && forms.stream().allMatch(form -> switch (form) {
             case "base", "field_a", "warm", "pale" -> true;
             default -> false;

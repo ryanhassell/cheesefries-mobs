@@ -54,6 +54,7 @@ furnace_maw.shiny	lore	*	Forge brass	Gold seams tell of a maw that swallowed a s
 garter_snake.warm	field	*	Blue-striped	Three blue stripes trace the dark body, one down the back and one along each side.	https://www.floridamuseum.ufl.edu/florida-snake-id/snake/common-gartersnake/
 garter_snake.pale	field	*	Checkered	Dark checks lie between a pale stripe down the spine and thinner stripes along the tan sides.	https://www.floridamuseum.ufl.edu/florida-snake-id/snake/common-gartersnake/
 garter_snake.shiny	field	*	San Francisco	A red crown and a pale stripe down the back distinguish the San Francisco garter snake.	https://www.fws.gov/species/san-francisco-garter-snake-thamnophis-sirtalis-tetrataenia
+gemsbok.field_a	field	base	Broad cheek bars	On adults, black cheek bars widen below the eyes and meet a dark triangle above the white muzzle.	https://commons.wikimedia.org/wiki/File:Gemsboks_%28Oryx_gazella%29_%286491935809%29_%28cropped%29.jpg
 geode_mimic.warm	lore	*	Copper rind	A warm metal crust helps this mimic pass for a copper nodule.	-
 geode_mimic.pale	lore	*	Amber vein	Pale amber seams glint through an otherwise dull shell.	-
 geode_mimic.shiny	lore	*	Sea glass	Green crystal in the shell is the last trace of a sea beneath the stone.	-
@@ -63,7 +64,9 @@ giant_anteater.warm	field	*	Broad wrist bands	Wide black bands mark both wrists,
 giant_anteater.pale	field	*	Open shoulder stripe	The pale borders of the shoulder stripe stay apart at the rear, and the wrist bands are thin.	https://cobra2.ic.ufmt.br/wp-content/uploads/2026/01/2018-4-Mocklingho%EF%AC%80_etal_non-invasive_photo-id_2018_compressed.pdf#page=9
 giant_anteater.shiny	field	*	Flecked shoulder	White hairs stand out inside the black wedge on the shoulder.	https://cobra2.ic.ufmt.br/wp-content/uploads/2026/01/2018-4-Mocklingho%EF%AC%80_etal_non-invasive_photo-id_2018_compressed.pdf#page=9
 giraffe.warm	field	*	Netted lower legs	A cream network surrounds angular orange-brown patches all the way down the shins.	https://giraffeconservation.org/wp-content/uploads/2016/03/GCF-Spot-Pattern-Poster-2022-LR.pdf#page=1
+greater_roadrunner.field_a	field	base	Streaked breast	Dark streaks run down the pale throat and upper breast, fading into a buff belly.	https://www.allaboutbirds.org/guide/Greater_Roadrunner/id/
 grey_seal.warm	field	*	Grouped blotches	Blotches cluster on one shoulder and give way to smaller spots down the back.	https://marine-mammals.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=58524
+hedgehog.field_a	field	base	Dark brow	A dark wedge tapers down the forehead, and brown lines angle from the eyes toward the nose.	https://www.lbv.de/ratgeber/naturwissen/artenportraits/detail/igel/
 heron.warm	field	*	Buff-necked	A hint of buff shows between the dark streaks at the base of the white neck.	https://heronconservation.org/herons-of-the-world/list/grey-heron/
 heron.shiny	field	*	Brown	Chocolate-brown head markings stand out against sandy gray wings.	https://magornitho.org/files/2022/03/mrbc27.pdf#page=28
 hippo.field_a	field	base	Pink feet	Patches of pink skin reach up from the pale nails and end in an uneven edge against the darker legs.	https://eatonbray.com/focus-magazine/archive/2017/2017-10-focus-magazine-october-2017.pdf#page=79
@@ -180,6 +183,7 @@ spider_monkey.warm	field	*	Yucatán	The dark shoulders fade to brown at the hips
 spider_monkey.pale	field	*	Nicaraguan grey	A light band crosses the dark brow, and brownish gray fur covers the back and upper arms.	https://treatment.plazi.org/GgServer/xhtml/313A88142A1DF338FF80FE73622DFAB5/10
 spotted_garden_eel.field_a	field	base	Pinched flank	Look for a large dark spot that narrows in the middle, joining two rounded lobes above the sand.	https://www.sumida-aquarium.com/column/3968/
 spotted_hyena.warm	field	*	Ginger	Large dark brown spots scatter across the ginger coat from neck to rump.	https://ielc.libguides.com/sdzg/factsheets/spottedhyena/characteristics-page
+springbok.field_a	field	base	Swept flank band	A broad chestnut band sweeps up before the hind leg. A finer brown stripe borders the white rump.	https://commons.wikimedia.org/wiki/File:Springbok_Herd_%2837035163804%29.jpg
 squirrel.warm	field	*	Alpine black	Near-black fur covers the back and bushy tail, giving way to white on the chest and belly.	https://agris.fao.org/search/en/providers/122535/records/65de56370f3e94b9e5cdb82d
 squirrel.shiny	field	*	White tail	The tail is white except for a dark gray patch at its base.	https://www.zodion.nl/kennisbank/publicaties/2004/lutra-471hoekstra2004
 star_weaver.warm	lore	*	Midnight silk	Blue threads carry just enough starlight to reveal an unfinished web.	-

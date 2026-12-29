@@ -22,7 +22,21 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** Paces a rider along a dry wash. ForestBird handles the flapping escape if crowded. */
-public final class Roadrunner extends ForestBird {
+public final class Roadrunner extends ForestBird implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        // An untagged resident saved before field markings must keep the original skin.
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Integer> STEP=SynchedEntityData.defineId(Roadrunner.class,EntityDataSerializers.INT);
     public static final int WALK=0,PACE=1,BRAKE=2;
     private static final int CHECK_LEFT=3,CHECK_RIGHT=4;

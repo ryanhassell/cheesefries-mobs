@@ -475,6 +475,9 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
 
     /** IN THE HOLE: held in the cavity with its head at the opening, facing out, for as long as it sits. */
     private void inHole() {
+        // Older saves can retain a hole after the nest was forgotten. Exit on the first
+        // authoritative step, when the bark can be checked without loading a chunk.
+        if(!holeAt.equals(nestAt)||!level().hasChunkAt(holeAt)) {setSitting(false);return;}
         var state=level().getBlockState(holeAt);
         if(!(state.getBlock() instanceof TreeHollowBlock)) {holeAt=null;setSitting(false);setWork(Work.PERCH);return;}
         setWork(Work.HOLE);
@@ -531,7 +534,10 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
 
     @Override public BirdBehaviour.Kind kind() {return NESTING;}
     @Override public BlockPos nest() {return nestAt;}
-    @Override public void setNest(BlockPos pos) {nestAt=pos;}
+    @Override public void setNest(BlockPos pos) {
+        if(holeAt!=null&&!holeAt.equals(pos)) setSitting(false);
+        nestAt=pos;
+    }
     @Override public boolean sitting() {return entityData.get(SITTING);}
     /** SITTING IS BEING IN THE HOLE. Down into it to sit, and out onto the bark at its mouth when it stops. */
     @Override public void setSitting(boolean down) {
@@ -540,12 +546,12 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         if(down&&nestAt!=null&&level().getBlockState(nestAt).getBlock() instanceof TreeHollowBlock) {
             cling.release();holeAt=nestAt;
         } else if(!down&&holeAt!=null) {
-            var state=level().getBlockState(holeAt);
             var at=holeAt;holeAt=null;
-            if(state.getBlock() instanceof TreeHollowBlock) {
+            var state=level().hasChunkAt(at)?level().getBlockState(at):null;
+            if(state!=null&&state.getBlock() instanceof TreeHollowBlock) {
                 cling.attach(at,state.getValue(TreeHollowBlock.FACING),cling.feetAt(at));
                 setWork(Work.CLING);
-            }
+            } else setWork(Work.PERCH);
         }
     }
     @Override public boolean carryingFood() {return hasGrub();}
@@ -673,6 +679,8 @@ public final class Woodpecker extends AgeableMob implements Mind.Holder,BirdBeha
         entityData.set(GRUB,input.getBooleanOr("Grub",false));
         nestAt=get(input,"Nest");
         holeAt=get(input,"Hole");
+        // A resumed goal can cancel before it reaches SIT. Restore the matching flag now.
+        entityData.set(SITTING,holeAt!=null);
         life.load(input);
         // A live goal still owns its pin on an in-place reload. Freshly loaded birds
         // acquire one through NestlingGoal as usual. Neither inherits the alarm.

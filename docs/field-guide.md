@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 593 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 597 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 537 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 541 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -103,6 +103,10 @@ Look for the [light flank spots](https://www.llama.asn.au/downloads/LAA_Registry
 On a plains zebra with **Forked flank stripes**, two dark stripes join on the ribs. Check both sides to see the forks point in different directions. This is a separate ordinary marking from the fine brown lines on **Shadow stripes**. The rare **Spotted** pattern keeps its original odds.
 
 Look for broken brown bars below a Snowy Owl’s white face and across its wings. From behind, you can see darker bands across the tail. [Snowy Owl markings vary with age and sex](https://www.projectsnowstorm.org/contribute-photos/), with enough overlap that barring alone can be misleading. The guide records **Barred plumage** as an ordinary appearance. A new Snowy Owl has a 1 in 16 chance of this pattern and keeps it as it grows. Owls you already know keep their plumage.
+
+Look along the flank of a springbok. On a **Swept flank band**, the chestnut stripe curves up ahead of the rear leg. On an adult gemsbok with **Broad cheek bars**, black bars meet above the white muzzle.
+
+Watch a Greater Roadrunner when it pauses. On a bird with a **Streaked breast**, dark lines run from the pale throat onto the chest and stop above the buff belly. [Greater Roadrunners naturally have dark streaks](https://www.allaboutbirds.org/guide/Greater_Roadrunner/id/). In the game, one new bird in sixteen gets these bolder markings. Birds already in your world keep their original plumage.
 
 The black tail tip marks a [stoat](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/stoat) in both coats. Winter ermine is more common on snowy ground and in places cold enough for snow. Look for a chestnut back and cream belly in milder taiga. Both are ordinary entries. Each stoat keeps its first coat when it moves or the weather changes.
 
@@ -235,7 +239,9 @@ With World Generator installed, build near trees where you already see birds. Tr
 
 **Coax a wild hedgehog.** Collect an earthworm after rain. Crouch three or four blocks from a calm adult on level grass or dirt and hold the worm still in either hand. Give it a few seconds to turn, step closer and sniff twice. Right-click to tame it with one worm. If you move or put the worm away, it loses interest. Give it ten seconds before trying again.
 
-**Hedgehogs.** Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail shell may draw back and sniff. Give a curled hedgehog room so you don't step on its spines.
+**Hedgehogs.** Both ordinary coats count in the field guide. Look for a [dark wedge on the forehead](https://www.lbv.de/ratgeber/naturwissen/artenportraits/detail/igel/) and brown lines pointing toward the nose as a hedgehog lowers its head to sniff. The dark-browed coat also has cooler gray-brown spines.
+
+Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail shell may draw back and sniff. Give a curled hedgehog room so you don't step on its spines.
 
 **Shoulder rides.** Stand on dry ground, stop sneaking and empty both hands. Remove the lead, then right-click your tamed cub or hedgehog. The cub uses your left shoulder and the hedgehog uses your right. A parrot on that side needs to hop off first. Sneak near a clear patch of ground to let your companion down.
 

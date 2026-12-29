@@ -4,10 +4,15 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.WoodlandLife;
+import org.realisticworldgen.fabric.Woodpecker;
 import org.realisticworldgen.fabric.fauna.CanaryContent;
 import org.realisticworldgen.fabric.fauna.FaunaTwoContent;
 import org.realisticworldgen.fabric.fauna.RobinContent;
@@ -112,6 +117,45 @@ public final class BirdHomeGameTests {
             NestClaims.release(level,at,robin.getUUID(),mate.getUUID());
             NestLedger.of(level).remove(at);
             mate.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void reloadedWoodpeckerLeavesAnEmptiedHollow(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        var original=level.getBlockState(at);
+        var full=TreeHollowBlock.of(Blocks.OAK_LOG.defaultBlockState(),Direction.EAST,TreeHollowBlock.Held.EGGS_4);
+        var bird=WoodlandLife.WOODPECKER.create(level,EntitySpawnReason.LOAD);
+        try {
+            level.setBlockAndUpdate(at,full);
+            var parent=WoodlandLife.WOODPECKER.create(level,EntitySpawnReason.NATURAL);
+            parent.snapTo(Vec3.atBottomCenterOf(at).add(.2,TreeHollowBlock.floor(full),0));
+            parent.setNest(at);
+            parent.setSitting(true);
+            var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            parent.saveWithoutId(out);
+            bird.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+            var goal=bird.nestingPhase();
+            goal.start();
+            goal.tick();
+            helper.assertTrue(goal.phase()==NestingGoal.Phase.LAY&&NestClaims.claimed(level,at),"saved clutch resumed");
+            // A crouching player takes all the eggs before sitting resumes. No mate to lay again.
+            var chips=full.setValue(TreeHollowBlock.HELD,full.getValue(TreeHollowBlock.HELD).withEggs(0));
+            level.setBlockAndUpdate(at,chips);
+            NestLedger.touch(level,at);
+            for(int i=0;i<NestingGoal.LOOK_EVERY/4;i++) goal.tick();
+            helper.assertTrue(bird.nest()==null&&!NestClaims.claimed(level,at),"nest and claim released");
+            var next=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+            bird.saveWithoutId(next);
+            helper.assertTrue(!bird.sitting()&&bird.working()==Woodpecker.Work.CLING&&!next.buildResult().contains("HoleY"),
+                    "adult returns to bark without saving an occupied hole");
+            helper.assertTrue(level.getBlockState(at)==chips,"empty lining retained");
+        } finally {
+            NestClaims.release(level,at,bird.getUUID(),null);
+            NestLedger.of(level).remove(at);
+            level.setBlockAndUpdate(at,original);
         }
         helper.succeed();
     }

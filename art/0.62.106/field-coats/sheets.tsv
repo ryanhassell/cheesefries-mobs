@@ -61,6 +61,7 @@ furnace_maw	shiny	realistic_worldgen:textures/entity/outer_fauna/furnace_maw.png
 garter_snake	warm	realistic_worldgen:textures/entity/garter_snake/garter_snake.png	64	32	all
 garter_snake	pale	realistic_worldgen:textures/entity/garter_snake/garter_snake.png	64	32	all
 garter_snake	shiny	realistic_worldgen:textures/entity/garter_snake/garter_snake.png	64	32	all
+gemsbok	field_a	realistic_worldgen:textures/entity/gemsbok.png	128	64	selected
 geode_mimic	warm	realistic_worldgen:textures/entity/outer_fauna/geode_mimic.png	64	64	all
 geode_mimic	pale	realistic_worldgen:textures/entity/outer_fauna/geode_mimic.png	64	64	all
 geode_mimic	shiny	realistic_worldgen:textures/entity/outer_fauna/geode_mimic.png	64	64	all
@@ -326,7 +327,10 @@ hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo.png	128	128	selecte
 hippo	field_a	realistic_worldgen:textures/entity/hippo/hippo_young.png	64	64	selected
 snowy_owl	field_a	realistic_worldgen:textures/entity/snowy_owl.png	64	64	selected
 plains_zebra	field_a	realistic_worldgen:textures/entity/plains_zebra.png	128	64	selected
+springbok	field_a	realistic_worldgen:textures/entity/springbok.png	64	64	selected
 stoat	field_a	realistic_worldgen:textures/entity/stoat.png	64	32	selected
 burrowing_owl	field_a	realistic_worldgen:textures/entity/burrowing_owl/adult.png	64	64	selected
 ptarmigan	field_a	realistic_worldgen:textures/entity/ptarmigan/ptarmigan.png	64	64	selected
 sable	field_a	realistic_worldgen:textures/entity/sable/sable.png	64	32	selected
+hedgehog	field_a	realistic_worldgen:textures/entity/hedgehog/hedgehog.png	64	64	selected
+greater_roadrunner	field_a	realistic_worldgen:textures/entity/greater_roadrunner.png	64	64	selected

@@ -45,6 +45,19 @@ class FaunaIndexTests {
         assertEquals(1, index.formsFound());
     }
 
+    @Test void aBoundRoadrunnerPageDoesNotRevealStreaksUntilSeen() {
+        var journal = new FaunaIndex(java.util.Set.of("greater_roadrunner"));
+        var original = new Entry("greater_roadrunner", "base", false, "", 0, 0);
+        var hidden = new Entry("greater_roadrunner", "field_a", false, "", 0, 0);
+        journal.refresh(List.of(hidden, original), WORLD);
+        assertEquals("base", journal.portrait(journal.animal()));
+        assertEquals(0, journal.formsFound());
+        var known = new Entry("greater_roadrunner", "field_a", true, WORLD, 8, 12);
+        journal.refresh(List.of(known, original), WORLD);
+        assertEquals("field_a", journal.portrait(journal.animal()));
+        assertEquals(1, journal.formsFound());
+    }
+
     private static List<Entry> publishedForms() throws IOException {
         var records = new ArrayList<Entry>();
         for (var key : read("advancement/wildlife/field_guide_v2").getAsJsonObject("criteria").keySet()) {

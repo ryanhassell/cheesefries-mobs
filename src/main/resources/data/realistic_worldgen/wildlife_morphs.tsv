@@ -70,7 +70,7 @@ frostling	base,warm,pale	shiny	indigo	sea_glass	legacy
 furnace_maw	base,warm,pale	shiny	ember	sulfur	legacy
 garden_snail	shell_0,shell_1	-	-	-	-
 garter_snake	base,warm,pale	shiny	ink	ink	standard
-gemsbok	base	-	-	-	-
+gemsbok	base,field_a	-	ink	-	-
 geode_mimic	base,warm,pale	shiny	bronze	amber	legacy
 gerenuk	base,warm	-	ink	-	-
 gharial	base,field_a	-	ink	-	-
@@ -80,11 +80,11 @@ giraffe	base,warm	-	ink	-	-
 glass_frog	base	-	-	-	-
 gorilla	base	-	-	-	-
 grass_mouse	base	-	-	-	-
-greater_roadrunner	base	-	-	-	-
+greater_roadrunner	base,field_a	-	ink	-	-
 grey_seal	base,warm	-	ink	-	-
 hagfish	base	-	-	-	-
 harvester_ant	base	-	-	-	-
-hedgehog	base	-	-	-	-
+hedgehog	base,field_a	-	ink	-	-
 hermit_crab	base	-	-	-	-
 heron	base,warm	shiny	ink	-	standard
 herring	base	-	-	-	-
@@ -227,7 +227,7 @@ spectacled_flying_fox	base,warm	-	ink	-	-
 spider_monkey	base,warm,pale	-	ink	ink	-
 spotted_garden_eel	base,field_a	-	ink	-	-
 spotted_hyena	base,warm	-	ink	-	-
-springbok	base	-	-	-	-
+springbok	base,field_a	-	ink	-	-
 squat_lobster	ivory	-	-	-	-
 squirrel	base,warm	shiny	ink	-	legacy
 star_nosed_mole	base	-	-	-	-

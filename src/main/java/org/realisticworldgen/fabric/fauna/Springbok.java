@@ -14,7 +14,20 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.Level;
 
 /** A startled springbok pronks. Neighbours see it leave the ground before they follow. */
-public final class Springbok extends SavannaGrazer {
+public final class Springbok extends SavannaGrazer implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override public void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        freshCoat=false; // An unmarked resident from before the field draw keeps its original coat.
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Boolean> LEAP=SynchedEntityData.defineId(Springbok.class,EntityDataSerializers.BOOLEAN);
     private int signalId,quietUntil;
     private long answerAt=-1;

@@ -203,8 +203,11 @@ class JournalCoatTests {
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
                     || key.equals("ptarmigan.field_a")
                     || key.equals("sable.field_a")
+                    || key.equals("hedgehog.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
-                    || key.equals("plains_zebra.field_a") || key.equals("stoat.field_a")
+                    || key.equals("gemsbok.field_a") || key.equals("greater_roadrunner.field_a")
+                    || key.equals("plains_zebra.field_a") || key.equals("springbok.field_a")
+                    || key.equals("stoat.field_a")
                     || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
                     || key.equals("hippo.field_a") || key.equals("reindeer.field_a"));
             var marks = FieldMarks.get(species, form);
@@ -329,6 +332,66 @@ class JournalCoatTests {
         }
         assertEquals(0xffe5ab51, buff.getRGB(19, 10));
         assertEquals(0xffd7b984, buff.getRGB(3, 13));
+    }
+
+    @Test void hedgehogBrowAndQuillsUseOneNativeSheetWithTheOriginalEyes() throws IOException {
+        var base = FaunaStudies.body("hedgehog", "base").texture();
+        assertEquals(HedgehogRenderer.TEXTURE, base);
+        assertEquals(base, FaunaStudies.body("hedgehog", "field_a").texture());
+        var target = MorphTextures.paintedId(base, WildlifeMorphs.skinPalette("hedgehog", "field_a"));
+        assertEquals("realistic_worldgen:textures/coat/hedgehog.field_a/hedgehog.png", target.toString());
+        var original = open(base);
+        var brow = open(target);
+        assertEquals(64, brow.getWidth());
+        assertEquals(64, brow.getHeight());
+        int changed = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int before = original.getRGB(x,y), after = brow.getRGB(x,y);
+            assertEquals(before >>> 24, after >>> 24);
+            if (before == after) continue;
+            changed++;
+            assertTrue(y < 53, "feet, ears, tail and nose stay original");
+        }
+        assertTrue(changed > 400);
+        for (int x : new int[]{5,6,13,14}) for (int y : new int[]{41,42})
+            assertEquals(original.getRGB(x,y), brow.getRGB(x,y));
+        assertEquals(0xff493323, brow.getRGB(9,35)); // brow
+        assertEquals(0xff6c503d, brow.getRGB(7,42)); // inner cheek
+        assertEquals(0xff6c503d, brow.getRGB(32,52)); // breast
+        // The spine, hood and rump remain visible when the face is tucked.
+        for (int[] tip : new int[][]{{12,0},{32,33},{4,45}})
+            assertEquals(0xff988d7f, brow.getRGB(tip[0], tip[1]));
+    }
+
+    @Test void streaksStopAboveTheRoadrunnersBuffBelly() throws IOException {
+        String id = "greater_roadrunner";
+        var source = FaunaStudies.body(id, "base").texture();
+        assertEquals("textures/entity/greater_roadrunner.png", source.getPath());
+        assertEquals(source, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Streaked breast", WildlifeMorphs.label(id, "field_a"));
+        var target = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(id, "field_a"));
+        assertEquals("textures/coat/greater_roadrunner.field_a/greater_roadrunner.png", target.getPath());
+        var base = open(source);
+        var marked = open(target);
+        // Right, front and left faces of the neck, then the upper four rows of the breast.
+        int[][] faces = {{0,31,3,7}, {3,31,3,7}, {6,31,3,7}, {7,10,3,4}, {10,10,5,4}, {15,10,3,4}};
+        int[] changed = new int[faces.length];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            boolean onFace = false;
+            for (int i = 0; i < faces.length; i++) {
+                int[] f = faces[i];
+                if (x >= f[0] && x < f[0] + f[2] && y >= f[1] && y < f[1] + f[3]) {
+                    changed[i]++;
+                    onFace = true;
+                }
+            }
+            assertTrue(onFace, "Unexpected paint at " + x + "," + y);
+        }
+        for (int count : changed) assertTrue(count > 0, "Each neck and breast face needs ink");
     }
 
     @Test void splitStripesUseOnlyTheJungleBody() throws IOException {
@@ -944,6 +1007,33 @@ class JournalCoatTests {
         }
     }
 
+    @Test void broadCheekBarsUseOnlyTheGemsbokFaceAndLeaveTheEyesAndNostrils() throws IOException {
+        String id = "gemsbok";
+        var source = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/gemsbok.png", source.toString());
+        assertEquals(source, FaunaStudies.body(id, "field_a").texture());
+        var drawing = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(id, "field_a"));
+        assertEquals("realistic_worldgen:textures/coat/gemsbok.field_a/gemsbok.png", drawing.toString());
+        var base = open(source);
+        var marked = open(drawing);
+        assertEquals(128, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        int[] counts = new int[6];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x,y), after = marked.getRGB(x,y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            assertFalse(y == 36 && (x == 25 || x == 34), "eye");
+            if (y >= 34 && y < 40 && x >= 20 && x < 40) counts[x < 27 ? 0 : x < 33 ? 1 : 2]++;
+            else if (y >= 27 && y < 32 && x >= 71 && x < 75) counts[3]++;
+            else if (y >= 32 && y < 36 && x >= 66 && x < 71) counts[4]++;
+            else if (y >= 32 && y < 36 && x >= 75 && x < 80) counts[5]++;
+            else fail("Outside gemsbok face at "+x+","+y);
+        }
+        for (int count : counts) assertTrue(count >= 12, "missing face detail");
+    }
+
     @Test void snowyOwlBarsFollowFeatherUvsAndPreserveTheFaceAndWingCuts() throws IOException {
         var source = FaunaStudies.body("snowy_owl", "base").texture();
         assertEquals("realistic_worldgen:textures/entity/snowy_owl.png", source.toString());
@@ -1002,6 +1092,32 @@ class JournalCoatTests {
                         assertTrue((pixel >> 16 & 255) < 85 && (pixel >> 8 & 255) < 85 && (pixel & 255) < 85);
                     }
         }
+    }
+
+    @Test void sweptBandChangesBothSpringbokSidesAndRumpOnly() throws IOException {
+        String id = "springbok";
+        var source = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/springbok.png", source.toString());
+        assertEquals(source, FaunaStudies.body(id, "field_a").texture());
+        var drawing = MorphTextures.paintedId(source, WildlifeMorphs.skinPalette(id, "field_a"));
+        assertEquals("realistic_worldgen:textures/coat/springbok.field_a/springbok.png", drawing.toString());
+        var base = open(source);
+        var marked = open(drawing);
+        assertEquals(64, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        int[] changed = new int[4];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int before = base.getRGB(x,y), after = marked.getRGB(x,y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (y >= 14 && y < 20 && x < 14) changed[0]++;
+            else if (y >= 14 && y < 20 && x >= 20 && x < 34) changed[1]++;
+            else if (y >= 14 && y < 19 && x >= 34 && x < 40) changed[2]++;
+            else if (y < 2 && x >= 14 && x < 20) changed[3]++;
+            else fail("Outside springbok flanks and rump at "+x+","+y);
+        }
+        assertTrue(changed[0] >= 30 && changed[1] >= 30 && changed[2] >= 8 && changed[3] >= 6);
     }
 
     @Test void gharialBlotchesStayOnTheFourArticulatedTailSides() throws IOException {

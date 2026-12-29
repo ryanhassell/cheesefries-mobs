@@ -67,6 +67,26 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void hedgehogBrowsUseOnlyTheNewOrdinarySlot() {
+        String id = "hedgehog";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        assertEquals("base", FieldMarks.get(id, "field_a").host());
+        assertEquals("Dark brow", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("hedgehog.field_a", WildlifeMorphs.skinPalette(id, "field_a").design());
+        assertNull(WildlifeMorphs.skinPalette(id, "base"));
+        assertNull(WildlifeMorphs.skinPalette(id, "shiny"));
+        for (int raw = -1; raw <= 13; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+
+        // Even a natural rare UUID or a charm-eligible UUID has no rare slot here.
+        for (int low : new int[]{18000, 11001, 17002, 20003, 4, 29}) {
+            var uuid = new UUID(0x714752, low);
+            assertEquals("base", WildlifeMorphs.rolledForm(id, ShinyCharm.natural(uuid, false)));
+            assertEquals(low == 4 ? "base" : "field_a",
+                    WildlifeMorphs.rolledForm(id, ShinyCharm.freshFieldChoice(uuid)));
+        }
+    }
+
     @Test void splitStripesHaveTheirOwnNonLegacySlotAndAnIndependentDraw() {
         String id = "tiger";
         assertEquals(List.of("taiga", "jungle", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
@@ -468,6 +488,28 @@ class ShinyCharmTests {
         assertTrue(hits > 0 && hits < 4096);
     }
 
+    @Test void gemsbokMaskNeedsAnExplicitOrdinaryDrawEvenOnRareThresholds() {
+        String id = "gemsbok";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.get(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("Broad cheek bars", entry.label());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
+        for (int i = 0; i < hits.length; i++) {
+            var hit = new UUID(0x44454552, hits[i]);
+            var miss = new UUID(0x44454552, i == 1 ? 1001 : i);
+            assertEquals(i, ShinyCharm.roll(hit, false));
+            assertEquals(i, ShinyCharm.roll(miss, false));
+            assertEquals(9, ShinyCharm.freshFieldChoice(hit));
+            assertEquals(8, ShinyCharm.freshFieldChoice(miss));
+        }
+    }
+
     @Test void snowyOwlUsesOnlyTheNewOrdinarySlot() {
         String id = "snowy_owl";
         assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
@@ -512,6 +554,28 @@ class ShinyCharmTests {
             assertEquals(alternate ? 9 : 8, ShinyCharm.stoatChoice(uuid, true));
             assertEquals(alternate ? 8 : 9, ShinyCharm.stoatChoice(uuid, false));
             assertEquals("base", WildlifeMorphs.rolledForm(id, ShinyCharm.natural(uuid, false)));
+        }
+    }
+
+    @Test void springbokBandNeedsAnExplicitOrdinaryDrawEvenOnRareThresholds() {
+        String id = "springbok";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.get(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("Swept flank band", entry.label());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
+        for (int i = 0; i < hits.length; i++) {
+            var hit = new UUID(0x44454552, hits[i]);
+            var miss = new UUID(0x44454552, i == 1 ? 1001 : i);
+            assertEquals(i, ShinyCharm.roll(hit, false));
+            assertEquals(i, ShinyCharm.roll(miss, false));
+            assertEquals(9, ShinyCharm.freshFieldChoice(hit));
+            assertEquals(8, ShinyCharm.freshFieldChoice(miss));
         }
     }
 

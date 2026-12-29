@@ -439,6 +439,44 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void streakedRoadrunnerRequiresAClearSighting(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var book = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = book.getCriterion("greater_roadrunner.base");
+        var streaked = book.getCriterion("greater_roadrunner.field_a");
+        h.assertTrue(base != null && streaked != null, "both roadrunner entries in the field guide");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        var bird = RoadrunnerContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+        bird.setUUID(new UUID(0x524f4144, 28000));
+        bird.snapTo(origin.add(0, player.getEyeHeight() - .3, 3));
+        try {
+            h.assertTrue(level.addFreshEntity(bird), "admit streaked roadrunner");
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(base.isDone() || streaked.isDone(), "wall blocks both sightings");
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(streaked.isDone() && !base.isDone(), "only the observed breast pattern counts");
+            h.assertFalse(journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone()
+                    || journal.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2"))).hasProgress(),
+                    "streaking grants no rare credit");
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+            bird.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void visibleAntTrailsCountWithoutMakingThemAttackable(GameTestHelper helper) {
         var level=helper.getLevel();
         var player=helper.makeMockServerPlayerInLevel();
