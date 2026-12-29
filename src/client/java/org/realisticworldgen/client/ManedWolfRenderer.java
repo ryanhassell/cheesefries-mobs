@@ -21,7 +21,7 @@ import org.realisticworldgen.fabric.fauna.ManedWolf;
 
 public final class ManedWolfRenderer extends MobRenderer<ManedWolf,ManedWolfRenderer.State,ManedWolfRenderer.Model> {
     private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"maned_wolf");
-    private static final Identifier STANDARD=ID.withPath("textures/entity/maned_wolf.png");
+    static final Identifier STANDARD=ID.withPath("textures/entity/maned_wolf.png");
     private static final Identifier BLACK=ID.withPath("textures/entity/maned_wolf_black.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     public static final class State extends LivingEntityRenderState {

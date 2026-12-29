@@ -64,6 +64,7 @@ public final class WildlifeMorphs {
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Gemsbok calf && calf.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
                     || animal instanceof org.realisticworldgen.fabric.Narwhal calfWhale && calfWhale.isBaby()
+                    || animal instanceof MountainGoat kid && kid.isBaby()
                     || animal instanceof Marmot pup && pup.isBaby()
                     || animal instanceof Lion cub && cub.isBaby()
                     || animal instanceof RedDeer deer && deer.isBaby())) return 0;
@@ -91,7 +92,7 @@ public final class WildlifeMorphs {
         "alligator_snapping_turtle",
         "bearded_vulture", "bluegill", "burrowing_owl", "desert_tortoise",
         "dwarf_chameleon", "gemsbok", "gharial", "greater_roadrunner",
-        "hedgehog", "hippo", "lion", "marmot",
+        "hedgehog", "hippo", "komodo_dragon", "lion", "marmot", "mountain_goat",
         "narwhal", "ocean_sunfish", "platypus", "ptarmigan", "pupfish", "red_panda",
         "reindeer", "shoebill", "snowy_owl", "spotted_garden_eel", "springbok",
         "stoat", "superb_lyrebird", "thorny_devil");
@@ -110,7 +111,8 @@ public final class WildlifeMorphs {
                 var ordinary = List.of(row[1].split(","));
                 boolean vanilla = row[0].startsWith(VANILLA);
                 boolean singleBase = hasBaseMarking(row[0]);
-                boolean sharedRare = row[0].equals("sable") || row[0].equals("red_deer");
+                boolean wolfField = row[0].equals("maned_wolf");
+                boolean sharedRare = row[0].equals("sable") || row[0].equals("red_deer") || wolfField;
                 boolean freshField = (singleBase || sharedRare) && ordinary.equals(List.of("base", "field_a"));
                 if (singleBase && !freshField)
                     throw new IllegalStateException("Expected base and one independent marking for " + row[0]);
@@ -125,10 +127,11 @@ public final class WildlifeMorphs {
                         && row[2].equals("shiny") && row[3].equals("ink")
                         && row[4].equals("ink") && row[5].equals("legacy");
                 boolean independent = freshField || tigerField || yellowField;
-                boolean standardRare = tigerField || freshField && sharedRare;
+                boolean hasRare = tigerField || freshField && sharedRare;
+                String rareRoll = wolfField ? "legacy" : hasRare ? "standard" : "-";
                 if (ordinary.contains("field_a") && !zebraField && (!independent
-                        || !row[2].equals(standardRare ? "shiny" : "-") || !row[3].equals("ink")
-                        || !row[4].equals("-") || !row[5].equals(standardRare ? "standard" : "-"))) {
+                        || !row[2].equals(hasRare ? "shiny" : "-") || !row[3].equals("ink")
+                        || !row[4].equals("-") || !row[5].equals(rareRoll))) {
                     throw new IllegalStateException("Invalid fresh field slot: " + row[0]);
                 }
                 boolean generated = zebraField || freshField || !vanilla && ordinary.getFirst().equals("base")

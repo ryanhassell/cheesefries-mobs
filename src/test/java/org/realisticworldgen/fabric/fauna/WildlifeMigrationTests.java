@@ -427,6 +427,25 @@ class WildlifeMigrationTests {
         assertFalse(plan.places().positions().containsKey(WildlifeMigration.locationKey("anaconda.shiny",withheld)));
     }
 
+    @Test void manedWolfHistoryKeepsDarkThroatWithoutInventingStockings() throws Exception {
+        String id = "maned_wolf", field = id + ".field_a", base = id + ".base";
+        for (String key : List.of(base, id + ".warm", id + ".pale")) {
+            var places = Locations.EMPTY.first(key, HOME).first(id + ".shiny", FAR);
+            var imported = WildlifeMigration.plan(loaded("field_guide", key, FIRST),
+                    loaded("rare_sightings", id, LATER), WildlifeMorphs.forms(), places,
+                    WildlifeMigration.WITHHELD_RARE);
+            assertEquals(Set.of(id), imported.rare());
+            assertEquals(Set.of(base), imported.ordinary());
+            assertEquals(HOME, imported.places().positions().get(base));
+            assertEquals(FAR, imported.places().positions().get(id + ".shiny"));
+            assertFalse(imported.places().positions().containsKey(field));
+        }
+        assertFalse(loaded("field_guide_v2", base, FIRST).getCriterion(field).isDone());
+        assertTrue(loaded("field_guide_v2", field, FIRST).getCriterion(field).isDone());
+        assertFalse(loaded("field_guide_v2", field, FIRST).getCriterion(base).isDone());
+        assertTrue(loaded("rare_sightings_v2", id, FIRST).getCriterion(id).isDone());
+    }
+
     @Test void archivedZebraColorsDoNotUnlockTheNewFork() throws Exception {
         String fork = "plains_zebra.field_a", base = "plains_zebra.base", old = "plains_zebra.pale";
         var plan = WildlifeMigration.plan(loaded("field_guide", old, FIRST),
@@ -492,6 +511,11 @@ class WildlifeMigrationTests {
         checkRetiredSlots("lion");
     }
 
+    @Test void oldGoatSightingsNeverSupplyAStripe() throws Exception {
+        checkFreshEntry("mountain_goat");
+        checkRetiredSlots("mountain_goat");
+    }
+
     @Test void oldThornyDevilPinsDoNotAwardSplitSaddles() throws Exception {
         checkFreshEntry("thorny_devil");
         checkRetiredSlots("thorny_devil");
@@ -500,6 +524,11 @@ class WildlifeMigrationTests {
     @Test void retiredShoebillRecordsCannotGrantLinkedSpots() throws Exception {
         checkFreshEntry("shoebill");
         checkRetiredSlots("shoebill");
+    }
+
+    @Test void retiredKomodoRecordsCannotGrantChestBars() throws Exception {
+        checkFreshEntry("komodo_dragon");
+        checkRetiredSlots("komodo_dragon");
     }
 
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {

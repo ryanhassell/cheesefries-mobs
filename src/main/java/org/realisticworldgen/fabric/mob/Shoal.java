@@ -194,6 +194,15 @@ public final class Shoal {
         member.getNavigation().stop();
         return true;
     }
+    /** A name tag gives the player this fish immediately, even if a save or hunt precedes the next tick. */
+    public void releaseNamed(Mob member) {
+        if(!member.hasCustomName()) return;
+        for(int i=0;i<fish.size();i++) if(fish.get(i)==member) {
+            release(i,false);
+            return;
+        }
+    }
+
     private void grow() {
         int n=Math.max(8,along.length*2);
         along=java.util.Arrays.copyOf(along,n);across=java.util.Arrays.copyOf(across,n);up=java.util.Arrays.copyOf(up,n);
@@ -276,6 +285,8 @@ public final class Shoal {
             int best=-1;double closest=r2;
             for(int i=0;i<fish.size();i++) {
                 var f=fish.get(i);
+                // A bucket can remove a member between prune and the next bite.
+                if(!f.isAlive()) continue;
                 double dx=f.getX()-x,dy=f.getY()-y,dz=f.getZ()-z,d=dx*dx+dy*dy+dz*dz;
                 if(d<closest) {closest=d;best=i;}
             }

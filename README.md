@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.121
+# Cheesefries’ Mobs 0.62.122
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Fauna Minecraftia now tracks **556 ordinary and 56 rare forms across 259 species**. Look for **High stockings** on maned wolves, **Faint chest bars** between a Komodo dragon’s front legs and a **Brown back stripe** leading to a dark tail on adult mountain goats. Existing animals keep their coats. Dark throat remains the rare maned wolf appearance.
+
+Named cod and herring can leave a bait ball without disappearing when it disperses. A fish you’ve already caught in a bucket can no longer count as a predator’s next meal.
+
+## Earlier changes in r137
 
 Look for **Linked bill spots** along the shoebill’s upper bill. Face the bird and look on your right. This ordinary marking brings Fauna Minecraftia to **553 ordinary and 56 rare forms across 259 species**. Existing birds keep their appearance.
 
@@ -256,9 +262,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.121 and World Generator 0.15.121. Biomes 0.6.121 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.122 and World Generator 0.15.122. Biomes 0.6.122 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.121.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.122.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -330,7 +336,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.121 · World Generator 0.15.121 · Biomes 0.6.121 · Mobs 0.62.121 · Weather & Effects 0.1.121
+Core 0.14.122 · World Generator 0.15.122 · Biomes 0.6.122 · Mobs 0.62.122 · Weather & Effects 0.1.122
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

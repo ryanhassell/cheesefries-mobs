@@ -1,9 +1,11 @@
 package org.realisticworldgen.mixin;
 
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.animal.fish.AbstractSchoolingFish;
 import net.minecraft.world.entity.animal.fish.Cod;
 import net.minecraft.world.level.Level;
+import org.jspecify.annotations.Nullable;
 import org.realisticworldgen.fabric.mob.Shoal;
 import org.realisticworldgen.fabric.mob.ShoalMember;
 import org.spongepowered.asm.mixin.Mixin;
@@ -13,7 +15,7 @@ import org.spongepowered.asm.mixin.Unique;
  *
  *  R335's rule is that a vanilla animal is extended rather than replaced or shadowed by a copy, and this is the smallest
  *  extension that makes R349's "a shoal of small fish is one thing, not a hundred" true in the server's own accounting:
- *  one field, and four methods that each read it first.
+ *  one field, four hot paths and a name-tag exit.
  *
  *  <ul>
  *  <li>{@code aiStep}: a cod in a shoal does not think. The whole of {@code LivingEntity.aiStep} -- sensing, both goal
@@ -29,16 +31,22 @@ import org.spongepowered.asm.mixin.Unique;
  *      a ball apart fish by fish in front of a player watching it from a boat.</li>
  *  <li>{@code shouldBeSaved}: false in a shoal. A shoal is an event and lives in memory; a fish of it written into a
  *      chunk would come back after a restart as a cod with no shoal, which is exactly the orphan R349 does not want.</li>
+ *  <li>{@code setCustomName}: a named fish leaves the event before it can be eaten, discarded or skipped on save.</li>
  *  </ul>
  *
  *  Nothing is removed from the cod: its drops, its bucket, its spawn egg, its schooling and its spawn rules are all
  *  vanilla's, and a cod that is not in a shoal -- which is every cod but the ones a baitball put in the sea -- pays one
- *  field read in each of these four places. Listed in docs/COMPATIBILITY.md. */
+ *  field read in each of these places. Listed in docs/COMPATIBILITY.md. */
 @Mixin(Cod.class)
 public abstract class ShoalCodMixin extends AbstractSchoolingFish implements ShoalMember {
     @Unique private Shoal realisticWorldgen$shoal;
 
     protected ShoalCodMixin(EntityType<? extends AbstractSchoolingFish> type,Level level) {super(type,level);}
+
+    @Override public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        if(realisticWorldgen$shoal!=null) realisticWorldgen$shoal.releaseNamed(this);
+    }
 
     @Override public Shoal realisticWorldgen$shoal() {return realisticWorldgen$shoal;}
     @Override public void realisticWorldgen$setShoal(Shoal shoal) {realisticWorldgen$shoal=shoal;}

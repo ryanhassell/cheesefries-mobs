@@ -95,7 +95,7 @@ ice_worm	base	-	-	-	-
 jaguar	base,warm	shiny	ink	-	legacy
 kakapo	base,warm	-	ink	-	-
 kingfisher	base,warm	-	ink	-	-
-komodo_dragon	base	-	-	-	-
+komodo_dragon	base,field_a	-	ink	-	-
 krill_swarm	base	-	-	-	-
 lava_lizard	base,ash,obsidian	-	-	-	-
 leafcutter_ant	base	-	-	-	-
@@ -107,7 +107,7 @@ macaw	scarlet,blue	-	-	-	-
 malayan_colugo	base,warm	-	ink	-	-
 maleo	base	-	-	-	-
 manatee	base	-	-	-	-
-maned_wolf	base	shiny	-	-	legacy
+maned_wolf	base,field_a	shiny	ink	-	legacy
 manta_ray	base,chevron_b,black	shiny	-	-	standard
 marine_hatchetfish	base	-	-	-	-
 marine_iguana	base	-	-	-	-
@@ -162,7 +162,7 @@ minnow	base	-	-	-	-
 mole	base	-	-	-	-
 mole_crab	base	-	-	-	-
 moose	base	shiny	-	-	standard
-mountain_goat	base	-	-	-	-
+mountain_goat	base,field_a	-	ink	-	-
 mudskipper	base	-	-	-	-
 musk_ox	base,warm	-	ink	-	-
 narwhal	base,field_a	-	ink	-	-

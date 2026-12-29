@@ -25,7 +25,20 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LandStock;
 
 /** Adults pick a narrow route one foothold at a time. A kid follows the vacated footholds. */
-public final class MountainGoat extends Animal {
+public final class MountainGoat extends Animal implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Integer> SIDE=SynchedEntityData.defineId(MountainGoat.class,EntityDataSerializers.INT);
     private BlockPos lastStep;
     private int lastMove,nextContact;

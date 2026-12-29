@@ -44,12 +44,60 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("shoebill");
     }
 
+    @Test void aBoundKomodoPageDoesNotRevealChestBars() {
+        assertHiddenUntilSeen("komodo_dragon");
+    }
+
     @Test void aBoundVulturePageDoesNotRevealTheBrokenCollar() {
         assertHiddenUntilSeen("bearded_vulture");
     }
 
     @Test void aBoundBluegillPageDoesNotRevealPaleFinRims() {
         assertHiddenUntilSeen("bluegill");
+    }
+
+    @Test void oldManedWolfPageKeepsItsRareSelectionAndSkipsUnknownStockings() {
+        String id = "maned_wolf";
+        var index = new FaunaIndex(java.util.Set.of(id));
+        var base = new Entry(id, "base", true, WORLD, 1, 2);
+        var rare = new Entry(id, "shiny", true, WORLD, 3, 4);
+        var hidden = new Entry(id, "field_a", false, "", 0, 0);
+        var seen = new Entry(id, "field_a", true, WORLD, 5, 6);
+        index.refresh(List.of(base, rare), WORLD);
+        index.chooseVariant(1);
+        assertEquals(rare, index.entry());
+        index.refresh(List.of(base, hidden, rare), WORLD);
+        assertEquals(rare, index.entry());
+        index.cycleKnown(-1);
+        assertEquals(base, index.entry());
+        index.cycleKnown(1);
+        assertEquals(rare, index.entry());
+        index.refresh(List.of(base, seen, rare), WORLD);
+        assertEquals(3, index.formsFound());
+        index.cycleKnown(-1);
+        assertEquals(seen, index.entry());
+    }
+
+    @Test void aBoundGoatPageOnlyShowsTheStripeOnceSeen() {
+        String id = "mountain_goat";
+        assertHiddenUntilSeen(id);
+        var index = new FaunaIndex(java.util.Set.of(id));
+        var standard = new Entry(id, "base", true, WORLD, 10, 4);
+        var unseen = new Entry(id, "field_a", false, "", 0, 0);
+        var marked = new Entry(id, "field_a", true, WORLD, 14, 7);
+        index.refresh(List.of(standard, unseen), WORLD);
+        index.cycleKnown(-1);
+        assertEquals("base", index.portrait(index.animal()));
+        index.refresh(List.of(standard, marked), WORLD);
+        index.cycleKnown(1);
+        assertEquals("field_a", index.portrait(index.animal()));
+        index.cycleKnown(-1);
+        assertEquals("base", index.portrait(index.animal()));
+        index.cycleKnown(-1);
+        assertEquals("field_a", index.portrait(index.animal()));
+        index.refresh(List.of(standard, unseen), WORLD);
+        assertEquals("base", index.portrait(index.animal()));
+        assertEquals(1, index.formsFound());
     }
 
     @Test void aBoundPlatypusPageDoesNotRevealTheMottledBill() {

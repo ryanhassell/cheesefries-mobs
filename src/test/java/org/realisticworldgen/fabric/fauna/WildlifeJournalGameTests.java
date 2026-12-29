@@ -358,17 +358,23 @@ public class WildlifeJournalGameTests {
 
     @GameTest
     public void snapperHeadMarkingsEarnOnlyTheVisibleOrdinaryEntry(GameTestHelper h) {
-        observeHeadMark(h, "alligator_snapping_turtle", SnapperContent.TYPE, .19,
+        observeOrdinaryMark(h, "alligator_snapping_turtle", SnapperContent.TYPE, .19,
                 new UUID(0x534e4150, 23000), new UUID(0x534e4150, 1000));
     }
 
     @GameTest
     public void shoebillSpotsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
-        observeHeadMark(h, "shoebill", ShoebillContent.TYPE, 1.37,
+        observeOrdinaryMark(h, "shoebill", ShoebillContent.TYPE, 1.37,
                 new UUID(0x53484f45, 41000), new UUID(0x53484f45, 1000));
     }
 
-    private static void observeHeadMark(GameTestHelper h, String species, EntityType<?> type,
+    @GameTest
+    public void komodoBarsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "komodo_dragon", KomodoContent.TYPE, .61,
+                new UUID(0x4b4f4d4f, 11000), new UUID(0x4b4f4d4f, 1000));
+    }
+
+    private static void observeOrdinaryMark(GameTestHelper h, String species, EntityType<?> type,
             double eyeHeight, UUID markedId, UUID plainId) {
         var level = h.getLevel();
         var player = h.makeMockServerPlayerInLevel();

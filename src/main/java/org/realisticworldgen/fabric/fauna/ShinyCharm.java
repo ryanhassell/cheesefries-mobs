@@ -318,7 +318,14 @@ public final class ShinyCharm {
         return draw != 0 && !bonusCandidate(draw);
     }
 
+    // Keep the wolf's low-word rare and charm draws on their old path, including proto chunks.
+    static boolean manedWolfFieldCandidate(UUID id) {
+        long draw = RareCoat.roll(id);
+        return draw != 0 && !bonusCandidate(draw);
+    }
+
     private static boolean admitsField(Entity animal) {
+        if (animal instanceof ManedWolf) return manedWolfFieldCandidate(animal.getUUID());
         if (animal instanceof Sable) return sableFieldCandidate(animal.getUUID());
         return !(animal instanceof PlainsZebra) || zebraFieldCandidate(animal.getUUID());
     }

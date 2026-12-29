@@ -204,11 +204,12 @@ class JournalCoatTests {
                     || key.equals("red_deer.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
                     || key.equals("ptarmigan.field_a") || key.equals("pupfish.field_a")
-                    || key.equals("sable.field_a")
+                    || key.equals("sable.field_a") || key.equals("maned_wolf.field_a")
                     || key.equals("hedgehog.field_a")
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("shoebill.field_a")
+                    || key.equals("komodo_dragon.field_a") || key.equals("mountain_goat.field_a")
                     || key.equals("superb_lyrebird.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
                     || key.equals("gemsbok.field_a") || key.equals("greater_roadrunner.field_a")
@@ -1281,6 +1282,76 @@ class JournalCoatTests {
         }
     }
 
+    @Test void mountainGoatStripeIsRestrictedToTheAdultRidgeAndTail() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("mountain_goat", "field_a");
+        var host = MountainGoatRenderer.STANDARD;
+        assertEquals("mountain_goat.field_a", ink.design());
+        assertEquals("realistic_worldgen:textures/entity/mountain_goat.png", host.toString());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("mountain_goat", form).texture());
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/mountain_goat_kid.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/mountain_goat.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/mountain_goat.png"), ink));
+        assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/mountain_goat.field_a/mountain_goat_kid.png"));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/mountain_goat.field_a/mountain_goat.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertEquals(128, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        int[] regions = new int[6];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (x >= 61 && x < 67 && y < 7) regions[0]++;
+            else if (x >= 80 && x < 86 && y >= 9 && y < 12) regions[1]++;
+            else if (x >= 18 && x < 23 && y < 12) regions[2]++;
+            else if (x >= 43 && x < 48 && y >= 16 && y < 20) regions[3]++;
+            else if (x >= 4 && x < 10 && y >= 42 && y < 46) regions[4]++;
+            else if (x < 14 && y >= 46 && y < 48) regions[5]++;
+            else fail("Outside the adult ridge and tail at " + x + "," + y);
+        }
+        for (int region : regions) assertTrue(region >= 8);
+        assertEquals(52, regions[4] + regions[5]);
+        assertEquals(0xff513929, marked.getRGB(20, 0));
+        assertEquals(0xff211e1c, marked.getRGB(7, 42));
+    }
+
+    @Test void highStockingsWrapOnlyTheFourStandardManedWolfLegs() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("maned_wolf", "field_a");
+        var host = ManedWolfRenderer.STANDARD;
+        var rare = FaunaStudies.body("maned_wolf", "shiny").texture();
+        assertEquals("maned_wolf.field_a", ink.design());
+        assertEquals("realistic_worldgen:textures/entity/maned_wolf.png", host.toString());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("maned_wolf", form).texture());
+        assertEquals("realistic_worldgen:textures/entity/maned_wolf_black.png", rare.toString());
+        assertNull(MorphTextures.paintedId(rare, ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/maned_wolf.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/maned_wolf.png"), ink));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/maned_wolf.field_a/maned_wolf.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertEquals(128, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        int[] regions = new int[4];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (x < 20 && y >= 28 && y < 35) regions[x / 10]++;
+            else if (x >= 98 && x < 126 && y >= 6 && y < 14) regions[2 + (x - 98) / 14]++;
+            else fail("Outside the four upper leg wraps at " + x + "," + y);
+        }
+        assertTrue(regions[0] > 40 && regions[1] > 40 && regions[2] > 70 && regions[3] > 70);
+        assertEquals(0xff392f30, marked.getRGB(1, 32));
+        assertEquals(0xff493a38, marked.getRGB(98, 9));
+    }
+
     @Test void thornyDevilSaddlesStayOnTheBackAndFlanksOfTheGuideAndWorldHost() throws IOException {
         var ink = WildlifeMorphs.skinPalette("thorny_devil", "field_a");
         var host = ThornyDevilRenderer.STANDARD;
@@ -1344,6 +1415,32 @@ class JournalCoatTests {
             else fail("Outside adult coat at "+x+","+y);
         }
         assertTrue(snout >= 6 && head >= 24 && back >= 36);
+    }
+
+    @Test void komodoBarsStayBetweenTheFrontLegs() throws IOException {
+        String id = "komodo_dragon";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/komodo_dragon.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Faint chest bars", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/komodo_dragon.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/komodo_dragon.field_a/komodo_dragon.png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        int changes = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            assertTrue(x >= 27 && x <= 32 && y >= 11 && y <= 17 && y != 13,
+                    "Outside the chest bars at " + x + "," + y);
+            changes++;
+        }
+        assertEquals(20, changes);
     }
 
     @Test void shoebillSpotsStopAtTheLeftUpperBill() throws IOException {

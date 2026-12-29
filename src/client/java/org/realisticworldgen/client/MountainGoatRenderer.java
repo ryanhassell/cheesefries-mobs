@@ -20,7 +20,7 @@ import org.realisticworldgen.fabric.fauna.MountainGoat;
 
 public final class MountainGoatRenderer extends AgeableMobRenderer<MountainGoat,MountainGoatRenderer.State,MountainGoatRenderer.Model> {
     private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"mountain_goat");
-    private static final Identifier STANDARD=ID.withPath("textures/entity/mountain_goat.png");
+    static final Identifier STANDARD=ID.withPath("textures/entity/mountain_goat.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private static final Identifier KID=ID.withPath("textures/entity/mountain_goat_kid.png");
     private static final ModelLayerLocation YOUNG=new ModelLayerLocation(ID,"kid");

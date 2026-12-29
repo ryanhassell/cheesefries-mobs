@@ -51,6 +51,59 @@ public final class NaturalistTableGameTests {
         h.succeed();
     }
 
+    @GameTest public void disconnectKeepsPaidFieldPageAndChange(GameTestHelper h) {
+        var player=h.makeMockServerPlayerInLevel();
+        var worker=h.spawn(net.minecraft.world.entity.EntityTypes.VILLAGER,new BlockPos(2,2,2));
+        worker.setVillagerData(worker.getVillagerData()
+                .withProfession(h.getLevel().registryAccess(),NaturalistProfession.PROFESSION).withLevel(1));
+        var offers=worker.getOffers();
+        var sale=offers.stream().filter(o->o.assemble().is(NaturalistTable.PAGE)).reduce((a,b)->b).orElseThrow();
+        var expected=sale.assemble();
+        var uses=sale.getUses();
+        worker.setTradingPlayer(player);
+        var menu=new net.minecraft.world.inventory.MerchantMenu(22,player.getInventory(),worker);
+        player.containerMenu=menu;
+        menu.setSelectionHint(offers.indexOf(sale));
+        menu.getSlot(0).set(sale.getCostA().copyWithCount(sale.getCostA().getCount()+1));
+        h.assertTrue(!NaturalistTable.species(expected).isEmpty()&&ItemStack.matches(menu.getSlot(2).getItem(),expected),
+                "real named page offer");
+        menu.clicked(2,0,ContainerInput.PICKUP,player);
+        h.assertTrue(ItemStack.matches(menu.getCarried(),expected)&&!menu.getSlot(2).hasItem(),"paid, no second preview");
+        player.disconnect();
+        h.assertTrue(player.containerMenu==player.inventoryMenu&&worker.getTradingPlayer()==null,"close before save");
+        menu.removed(player);
+        var inventory=player.getInventory();
+        h.assertTrue(inventory.countItem(Items.EMERALD)==1&&inventory.countItem(NaturalistTable.PAGE)==1
+                &&inventory.findSlotMatchingItem(expected)>=0&&sale.getUses()==uses+1,"one charge, named page and change");
+        h.succeed();
+    }
+
+    @GameTest public void disconnectDuringBindingKeepsExactlyOneEdition(GameTestHelper h) {
+        for(boolean take:new boolean[]{false,true}) {
+            var player=h.makeMockServerPlayerInLevel();
+            var menu=place(h,player);
+            player.containerMenu=menu;
+            var old=NaturalistTable.bind(book(),NaturalistTable.page("barn_owl"));
+            old.set(DataComponents.CUSTOM_NAME,Component.literal("Field notes"));
+            var leaf=NaturalistTable.page("sable");
+            var bound=NaturalistTable.bind(old,leaf);
+            menu.getSlot(0).set(old.copy());
+            menu.getSlot(1).set(leaf.copyWithCount(2));
+            h.assertTrue(ItemStack.matches(menu.getSlot(2).getItem(),bound),"combined preview");
+            if(take)menu.clicked(2,0,ContainerInput.PICKUP,player);
+            h.assertTrue(take?ItemStack.matches(menu.getCarried(),bound):menu.getCarried().isEmpty(),"binding state");
+            player.disconnect();
+            h.assertTrue(player.containerMenu==player.inventoryMenu&&menu.getCarried().isEmpty()
+                    &&!menu.getSlot(0).hasItem()&&!menu.getSlot(1).hasItem()&&!menu.getSlot(2).hasItem(),"empty before save");
+            menu.removed(player);
+            var inventory=player.getInventory();
+            h.assertTrue(inventory.countItem(old.getItem())==1&&inventory.findSlotMatchingItem(take?bound:old)>=0
+                    &&inventory.countItem(NaturalistTable.PAGE)==(take?1:2)&&inventory.findSlotMatchingItem(leaf)>=0,
+                    "keep the original or the paid edition, plus only the loose pages");
+        }
+        h.succeed();
+    }
+
     @GameTest public void shiftClickConsumesOneAndCloseReturnsTheSpare(GameTestHelper h) {
         var player=h.makeMockServerPlayerInLevel();
         var menu=place(h,player);

@@ -15,6 +15,37 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class ShinyCharmTests {
+    @Test void stockingsNeverDisplaceAnyOfTheLegacyManedWolfRolls() {
+        String id = "maned_wolf";
+        assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertTrue(WildlifeMorphs.legacyRoll(id));
+        assertEquals("High stockings", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("Dark throat", WildlifeMorphs.label(id, "shiny"));
+        assertNull(WildlifeMorphs.skinPalette(id, "shiny"));
+        assertEquals("*", FieldMarks.get(id, "field_a").host());
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : raw == 3 ? "shiny" : "base",
+                    WildlifeMorphs.rolledForm(id, (byte) raw), "slot " + raw);
+
+        for (long word : new long[]{0x714752, 0x1111222233334444L}) {
+            for (int i = 0; i < 1000; i++) {
+                var uuid = new UUID(word, i);
+                assertEquals(i, ShinyCharm.roll(uuid, WildlifeMorphs.legacyRoll(id)));
+                assertEquals(i >= 4, ShinyCharm.manedWolfFieldCandidate(uuid));
+            }
+        }
+        // All four would win an ordinary draw, including all three possible charm promotions.
+        for (int low : new int[]{18000, 11001, 17002, 20003})
+            assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x714752, low)));
+        assertEquals(8, ShinyCharm.freshFieldChoice(new UUID(0x714752, 4)));
+        assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x714752, 29)));
+        // No surviving warm or pale slot to protect, unlike the zebra.
+        var extra = new UUID(0x714752, 77);
+        assertEquals(1, ExtraCoats.ordinary(extra));
+        assertTrue(ShinyCharm.manedWolfFieldCandidate(extra));
+        assertEquals(9, ShinyCharm.freshFieldChoice(extra));
+    }
+
     @Test void forkedStripesUseOnlyFreshUnmarkedZebrasOutsideTheCharmWindow() {
         String id = "plains_zebra";
         assertEquals(List.of("base", "warm", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
@@ -561,6 +592,32 @@ class ShinyCharmTests {
             assertNull(WildlifeMorphs.skinPalette(id, old));
         for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
             assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
+        for (int i = 0; i < hits.length; i++) {
+            var hit = new UUID(0x44454552, hits[i]);
+            var miss = new UUID(0x44454552, i == 1 ? 1001 : i);
+            assertEquals(i, ShinyCharm.roll(hit, false));
+            assertEquals(i, ShinyCharm.roll(miss, false));
+            assertEquals(9, ShinyCharm.freshFieldChoice(hit));
+            assertEquals(8, ShinyCharm.freshFieldChoice(miss));
+            assertEquals(9, ShinyCharm.generatedFieldChoice(hit, false));
+            assertEquals(8, ShinyCharm.generatedFieldChoice(miss, false));
+        }
+    }
+
+    @Test void mountainGoatStripesNeedAnExplicitOrdinaryDrawEvenOnRareThresholds() {
+        String id = "mountain_goat";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.get(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("Brown back stripe", entry.label());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        assertEquals(9, ShinyCharm.freshFieldChoice(new UUID(0x474f4154, 39)));
+        assertEquals(8, ShinyCharm.freshFieldChoice(new UUID(0x474f4154, 0)));
         int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
         for (int i = 0; i < hits.length; i++) {
             var hit = new UUID(0x44454552, hits[i]);

@@ -5,22 +5,64 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import org.realisticworldgen.fabric.GreatWhales;
 import org.realisticworldgen.fabric.PackIceLife;
+import org.realisticworldgen.fabric.mob.Shoal;
 
 import java.lang.reflect.Proxy;
 
 /** Force a vanilla ocean biome without changing the saved test biome palette. All water and
  * block queries, including the complete spawn column, still use the real level. */
 public class OceanSpawnGameTests {
+    @GameTest
+    public void namedAndBucketedFishLeaveTheBaitBall(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var hand=InteractionHand.MAIN_HAND;
+        var at=helper.absolutePos(new BlockPos(2,2,2));
+        level.setBlock(at,Blocks.WATER.defaultBlockState(),18);
+        player.snapTo(net.minecraft.world.phys.Vec3.atCenterOf(at));
+        for(var type:java.util.List.of(HerringContent.HERRING,EntityTypes.COD)) {
+            var school=Shoal.start(level,player.getX(),player.getY(),player.getZ(),3,123L,type);
+            helper.assertTrue(school!=null&&school.size()==3,"school formed "+type);
+            var named=school.fish().get(0);
+            var caught=(AbstractFish)school.fish().get(1);
+            var wild=school.fish().get(2);
+            try {
+                helper.assertFalse(named.shouldBeSaved(),"ordinary event fish stays transient");
+                var tag=new ItemStack(Items.NAME_TAG);
+                tag.set(DataComponents.CUSTOM_NAME,Component.literal("Reed"));
+                player.setItemInHand(hand,tag);
+                helper.assertTrue(tag.interactLivingEntity(player,named,hand).consumesAction()&&tag.isEmpty()
+                        &&named.hasCustomName()&&named.shouldBeSaved()&&school.size()==2,"name tag saves one fish");
+                player.setItemInHand(hand,new ItemStack(Items.WATER_BUCKET));
+                helper.assertTrue(caught.interact(player,hand,net.minecraft.world.phys.Vec3.ZERO).consumesAction()
+                        &&caught.isRemoved()&&player.getMainHandItem().is(caught.getBucketItemStack().getItem()),"caught one fish");
+                helper.assertTrue(school.take(null,named.getX(),named.getY(),named.getZ(),4,3)==1
+                        &&school.eaten()==1&&wild.isRemoved(),"only the remaining wild fish can be eaten");
+                school.vanish();
+                helper.assertTrue(named.isAlive()&&named.shouldBeSaved(),"event cleanup leaves the named fish");
+            } finally {
+                school.vanish();
+                if(!named.isRemoved()) named.discard();
+            }
+        }
+        helper.succeed();
+    }
+
     @GameTest
     public void sturgeonBucketPreservesCompletedSpringRun(GameTestHelper helper) {
         var level=helper.getLevel();

@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 609 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 612 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 553 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 556 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -121,6 +121,8 @@ Look just above the hind paws of a walking adult lion. **Retained spots** form s
 Face a shoebill and look to your right for **Linked bill spots**. The chain follows the bird’s left side of the upper bill. [Ueno Zoo uses bill markings to tell individual shoebills apart](https://www.tokyo-zoo.net/en/ueno/shoebill/index.html). In the game, one in sixteen new shoebills has the spots. Birds already in your world keep their original bills.
 
 Look down at an alligator snapping turtle. Some have **Dark head blotches** above and behind the eyes. The side patches stay visible as the turtle opens its jaws to lure fish. [Naturalis describes these darker patches](https://turtles.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=7971). In the game, one in sixteen new turtles of this species gets the marking. Turtles already in your world keep their original appearance.
+
+Look between a Komodo dragon’s front legs from below. The journal opens **Faint chest bars** at a low angle so you can see the gray bands. [A field study on Komodo](https://flmnhbulletin.com/index.php/flmnh/article/download/flmnh-vol25-no2/vol25-no2/829#page=69) describes adults with light gray bars and others with none. In the game, one in sixteen new Komodo dragons has the marking. Existing dragons keep their original skin.
 
 Watch a Bluegill turn at the edge of a warm river or swamp pond. **Pale fin rims** trace the top fin and the two lobes of the tail on either sex. [Some coppernose bluegill have light fin margins](https://extension.rwfm.tamu.edu/wp-content/uploads/sites/8/2013/10/Species-Profiles-for-Stocking.pdf#page=1). In the game, one new bluegill in sixteen has them. The markings stay with the fish through nesting and bucket trips. Fish already in your world or in buckets keep their original fins.
 

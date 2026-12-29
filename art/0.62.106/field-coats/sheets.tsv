@@ -96,6 +96,7 @@ lynx	shiny	realistic_worldgen:textures/entity/lynx/lynx_kitten.png	64	32	selecte
 lynx	shiny	realistic_worldgen:textures/entity/lynx/lynx_summer.png	64	64	all
 lynx	shiny	realistic_worldgen:textures/entity/lynx/lynx_winter.png	64	64	all
 malayan_colugo	warm	realistic_worldgen:textures/entity/malayan_colugo.png	64	64	all
+maned_wolf	field_a	realistic_worldgen:textures/entity/maned_wolf.png	128	64	selected
 manta_ray	shiny	realistic_worldgen:textures/entity/manta_ray/manta_ray_chevron_a.png	128	96	all
 manta_ray	shiny	realistic_worldgen:textures/entity/manta_ray/manta_ray_chevron_b.png	128	96	all
 manta_ray	shiny	realistic_worldgen:textures/entity/manta_ray/manta_ray_pup.png	128	64	selected
@@ -181,6 +182,7 @@ minecraft_wolf	real_a	minecraft:textures/entity/wolf/wolf_woods_tame_baby.png	32
 moose	shiny	realistic_worldgen:textures/entity/moose/moose.png	128	112	all
 moose	shiny	realistic_worldgen:textures/entity/moose/moose_velvet.png	128	112	all
 moose	shiny	realistic_worldgen:textures/entity/moose/moose_young.png	64	64	selected
+mountain_goat	field_a	realistic_worldgen:textures/entity/mountain_goat.png	128	64	selected
 musk_ox	warm	realistic_worldgen:textures/entity/musk_ox.png	128	128	all
 musk_ox	warm	realistic_worldgen:textures/entity/musk_ox_calf.png	128	64	selected
 newt	warm	realistic_worldgen:textures/entity/newt/newt.png	32	32	all
@@ -351,3 +353,4 @@ bluegill	field_a	realistic_worldgen:textures/entity/bluegill/female.png	32	20	se
 superb_lyrebird	field_a	realistic_worldgen:textures/entity/superb_lyrebird.png	128	64	selected
 platypus	field_a	realistic_worldgen:textures/entity/platypus.png	64	64	selected
 shoebill	field_a	realistic_worldgen:textures/entity/shoebill.png	128	64	selected
+komodo_dragon	field_a	realistic_worldgen:textures/entity/komodo_dragon.png	128	64	selected

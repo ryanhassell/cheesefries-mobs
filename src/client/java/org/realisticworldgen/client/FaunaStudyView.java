@@ -38,6 +38,7 @@ final class FaunaStudyView {
 
     private static float bodyPitch(String animal, String variant) {
         return switch (animal) {
+            case "komodo_dragon" -> "field_a".equals(variant) ? -50 : 14;
             case "manta_ray" -> "shiny".equals(variant) ? -50 : 45;
             case "whale" -> "warm".equals(variant) ? -42 : 14;
             case "painted_turtle" -> "pale".equals(variant) ? -42 : 14;

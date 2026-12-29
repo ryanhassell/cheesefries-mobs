@@ -2555,7 +2555,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "gemsbok", "gharial", "shoebill", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "mountain_goat", "gemsbok", "gharial", "shoebill", "komodo_dragon", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2570,9 +2570,11 @@ public class FormLifecycleGameTests {
                     case "narwhal" -> org.realisticworldgen.fabric.PackIceLife.NARWHAL;
                     case "lion" -> LionContent.LION;
                     case "marmot" -> MarmotContent.MARMOT;
+                    case "mountain_goat" -> MountainGoatContent.TYPE;
                     case "springbok" -> SpringbokContent.TYPE;
                     case "gemsbok" -> GemsbokContent.TYPE;
                     case "shoebill" -> ShoebillContent.TYPE;
+                    case "komodo_dragon" -> KomodoContent.TYPE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
                     case "greater_roadrunner" -> RoadrunnerContent.TYPE;
                     case "bearded_vulture" -> VultureContent.TYPE;
@@ -2581,10 +2583,12 @@ public class FormLifecycleGameTests {
                     case "platypus" -> PlatypusContent.PLATYPUS;
                     case "stoat" -> StoatContent.TYPE;
                     case "sable" -> SmallFaunaContent.SABLE;
+                    case "maned_wolf" -> ManedWolfContent.TYPE;
                     default -> GharialContent.TYPE;
                 };
                 var animal = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
-                var uuid = id.equals("bluegill") ? bluegillId(hit, hit) : new UUID(0x4c4c414d41L, hit ? 21 : 2);
+                var uuid = id.equals("maned_wolf") ? new UUID(0x714752, hit ? 29 : 4)
+                        : id.equals("bluegill") ? bluegillId(hit, hit) : new UUID(0x4c4c414d41L, hit ? 21 : 2);
                 animal.setUUID(uuid);
                 animal.snapTo(Vec3.atBottomCenterOf(pos));
                 if (animal instanceof AgeableMob calf) calf.setAge(-24000);
@@ -2596,7 +2600,8 @@ public class FormLifecycleGameTests {
                 var loaded = type.create(level, EntitySpawnReason.LOAD);
                 loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
                 String expected = hit ? "field_a" : "base";
-                String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion") ? "base" : expected;
+                String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion")
+                        || id.equals("mountain_goat") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
                 if (loaded instanceof Bluegill fish) checkBluegill(h, fish, Bluegill.maleOf(uuid), hit ? 9 : 8);
@@ -2641,6 +2646,45 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void onlyNewKomodosDrawChestBarsOnce(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var dragon = KomodoContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            dragon.snapTo(center(h));
+            dragon.setUUID(new UUID(0x4b4f4d4f, hit ? 2000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(dragon.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(dragon.getUUID()) == stored, "ordinary draw at rare UUID");
+            checkFieldMark(h, "komodo_dragon", dragon, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, dragon, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "komodo_dragon", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(dragon), "admit Komodo");
+            try {
+                h.assertFalse(dragon.claimFreshCoat(), "admission consumed the only draw");
+                checkFieldMark(h, "komodo_dragon", dragon, stored, hit);
+                var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                h.assertTrue(dragon.save(out), "serialize marked or plain Komodo");
+                var tag = out.buildResult();
+                long sated = level.getGameTime() + 2000;
+                tag.putLong("KomodoSatedUntil", sated);
+                var saved = KomodoContent.TYPE.create(level, EntitySpawnReason.LOAD);
+                saved.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+                h.assertFalse(saved.claimFreshCoat(), "loading closed the draw");
+                var again = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+                h.assertTrue(saved.save(again) && again.buildResult().getLongOr("KomodoSatedUntil", 0) == sated,
+                        "retained feeding timer");
+                saved.setUUID(new UUID(0x4b4f4d4f, hit ? 0 : 2000));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "komodo_dragon", saved, stored, hit);
+            } finally { dragon.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void onlyNewShoebillsDrawSpotsOnce(GameTestHelper h) {
         var level = h.getLevel();
         for (boolean hit : new boolean[]{false, true}) {
@@ -2665,6 +2709,44 @@ public class FormLifecycleGameTests {
                 ShinyCharm.onSpawn(level, saved);
                 checkFieldMark(h, "shoebill", saved, stored, hit);
             } finally { bird.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void mountainGoatsKeepOneDrawAndKidsShowItOnlyAfterGrowth(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean kid : new boolean[]{false, true}) for (boolean hit : new boolean[]{false, true}) {
+            var goat = MountainGoatContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            goat.snapTo(center(h));
+            goat.finalizeSpawn(level, level.getCurrentDifficultyAt(goat.blockPosition()), EntitySpawnReason.NATURAL, null);
+            if (kid) {
+                var mate = MountainGoatContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+                goat = (MountainGoat) goat.getBreedOffspring(level, mate);
+                goat.snapTo(center(h));
+                goat.setAge(-24000);
+            }
+            goat.setUUID(new UUID(0x474f4154, hit ? 39 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.freshFieldChoice(goat.getUUID()) == stored, "goat field draw");
+            checkFieldMark(h, "mountain_goat", goat, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (MountainGoat) withOldCoat(h, goat, raw);
+                old.setAge(0);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "mountain_goat", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(goat), "admit mountain goat");
+            try {
+                h.assertFalse(goat.claimFreshCoat(), "goat admission consumed its draw");
+                checkFieldMark(h, "mountain_goat", goat, stored, hit && !kid);
+                var saved = (MountainGoat) reload(h, goat);
+                saved.setUUID(new UUID(0x474f4154, hit ? 0 : 39));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "mountain_goat", saved, stored, hit && !kid);
+                saved.setAge(0);
+                checkFieldMark(h, "mountain_goat", reload(h, saved), stored, hit);
+            } finally { goat.discard(); }
         }
         h.succeed();
     }
@@ -2819,6 +2901,45 @@ public class FormLifecycleGameTests {
                 checkBurrowingOwl(h, adult, stored);
             } finally {
                 adult.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void manedWolfStockingsKeepOlderCoatsAndUseOneFreshDraw(GameTestHelper h) {
+        var level = h.getLevel();
+        for (int low : new int[]{4, 29, 77, 18000, 11001, 17002, 20003}) {
+            var wolf = ManedWolfContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            wolf.snapTo(center(h));
+            wolf.setUUID(new UUID(0x714752, low));
+            wolf.finalizeSpawn(level, level.getCurrentDifficultyAt(wolf.blockPosition()), EntitySpawnReason.NATURAL, null);
+            for (int oldByte = -1; oldByte < 8; oldByte++) {
+                var old = withOldCoat(h, wolf, oldByte);
+                ShinyCharm.onSpawn(level, old);
+                boolean rare = oldByte == 3 || (oldByte < 0 || oldByte > 3) && low == 18000;
+                h.assertTrue((rare ? "shiny" : "base").equals(WildlifeJournal.form("maned_wolf", old))
+                        && RareCoat.present(old) == rare && WildlifeMorphs.skinPalette(old) == null,
+                        "legacy wolf " + low + "/" + oldByte);
+            }
+            h.assertTrue(level.addFreshEntity(wolf), "new wolf admission");
+            try {
+                boolean hit = low == 29 || low == 77;
+                boolean rare = low == 18000;
+                String expected = rare ? "shiny" : hit ? "field_a" : "base";
+                if (hit || low == 4)
+                    h.assertTrue(savedFieldCoat(h, wolf) == (hit ? 9 : 8), "explicit hit or miss");
+                var copy = reload(h, wolf);
+                if (hit || low == 4) copy.setUUID(new UUID(0x714752, hit ? 4 : 29));
+                for (var resident : java.util.List.of(wolf, copy)) {
+                    ShinyCharm.onSpawn(level, resident);
+                    h.assertTrue(expected.equals(WildlifeJournal.form("maned_wolf", resident))
+                            && RareCoat.present(resident) == rare
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette("maned_wolf", expected),
+                                WildlifeMorphs.skinPalette(resident)), "journal and coat " + low);
+                }
+            } finally {
+                wolf.discard();
             }
         }
         h.succeed();

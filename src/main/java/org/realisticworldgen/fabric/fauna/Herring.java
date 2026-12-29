@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import org.realisticworldgen.fabric.WildlifeSounds;
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.Shoal;
@@ -126,8 +128,12 @@ public final class Herring extends AbstractSchoolingFish implements ShoalMember,
         return null;
     }
 
-    // ---------------------------------------------------------------- a member of a bait ball (the cod mixin's four methods)
+    // ---------------------------------------------------------------- a member of a bait ball (the cod mixin's methods)
 
+    @Override public void setCustomName(@Nullable Component name) {
+        super.setCustomName(name);
+        if(shoal!=null) shoal.releaseNamed(this);
+    }
     @Override public Shoal realisticWorldgen$shoal() {return shoal;}
     @Override public void realisticWorldgen$setShoal(Shoal shoal) {
         this.shoal=shoal;

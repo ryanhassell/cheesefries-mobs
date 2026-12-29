@@ -30,7 +30,20 @@ import net.minecraft.world.level.gameevent.DynamicGameEventListener;
 import net.minecraft.world.phys.Vec3;
 
 /** A solitary hunter listens, taps a forepaw and springs toward the movement in the grass. */
-public final class ManedWolf extends PathfinderMob {
+public final class ManedWolf extends PathfinderMob implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     public enum Work { ROAM, STALK, LISTEN, TAP, LEAP, LAND, PEEK }
     private static final EntityDataAccessor<Integer> WORK=SynchedEntityData.defineId(ManedWolf.class,EntityDataSerializers.INT);
     private static final Work[] ACTIONS=Work.values();

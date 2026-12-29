@@ -141,12 +141,15 @@ public final class MorphTextures {
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
         if (key.equals("platypus.field_a") && !source.getPath().equals("textures/entity/platypus.png")) return null;
         if (key.equals("shoebill.field_a") && !source.getPath().equals("textures/entity/shoebill.png")) return null;
+        if (key.equals("komodo_dragon.field_a") && !source.getPath().equals("textures/entity/komodo_dragon.png")) return null;
         if (key.equals("narwhal.field_a") && !NarwhalRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("alligator_snapping_turtle.field_a")
                 && !source.getPath().equals("textures/entity/alligator_snapping_turtle.png")) return null;
         if (key.equals("marmot.field_a") && !MarmotRenderer.skin(false).equals(source)) return null;
         if (key.equals("lion.field_a") && !LionRenderer.skin(false, false).equals(source)
                 && !LionRenderer.skin(false, true).equals(source)) return null;
+        if (key.equals("maned_wolf.field_a") && !ManedWolfRenderer.STANDARD.equals(source)) return null;
+        if (key.equals("mountain_goat.field_a") && !MountainGoatRenderer.STANDARD.equals(source)) return null;
         if (key.equals("thorny_devil.field_a") && !ThornyDevilRenderer.STANDARD.equals(source)) return null;
         int split = key.indexOf('.');
         String species = split < 0 ? key : key.substring(0, split);

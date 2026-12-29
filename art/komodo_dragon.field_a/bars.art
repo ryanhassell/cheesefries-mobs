@@ -1,0 +1,21 @@
+@art 1
+@name bars
+@kind flat
+@size 128x64
+@palette-limit 5-6
+[palette base]
+1 = b1aba0 vent.chalk
+2 = a09b92 vent.ash
+3 = 908a82 vent.stone
+4 = 81796f vent.dust
+5 = 71685e vent.silt
+6 = 61584e vent.shade
+
+[body.chest 6x7 @ 27,11]
+44..55
+.2113.
+......
+433.45
+..22..
+.6..56
+..33..

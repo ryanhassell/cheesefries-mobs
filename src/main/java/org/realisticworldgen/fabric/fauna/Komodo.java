@@ -34,7 +34,15 @@ import org.realisticworldgen.fabric.mob.WildPrey;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** A close warning, one bite, then a slower scent trail. */
-public final class Komodo extends PathfinderMob {
+public final class Komodo extends PathfinderMob implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
     public static final int WALK=0,GAPE=1,BITE=2,TRACK=3,BASK=4,SNIFF=5;
     private static final EntityDataAccessor<Integer> ACT=SynchedEntityData.defineId(Komodo.class,EntityDataSerializers.INT);
     private int next;
@@ -46,6 +54,8 @@ public final class Komodo extends PathfinderMob {
         out.putLong("KomodoSatedUntil",fullUntil);
     }
     @Override public void readAdditionalSaveData(ValueInput in) {
+        // A resident without a stored pattern keeps the original chest.
+        freshCoat = false;
         super.readAdditionalSaveData(in);
         fullUntil=in.getLongOr("KomodoSatedUntil",0);
     }

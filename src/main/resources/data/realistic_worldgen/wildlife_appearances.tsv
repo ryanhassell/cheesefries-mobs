@@ -78,10 +78,12 @@ jaguar.warm	field	*	Multi-dot rosettes	Two or more dark spots sit inside the lar
 jaguar.shiny	field	*	Melanistic	Dark rosettes show through the jaguar’s nearly black coat where the light catches its back.	https://www.intechopen.com/chapters/56135
 kakapo.warm	field	*	Green	Leaf green shows between dark bars on the crown, back and folded wings.	https://www.auckland.ac.nz/en/news/2024/09/11/how-the-kakapo-got-its-colours.html
 kingfisher.warm	field	*	Blue ear patch	A light blue patch sits just behind the eye, above a white blaze on the neck.	https://nus.atlassian.net/wiki/spaces/TAX/pages/38206609/Alcedo%2Batthis%2B-%2BCommon%2BKingfisher
+komodo_dragon.field_a	field	base	Faint chest bars	Look between the front legs from below. Faint gray bars cross the chest. The back and tail stay plain.	https://flmnhbulletin.com/index.php/flmnh/article/download/flmnh-vol25-no2/vol25-no2/829#page=69
 lion.field_a	field	base	Retained spots	Some adult lions keep faint brown spots on their legs and along the belly. Look just above the hind paws.	https://www.ufs.ac.za/natagri/departments-and-divisions/animal-science-home/alpru/alpru-home/unlisted-pages/predator-species/lion
 lynx.warm	field	*	Unspotted	The cheeks are striped, yet the back and sides are free of spots.	https://www.iop.krakow.pl/pobierz-publikacje%2C2076#page=7
 lynx.shiny	field	*	Open rosettes	The rosettes on this lynx’s sides have dark rear edges and open toward the head.	https://www.iop.krakow.pl/pobierz-publikacje%2C2076#page=7
 malayan_colugo.warm	field	*	Rufous mottled	Buff blotches spread across the reddish brown back and onto the folds of the gliding membrane.	https://www.mybis.gov.my/art/338
+maned_wolf.field_a	field	*	High stockings	Look for uneven tongues of charcoal fur reaching high up all four legs. The back stays rusty red and the throat stays pale.	https://doi.org/10.1007/s10531-006-9105-y
 maned_wolf.shiny	field	*	Dark throat	Look for a dark throat, black legs and a white tail tip.	https://canids.org/wp-content/uploads/cbc/cbc_20-10.pdf#page=1
 manta_ray.shiny	field	base,chevron_b	Pink belly	Watch as the ray banks. Dark wings frame a rose-pink belly.	https://ladyelliot.com.au/blog/the-world-is-tickled-pink-for-inspector-clouseau/
 marmot.field_a	field	base	Rusty snout	A rusty patch frames the dark nose of this adult marmot. Brown flecks break up the golden fur along its back.	https://publikace.nm.cz/file/bb26e0998f8ef8a5c3859f63833b27c8/18271/027-138_Krystufek.pdf#page=59
@@ -129,6 +131,7 @@ minecraft_tropical_fish.real_a	field	kob	Broad middle bar	The middle white bar s
 minecraft_turtle.real_a	field	base	Radiating shell	Dark, wavy streaks fan out across each brown shell plate above a pale yellow belly.	https://www.nps.gov/pais/learn/nature/green.htm
 minecraft_wolf.real_a	field	woods	Grizzled saddle	Black-tipped hairs form a dark saddle above pale tan flanks and a cream belly.	https://www.nps.gov/noca/learn/nature/wolf-description-and-biology.htm
 moose.shiny	field	*	Piebald	Small brown flecks dot the broad white patches.	https://www.gov.nl.ca/hunting-trapping-guide/2026-27/hunting-seasons-and-zones/island/moose/
+mountain_goat.field_a	field	base	Brown back stripe	Look down on an adult mountain goat. A narrow brown stripe follows the spine to a nearly black tail. The sides stay white.	https://www.gutenberg.org/cache/epub/48430/pg48430-images.html
 musk_ox.warm	field	*	White-faced muskox	Cream hairs brighten the forehead below the horns, and a pale saddle breaks up the dark coat.	https://scholarworks.alaska.edu/bitstream/11122/9423/1/Groves_P_1995.pdf#page=23
 narwhal.field_a	field	base	Pale shoulder spot	A small round patch of pale skin breaks up the dark mottling on the back, just behind the head.	https://doi.org/10.1111/mms.70271
 newt.warm	field	*	Broken-striped	Red spots run together in a broken stripe along each side of the back.	https://caudata.org/cc/species/Notophthalmus/N_viridescens.shtml
