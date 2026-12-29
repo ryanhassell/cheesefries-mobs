@@ -140,6 +140,7 @@ public final class MorphTextures {
         String key = palette.design();
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
         if (key.equals("platypus.field_a") && !source.getPath().equals("textures/entity/platypus.png")) return null;
+        if (key.equals("secretarybird.field_a") && !source.getPath().equals("textures/entity/secretarybird.png")) return null;
         if (key.equals("shoebill.field_a") && !source.getPath().equals("textures/entity/shoebill.png")) return null;
         if (key.equals("komodo_dragon.field_a") && !source.getPath().equals("textures/entity/komodo_dragon.png")) return null;
         if (key.equals("common_basilisk.field_a") && !source.getPath().equals("textures/entity/common_basilisk.png")) return null;

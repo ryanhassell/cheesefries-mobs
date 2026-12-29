@@ -19,10 +19,25 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 
 /** A terrestrial hunter. Each footfall tests the target again, so a snake can escape into water. */
-public final class Secretarybird extends PathfinderMob {
+public final class Secretarybird extends PathfinderMob implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        // Residents saved before the wrist marking keep their original wings.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Integer> STAMP=SynchedEntityData.defineId(Secretarybird.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> TRACK=SynchedEntityData.defineId(Secretarybird.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> FLY=SynchedEntityData.defineId(Secretarybird.class,EntityDataSerializers.BOOLEAN);

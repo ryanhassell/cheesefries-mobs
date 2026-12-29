@@ -77,6 +77,7 @@ final class WildlifeMigration {
             "red_panda.pale", "red_panda.warm",
             "reindeer.pale", "reindeer.warm",
             "river_otter.warm", "robin.pale", "robin.warm", "rock_dove.warm",
+            "secretarybird.pale", "secretarybird.warm",
             "shoebill.pale", "shoebill.warm", "sidewinder.pale",
             "sidewinder.warm", "snow_bunting.warm", "snow_leopard.warm", "southern_cassowary.warm",
             "snowshoe_hare.pale", "snowshoe_hare.warm",

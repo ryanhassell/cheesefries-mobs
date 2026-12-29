@@ -366,3 +366,4 @@ common_basilisk	field_a	realistic_worldgen:textures/entity/common_basilisk.png	6
 duck	field_a	realistic_worldgen:textures/entity/duck_hen.png	64	64	selected
 oarfish	field_a	realistic_worldgen:textures/entity/oarfish.png	128	128	selected
 elephant	field_a	realistic_worldgen:textures/entity/elephant/elephant.png	256	192	selected
+secretarybird	field_a	realistic_worldgen:textures/entity/secretarybird.png	64	64	selected

@@ -869,4 +869,9 @@ class WildlifeMigrationTests {
         assertEquals(FAR.dimension().toString(), restored.row(mottle, true).dimension());
         assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
     }
+
+    @Test void retiredSecretarybirdColorsDoNotRevealTheWristMark() throws Exception {
+        checkFreshEntry("secretarybird");
+        checkRetiredSlots("secretarybird");
+    }
 }

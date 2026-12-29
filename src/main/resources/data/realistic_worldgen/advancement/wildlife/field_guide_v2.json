@@ -487,6 +487,7 @@
     "seahorse.orange": {"trigger": "minecraft:impossible"},
     "seahorse.field_a": {"trigger": "minecraft:impossible"},
     "secretarybird.base": {"trigger": "minecraft:impossible"},
+    "secretarybird.field_a": {"trigger": "minecraft:impossible"},
     "shoebill.base": {"trigger": "minecraft:impossible"},
     "shoebill.field_a": {"trigger": "minecraft:impossible"},
     "shrimp_swarm.base": {"trigger": "minecraft:impossible"},

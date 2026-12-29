@@ -199,7 +199,7 @@ class JournalCoatTests {
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
                     || key.equals("bearded_vulture.field_a") || key.equals("bison.field_a")
-                    || key.equals("white_rhinoceros.field_a") || key.equals("crab.field_a") || key.equals("mole.field_a") || key.equals("snowshoe_hare.field_a") || key.equals("bluegill.field_a")
+                    || key.equals("white_rhinoceros.field_a") || key.equals("crab.field_a") || key.equals("secretarybird.field_a") || key.equals("mole.field_a") || key.equals("snowshoe_hare.field_a") || key.equals("bluegill.field_a")
                     || key.equals("platypus.field_a") || key.equals("thorny_devil.field_a")
                     || key.equals("burrowing_owl.field_a")
                     || key.equals("red_deer.field_a")
@@ -2062,5 +2062,45 @@ class JournalCoatTests {
         assertArrayEquals(new int[]{26, 7, 8, 12, 10}, regions);
         assertEquals(0xff25251b, marked.getRGB(28, 0));
         assertEquals(0xffc5ba6f, marked.getRGB(6, 0));
+    }
+
+    @Test void tippedWristFeathersStayOnTheFourUpperWingSurfaces() throws IOException {
+        String id = "secretarybird";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/secretarybird.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Pale-edged wrist feathers", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/secretarybird.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("minecraft", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/secretarybird.field_a/secretarybird.png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        assertEquals(64, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        // Distal arm and proximal hand on either side of each moving wrist.
+        int[][] zones = {{38,21,4,7}, {10,33,4,7}, {35,42,4,4}, {12,51,4,4}};
+        int[] changes = new int[zones.length];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            boolean wrist = false;
+            for (int i = 0; i < zones.length; i++) {
+                var z = zones[i];
+                if (x >= z[0] && x < z[0] + z[2] && y >= z[1] && y < z[1] + z[3]) {
+                    changes[i]++;
+                    wrist = true;
+                }
+            }
+            assertTrue(wrist, "outside wrist at " + x + "," + y);
+        }
+        assertArrayEquals(new int[]{23,22,12,9}, changes);
+        assertEquals(0xffe4ddbc, marked.getRGB(41, 22));
+        assertEquals(0xff1c1a27, marked.getRGB(10, 35));
+        assertEquals(0xffe4ddbc, marked.getRGB(37, 43));
+        assertEquals(0xff1c1a27, marked.getRGB(15, 53));
     }
 }

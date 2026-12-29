@@ -53,6 +53,45 @@ class SecretarybirdRigTests {
             }
         }
     }
+    @Test void wristMarksTurnOutWhenFoldedAndUpWhenSpread() {
+        var model = new SecretarybirdRenderer.Model(SecretarybirdRenderer.Model.layer().bakeRoot());
+        var state = new SecretarybirdRenderer.State();
+        state.ageInTicks = 6;
+        // Bounds of the painted brushes on the arm and hand of each wing.
+        var wrists = java.util.Map.of(
+                "/body/arm_r", new int[]{38,21,4,7},
+                "/body/arm_l", new int[]{10,33,4,7},
+                "/body/arm_r/hand_r", new int[]{35,42,4,4},
+                "/body/arm_l/hand_l", new int[]{12,51,4,4});
+        for (boolean open : new boolean[]{false, true}) {
+            state.spread = open ? 1 : 0;
+            model.setupAnim(state);
+            var seen = new java.util.HashSet<String>();
+            model.root().visit(new PoseStack(), (pose, path, index, cube) -> {
+                if (!wrists.containsKey(path)) return;
+                for (var face : cube.polygons) {
+                    if (face.normal().y() > -.99F) continue;
+                    var normal = pose.pose().transformDirection(new Vector3f(face.normal())).normalize();
+                    if (open) assertTrue(normal.y() < -.9F, path);
+                    else assertTrue((path.endsWith("_r") ? normal.x() : -normal.x()) > .9F, path);
+                    var uv = wrists.get(path);
+                    int minU = 64, minV = 64, maxU = 0, maxV = 0;
+                    for (var point : face.vertices()) {
+                        int u = Math.round(point.u() * 64), v = Math.round(point.v() * 64);
+                        minU = Math.min(minU, u);
+                        minV = Math.min(minV, v);
+                        maxU = Math.max(maxU, u);
+                        maxV = Math.max(maxV, v);
+                    }
+                    assertTrue(uv[0] >= minU && uv[0] + uv[2] <= maxU
+                            && uv[1] >= minV && uv[1] + uv[3] <= maxV, path);
+                    assertTrue(seen.add(path));
+                }
+            });
+            assertEquals(wrists.keySet(), seen);
+        }
+    }
+
     @Test void wristsFollowEachStrokeAndLongLegsStreamBehind() {
         var model=new SecretarybirdRenderer.Model(SecretarybirdRenderer.Model.layer().bakeRoot());
         var state=new SecretarybirdRenderer.State();

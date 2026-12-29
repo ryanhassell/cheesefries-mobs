@@ -44,6 +44,7 @@
     "org.realisticworldgen.fabric.fauna.WildlifeJournalGameTests",
     "org.realisticworldgen.fabric.fauna.ShoulderCoatsGameTests",
     "org.realisticworldgen.fabric.fauna.BirthHabitatGameTests",
+    "org.realisticworldgen.fabric.fauna.SwiftletClutchGameTests",
     "org.realisticworldgen.fabric.fauna.ShinyCharmGameTests",
     "org.realisticworldgen.fabric.fauna.AquaticBoundaryGameTests",
     "org.realisticworldgen.fabric.fauna.FormLifecycleGameTests",

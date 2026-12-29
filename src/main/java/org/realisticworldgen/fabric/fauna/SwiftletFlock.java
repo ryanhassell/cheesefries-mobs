@@ -22,6 +22,9 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.bird.LevelClock;
+import org.realisticworldgen.fabric.bird.NestClaims;
+import org.realisticworldgen.fabric.bird.NestSites;
+import org.realisticworldgen.fabric.bird.WallNestBlock;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.ArrayList;
@@ -46,7 +49,7 @@ import java.util.UUID;
  *  </ul>
  *
  *  Eats: nothing in the mod. Eaten by: nothing. Drops: none. */
-public class SwiftletFlock extends BirdFlock {
+public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent {
     /** A hatch fledges into a flock this close (blocks); farther, the nestlings found a new flock at the nest. */
     public static final double FLEDGE_REACH=64;
     /** A click every 100 to 300 ticks in the dark when a player is within 16; a twitter every 60 to 120 in flight within 40. */
@@ -242,6 +245,20 @@ public class SwiftletFlock extends BirdFlock {
     }
 
     // ---------------------------------------------------------------- nests (A4)
+
+    /** A saved list alone does not prove attendance. Use the live holder and the same dry
+     *  approach as nest duty without renewing the claim or changing the flock's plan. */
+    @Override public boolean tendsCup(BlockPos pos) {
+        if(mode()!=Mode.ROOST||!planned||roost==null||!roost.equals(blockPosition())||!cups.contains(pos)) return false;
+        var level=level();
+        if(!level.hasChunkAt(pos)||!NestClaims.claimed(level,pos)||!NestClaims.free(level,pos,getUUID(),null)) return false;
+        var state=level.getBlockState(pos);
+        if(!SwiftletCups.isCup(state)||!WallNestBlock.finished(state)) return false;
+        var w=world();
+        int x=roost.getX(),y=roost.getY(),z=roost.getZ();
+        return w.stone(x,y+1,z)&&!w.sky(x,y,z)
+                &&SwiftletCups.accessible(new NestSites.LevelTerrain(level),roost,pos,state.getValue(WallNestBlock.FACING));
+    }
 
     @Override public boolean addNest(BlockPos pos) {
         if(cups.size()>=SwiftletCups.MOST||cups.contains(pos)) return false;

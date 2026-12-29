@@ -1272,4 +1272,10 @@ public class WildlifeJournalGameTests {
         }
         helper.succeed();
     }
+
+    @GameTest
+    public void secretarybirdWristFeathersRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "secretarybird", SecretarybirdContent.TYPE, 1.45,
+                new UUID(0x57494e47, 5000), new UUID(0x57494e47, 1000));
+    }
 }

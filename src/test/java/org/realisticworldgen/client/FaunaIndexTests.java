@@ -948,4 +948,8 @@ class FaunaIndexTests {
         assertEquals("base", index.portrait(index.animal()));
         assertEquals(1, index.formsFound());
     }
+
+    @Test void aBoundSecretarybirdPageDoesNotRevealTheWristMark() {
+        assertHiddenUntilSeen("secretarybird");
+    }
 }

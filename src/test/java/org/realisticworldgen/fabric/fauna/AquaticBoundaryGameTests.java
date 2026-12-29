@@ -10,6 +10,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Bucketable;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -111,6 +113,47 @@ public class AquaticBoundaryGameTests {
             helper.assertTrue(fx.shots==1&&fx.splashes==ArcherfishTargets.ARC_POINTS,"loaded shot keeps its jet");
             helper.assertTrue(fx.hits==(pass==0?1:0)&&fx.crumbs==(pass==0?4:0),"only the exposed leaf takes a hit");
             helper.assertTrue(level.getBlockState(leaf).is(pass==1?Blocks.STONE:Blocks.OAK_LEAVES),"target preserved");
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void bucketingReloadedNewtReturnsOneLead(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=Vec3.atBottomCenterOf(helper.absolutePos(new BlockPos(2,2,2)));
+        var keeper=helper.makeMockPlayer(GameType.SURVIVAL);
+        var guest=helper.makeMockPlayer(GameType.SURVIVAL);
+        keeper.snapTo(at);
+        guest.snapTo(at);
+        var name=Component.literal("Reed");
+        var first=SmallFaunaContent.NEWT.create(level,EntitySpawnReason.COMMAND);
+        first.snapTo(at);
+        first.setStage(Newt.Stage.ADULT);
+        first.setCustomName(name);
+        keeper.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.LEAD,2));
+        keeper.interactOn(first,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(first.getLeashHolder()==keeper&&keeper.getMainHandItem().getCount()==1,"paid one lead");
+        var saved=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        helper.assertTrue(first.save(saved),"save named newt");
+        first.removeLeash();
+        first.discard();
+
+        var restored=SmallFaunaContent.NEWT.create(level,EntitySpawnReason.LOAD);
+        restored.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),saved.buildResult()));
+        helper.assertTrue(restored.mayBeLeashed()&&!restored.isLeashed(),"holder still loading");
+        var box=restored.getBoundingBox().inflate(1);
+        helper.assertTrue(level.getEntitiesOfClass(ItemEntity.class,box,e->e.getItem().is(Items.LEAD)).isEmpty(),
+                "no loose lead before capture");
+        guest.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Items.WATER_BUCKET));
+        guest.interactOn(restored,InteractionHand.OFF_HAND,Vec3.ZERO);
+        var bucket=guest.getOffhandItem();
+        var drops=level.getEntitiesOfClass(ItemEntity.class,box,e->e.getItem().is(Items.LEAD));
+        try {
+            helper.assertTrue(restored.isRemoved()&&bucket.is(SmallFaunaContent.BUCKET_OF_NEWT)
+                    &&name.equals(bucket.get(DataComponents.CUSTOM_NAME)),"capture named newt");
+            helper.assertTrue(drops.stream().mapToInt(e->e.getItem().getCount()).sum()==1,"return one saved lead");
+        } finally {
+            drops.forEach(ItemEntity::discard);
         }
         helper.succeed();
     }

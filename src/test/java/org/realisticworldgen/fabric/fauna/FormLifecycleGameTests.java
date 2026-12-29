@@ -2594,7 +2594,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2613,6 +2613,7 @@ public class FormLifecycleGameTests {
                     case "mountain_goat" -> MountainGoatContent.TYPE;
                     case "springbok" -> SpringbokContent.TYPE;
                     case "crab" -> org.realisticworldgen.fabric.ShoreLife.CRAB;
+                    case "secretarybird" -> SecretarybirdContent.TYPE;
                     case "mole" -> MoleContent.MOLE;
                     case "elephant" -> ElephantContent.ELEPHANT;
                     case "bison" -> BisonContent.BISON;
@@ -4551,6 +4552,36 @@ public class FormLifecycleGameTests {
             h.assertTrue(!base.isDone() && discovered.equals(mottle.getObtained())
                     && !journal.award(book, "crab.field_a"), "one award per visible coat");
         } finally { crab.discard(); }
+        h.succeed();
+    }
+
+    @GameTest
+    public void secretarybirdsKeepTheirFirstWristMarkAfterReload(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var bird = SecretarybirdContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            bird.snapTo(center(h));
+            bird.setUUID(new UUID(0x57494e47, hit ? 4000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(bird.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(bird.getUUID()) == stored, "ordinary marking at rare UUID");
+            checkFieldMark(h, "secretarybird", bird, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, bird, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "secretarybird", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(bird), "admit secretarybird");
+            try {
+                h.assertFalse(bird.claimFreshCoat(), "admission consumed its draw");
+                checkFieldMark(h, "secretarybird", bird, stored, hit);
+                var saved = (Secretarybird) reload(h, bird);
+                h.assertFalse(saved.claimFreshCoat(), "no draw on reload");
+                saved.setUUID(new UUID(0x57494e47, hit ? 0 : 4000));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "secretarybird", saved, stored, hit);
+            } finally { bird.discard(); }
+        }
         h.succeed();
     }
 }
