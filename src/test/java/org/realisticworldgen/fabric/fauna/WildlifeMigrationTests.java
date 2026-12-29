@@ -705,9 +705,19 @@ class WildlifeMigrationTests {
         checkRetiredSlots("snow_monkey");
     }
 
+    @Test void retiredGlassFrogColorsDoNotRevealTheEyespots() throws Exception {
+        checkFreshEntry("glass_frog");
+        checkRetiredSlots("glass_frog");
+    }
+
     @Test void retiredGorillaColorsDoNotRevealTheNoseprint() throws Exception {
         checkFreshEntry("gorilla");
         checkRetiredSlots("gorilla");
+    }
+
+    @Test void retiredCanaryColorsDoNotRevealTheStreaks() throws Exception {
+        checkFreshEntry("canary");
+        checkRetiredSlots("canary");
     }
 
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {

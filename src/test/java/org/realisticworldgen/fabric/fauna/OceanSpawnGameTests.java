@@ -69,6 +69,43 @@ public class OceanSpawnGameTests {
     }
 
     @GameTest
+    public void bedFishCheckRolledSizeBeforeJoining(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var site=helper.absolutePos(new BlockPos(2,2,2));
+        var corner=site.east().south();
+        var saved=new java.util.HashMap<BlockPos,net.minecraft.world.level.block.state.BlockState>();
+        var reason=EntitySpawnReason.NATURAL;
+        try {
+            for(var cell:BlockPos.betweenClosed(site.west().north().below(),corner.above())) {
+                saved.put(cell.immutable(),level.getBlockState(cell));
+                level.setBlock(cell,(cell.getY()<site.getY()?Blocks.DIRT:Blocks.WATER).defaultBlockState(),18);
+            }
+            for(var type:java.util.List.of(CatfishContent.CATFISH,SturgeonContent.STURGEON)) {
+                level.setBlock(corner,Blocks.STONE.defaultBlockState(),18);
+                var fish=type.create(level,reason);
+                fish.snapTo(net.minecraft.world.phys.Vec3.atBottomCenterOf(site));
+                helper.assertTrue(level.noCollision(fish.getBoundingBox()),"initial box fits "+type);
+                // A giant catfish or old sturgeon, both wider than one block.
+                fish.getRandom().setSeed(5128);
+                helper.assertFalse(fish.checkSpawnRules(level,reason),"large fish clipped the corner "+type);
+                float scale=fish.getScale();
+                helper.assertTrue(fish.getBbWidth()>1&&!level.noCollision(fish.getBoundingBox()),"rolled width "+type);
+                var small=type.create(level,reason);
+                small.snapTo(fish.position());
+                small.getRandom().setSeed(847);
+                helper.assertTrue(small.checkSpawnRules(level,reason)&&small.getBbWidth()<1,"small fish fits "+type);
+                level.setBlock(corner,Blocks.WATER.defaultBlockState(),18);
+                helper.assertTrue(fish.checkSpawnRules(level,reason),"open bed "+type);
+                fish.finalizeSpawn(level,level.getCurrentDifficultyAt(site),reason,null);
+                helper.assertTrue(fish.getScale()==scale&&level.noCollision(fish.getBoundingBox()),"one size roll "+type);
+            }
+        } finally {
+            saved.forEach((pos,state)->level.setBlock(pos,state,18));
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void sturgeonBucketPreservesCompletedSpringRun(GameTestHelper helper) {
         var level=helper.getLevel();
         float spring=.125F,autumn=.625F;

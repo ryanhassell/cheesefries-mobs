@@ -376,3 +376,5 @@ sugar_glider	field_a	realistic_worldgen:textures/entity/sugar_glider_sleep.png	1
 snow_monkey	field_a	realistic_worldgen:textures/entity/snow_monkey/snow_monkey.png	64	64	selected
 gorilla	field_a	realistic_worldgen:textures/entity/gorilla.png	128	64	selected
 gorilla	field_a	realistic_worldgen:textures/entity/gorilla_silverback.png	128	64	selected
+canary	field_a	realistic_worldgen:textures/entity/canary/canary.png	64	64	selected
+glass_frog	field_a	realistic_worldgen:textures/entity/glass_frog.png	32	32	selected

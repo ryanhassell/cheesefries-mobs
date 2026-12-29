@@ -72,8 +72,16 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("snow_monkey");
     }
 
+    @Test void aBoundGlassFrogPageHidesTheEyespotsUntilSeen() {
+        assertHiddenUntilSeen("glass_frog");
+    }
+
     @Test void aBoundGorillaPageHidesTheNoseprintUntilSeen() {
         assertHiddenUntilSeen("gorilla");
+    }
+
+    @Test void aBoundCanaryPageHidesTheStreaksUntilSeen() {
+        assertHiddenUntilSeen("canary");
     }
 
     @Test void aBoundVulturePageDoesNotRevealTheBrokenCollar() {

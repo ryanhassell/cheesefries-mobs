@@ -52,6 +52,8 @@ import org.realisticworldgen.fabric.mob.MobBehaviour;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.fabric.season.FaunaClimate;
+import org.realisticworldgen.planet.season.SeasonCalendar;
 
 /** R391. The dabbling duck of the prairie potholes -- a mallard, the waterfowl of the northern plains -- and the reason
  *  R391 can say "they are where the birds are" and mean it.
@@ -252,7 +254,16 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     static boolean tips(Work work,byte phase) {
         return work==Work.DABBLE||work==Work.FORAGE&&phase>0&&phase<50;
     }
+    // While loafing, 1..27 count two bill strokes on the mud. Display codes start at 101.
+    private static final int PROBE_TICKS=2*GroundForage.PECK_TICKS;
+    private static boolean probing(Work work,byte phase) {
+        return work==Work.LOAF&&phase>0&&phase<PROBE_TICKS;
+    }
     static float shorePeck(float old,Work work,byte phase) {
+        if(probing(work,phase)) {
+            phase=foragePhase((phase%GroundForage.PECK_TICKS)/(float)GroundForage.PECK_TICKS,true,false);
+            work=Work.FORAGE;
+        }
         // A full down-and-up stroke per peck. Blend back if the prey moves or the bird flushes.
         float dip=work==Work.FORAGE&&phase<0?Mth.sin(-phase*.01F*Mth.PI):0;
         return approach(old,dip*dip,.24F);
@@ -296,6 +307,9 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         mind().tick(this);
         if(BirdBehaviour.startled(this,mind())) {flush();return;}
         if(mind().fear()>=.45F&&(working()==Work.DABBLE||working()==Work.FORAGE)) {forage.abandon(level().getGameTime(),false);setWork(Work.PADDLE);}
+        byte step=entityData.get(PHASE);
+        if(step>0&&step<PROBE_TICKS&&entityData.get(WORK)==Work.LOAF.ordinal())
+            entityData.set(PHASE,(byte)(step+1<PROBE_TICKS&&atMudEdge()?step+1:0));
         if(trips!=null&&trips.active()&&(working()==Work.LOAF||working()==Work.PADDLE)) {
             if(trips.atFood()) {
                 if(onPond()) {
@@ -403,13 +417,20 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
     }
     /** On the shore: the nearest prey on the land within sight whose own spot is within {@link GroundForage#DUCK_WATER} of
      *  water. The prey's {@code takeableBy} is asked at the bill; the food web is never asked. */
-    private boolean startOnLand() {
+    private boolean startOnLand() {return startOnLand(FaunaClimate::at);}
+    boolean startOnLand(java.util.function.BiFunction<ServerLevel,BlockPos,FaunaClimate.Reading> climate) {
         if(isInWater()||!(level() instanceof ServerLevel level)) return false;
         long now=level.getGameTime();
         if(!forage.mayLook(now,playerNear())) return false;
         var found=GroundForage.onLand(level,this);
         found.removeIf(e->!GroundForage.wild(e));
-        if(found.isEmpty()) return false;
+        if(found.isEmpty()) {
+            // On the first empty look and then at most once per meal interval. Never invent prey or credit a meal.
+            if(timer%GroundForage.COOLDOWN==GroundForage.LOOK_EVERY-1&&timer+PROBE_TICKS<=span
+                    &&entityData.get(PHASE)==0&&atMudEdge()&&springMud(climate.apply(level,blockPosition())))
+                entityData.set(PHASE,(byte)1);
+            return false;
+        }
         var claims=org.realisticworldgen.fabric.mob.Spots.Claims.of(level);
         // BIRDS-NESTS 2.7 (BN-6): of the worms in sight one by softmax over the distance, one nobody else has claimed.
         var prey=forage.nearest(found,e->e.distanceToSqr(this),now,getRandom(),e->claims.free(e.blockPosition(),
@@ -420,6 +441,32 @@ public final class Duck extends AgeableMob implements Mind.Holder,BirdBehaviour.
         forage.begin(prey);
         setWork(Work.FORAGE);
         return true;
+    }
+    static boolean springMud(FaunaClimate.Reading local) {
+        return !local.noWinter()&&local.season()==SeasonCalendar.Season.SPRING
+                &&local.tWeek()>=2&&local.tDay()>0&&local.surfaceAirC()>0;
+    }
+    private boolean atMudEdge() {
+        if(working()!=Work.LOAF||isBaby()||!isAlive()||isNoAi()||!onGround()||isInWater()||isOnFire()||hurtTime>0
+                ||isPassenger()||isVehicle()||getLeashData()!=null||sitting()||nestBusy()||wings.flying()
+                ||displayingWith!=null||actTicks()>0||mind().fear()>=.2F||forage.busy()||trips!=null&&trips.active()
+                ||life.walking()||!getNavigation().isDone()||getDeltaMovement().horizontalDistanceSqr()>.0004)return false;
+        var feet=blockPosition();
+        // Vanilla mud holds the feet an eighth of a block below its top.
+        if(Math.abs(getY()-feet.getY()-.875)>.02||!level().hasChunkAt(feet)||!level().getBlockState(feet).is(Blocks.MUD))return false;
+        double yaw=Math.toRadians(yBodyRot);
+        var bill=BlockPos.containing(getX()-.61*Math.sin(yaw),getY(),getZ()+.61*Math.cos(yaw));
+        return exposedMud(level(),bill);
+    }
+    static boolean exposedMud(LevelReader level,BlockPos bill) {
+        if(!level.hasChunkAt(bill)||!level.getBlockState(bill).is(Blocks.MUD)||!level.getBlockState(bill.above()).isAir())return false;
+        for(var dir:net.minecraft.core.Direction.Plane.HORIZONTAL) {
+            var bank=bill.relative(dir);
+            if(!level.hasChunkAt(bank))continue;
+            var water=level.getBlockState(bank);
+            if(water.is(Blocks.WATER)&&water.getFluidState().isSource()&&level.getBlockState(bank.above()).isAir())return true;
+        }
+        return false;
     }
     /** In the water, dabbling: a prey afloat within {@link GroundForage#TAKE_REACH}. */
     private boolean startAtHand() {

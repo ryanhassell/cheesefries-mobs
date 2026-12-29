@@ -90,7 +90,7 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     /** How far under it the bed search goes, and how far up the column ahead it looks for water over a wall (blocks). */
     public static final int BED_REACH=8,CLIMB_REACH=10;
 
-    private boolean stocked;
+    private boolean stocked,spawnSizeRolled;
     private Mind mind;
     private int fleeing,legLeft,stuck;
     private double headingX=1,headingZ,fleeX=1,fleeZ,lastGap=Double.MAX_VALUE;
@@ -157,9 +157,21 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
      *  saved one keeps what it has. {@code random} is the roll, a test hands its own. */
     void rollSize(RandomSource random) {setSize(CatfishRules.rollScale(random,giantNear()));}
 
+    // NaturalSpawner tests the registered box before finalizeSpawn. Check the actual roll first.
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        if(!super.checkSpawnRules(level,reason))return false;
+        if(reason!=EntitySpawnReason.NATURAL||!firstTick)return true;
+        if(!spawnSizeRolled) {
+            rollSize(getRandom());
+            spawnSizeRolled=true;
+        }
+        return SmallFaunaStock.fitsRolledFish(level,this);
+    }
+
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,SpawnGroupData data) {
         var result=super.finalizeSpawn(level,difficulty,reason,data);
-        if(reason!=EntitySpawnReason.BUCKET&&reason!=EntitySpawnReason.LOAD&&reason!=EntitySpawnReason.CONVERSION) rollSize(getRandom());
+        if(reason!=EntitySpawnReason.BUCKET&&reason!=EntitySpawnReason.LOAD&&reason!=EntitySpawnReason.CONVERSION
+                &&!(reason==EntitySpawnReason.NATURAL&&spawnSizeRolled))rollSize(getRandom());
         return result;
     }
 

@@ -52,7 +52,15 @@ import java.util.function.Predicate;
  *
  *  THE RENDER CONTRACT: the inherited {@code flight}, {@code perched}, {@code peck}, {@code perchAct}, {@code beg}, {@code crouch}, {@code baby},
  *  plus {@link #sing()} and {@link #individual()}. */
-public final class Canary extends PerchBird implements SmallFauna {
+public final class Canary extends PerchBird implements SmallFauna, ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
     public static final double MAX_HEALTH=4,MOVEMENT_SPEED=.22;
     /** A player within this many blocks (half when sneaking) flushes it up to a perch. */
     public static final double FLUSH=4;
@@ -376,6 +384,8 @@ public final class Canary extends PerchBird implements SmallFauna {
         life.save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // Untagged residents also keep their original yellow plumage.
+        freshCoat = false;
         super.readAdditionalSaveData(input);
         // Older natural spawns carried the visitor tag even though no stock created them.
         if (!stocked && input.getBooleanOr("WildAmbient",false)) removeTag(LandStock.TAG);

@@ -33,6 +33,8 @@ final class FaunaStudyView {
     }
 
     static float openingPitch(String animal, String variant) {
+        // The translucent adult uses the living renderer. Show the eyespots from above.
+        if ("glass_frog".equals(animal) && "field_a".equals(variant)) return 35;
         return VanillaFaunaPreview.usesRenderer(animal) ? VanillaFaunaPreview.OPENING_PITCH : bodyPitch(animal,variant);
     }
 
@@ -73,7 +75,10 @@ final class FaunaStudyView {
 
     PictureInPictureRenderState picture(GuiGraphicsExtractor g, String animal, String variant,
                                          int x, int y, int w, int h, float yaw, float pitch, boolean still) {
-        if (VanillaFaunaPreview.usesRenderer(animal)) return vanilla.picture(g,animal,variant,x,y,w,h,yaw,pitch);
+        if (VanillaFaunaPreview.usesRenderer(animal)) {
+            float elevation = Float.isNaN(pitch) ? openingPitch(animal,variant) : pitch;
+            return vanilla.picture(g,animal,variant,x,y,w,h,yaw,elevation);
+        }
         if (!animal.equals(species) || !variant.equals(form)) {
             var body = FaunaStudies.body(animal,variant);
             if (body == null) return null;

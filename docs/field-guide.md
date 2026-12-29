@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 628 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 630 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 572 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 574 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -128,7 +128,15 @@ Watch a savanna elephant spread its ears. **Forked ear veins** fan out across th
 
 On a warm reef, look behind the eyes of a peacock mantis shrimp for **Broad leopard spots**. Watch the lower edge of its shell as it spreads its clubs. [University of Bristol research](https://research-information.bris.ac.uk/ws/portalfiles/portal/461607952/PGR_submission_McQuillan_Anna_P183047811.pdf#page=63) describes differences in the number and spacing of the spots, including shrimp with just a few large ones. In the game, one in sixteen new shrimp of this species gets the broad spots. Shrimp already in your world keep their markings.
 
+**Snow monkeys.** Turn an adult to see its short tail. The [White tail tuft](https://zenodo.org/records/6863180) stays pale even after the monkey shakes off snow.
+
+**Wandering albatrosses.** Look at the wing from above. The [White wing wedges](https://www.nzbirdsonline.org.nz/assets/95597/1691727741-052_wandering-20albatross.pdf) extend from the shoulders to the front edge, where dark feather tips interrupt the white.
+
+**Glass frogs.** Look down at the green back for **Gold eyespots**. Dark flecks curl around bright yellow centers. [Researchers recorded both plain backs and eyespots in emerald glass frogs](https://www.mdpi.com/1424-2818/12/6/222). In the game, one in sixteen new glass frogs gets this pattern. Tadpoles show it only after they grow up. Frogs and tadpoles already in your world keep their original appearance.
+
 **Mountain gorillas.** Look just above the nostrils for a **Double nose fold**. Two dark creases flank a raised strip of skin. Tilt the model to see them from above. [Rangers use noseprints to tell individual mountain gorillas apart](https://igcp.org/updates/fingerprints-are-to-humans-as-nose-prints-are-to-gorillas/). In the game, one in sixteen new gorillas gets this marking. It shows in adulthood, including on silverbacks. Gorillas already in your world keep their original noses.
+
+**Canaries.** Look for **Olive streaks** on the back and flanks, a dark tail and a flash of yellow along each dark wing. [SEO/BirdLife describes the streaked plumage of wild Atlantic canaries](https://seo.org/ave/serin-canario/). In the game, one in sixteen new canaries gets this pattern. Chicks show it when they grow up. Catching and releasing a bird keeps its plumage. Canaries already in the world or in old cages keep their original appearance.
 
 Look down at an alligator snapping turtle. Some have **Dark head blotches** above and behind the eyes. The side patches stay visible as the turtle opens its jaws to lure fish. [Naturalis describes these darker patches](https://turtles.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=7971). In the game, one in sixteen new turtles of this species gets the marking. Turtles already in your world keep their original appearance.
 

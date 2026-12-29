@@ -153,12 +153,15 @@ public final class MorphTextures {
         if (key.equals("oarfish.field_a") && !source.getPath().equals("textures/entity/oarfish.png")) return null;
         if (key.equals("sugar_glider.field_a") && !source.equals(SugarGliderRenderer.TEXTURE)
                 && !source.equals(SugarGliderRenderer.SHUT)) return null;
+        if (key.equals("canary.field_a") && !CanaryRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("snow_monkey.field_a") && !SnowMonkeyRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("snowshoe_hare.field_a") && !switch (source.getPath()) {
             case "textures/entity/snowshoe_hare/snowshoe_hare.png", "textures/entity/snowshoe_hare/snowshoe_hare_sleep.png",
                  "textures/entity/snowshoe_hare/snowshoe_hare_moult.png", "textures/entity/snowshoe_hare/snowshoe_hare_moult_sleep.png" -> true;
             default -> false;
         }) return null;
+        if (key.equals("glass_frog.field_a") && (!source.getNamespace().equals(RealisticWorldgen.ID)
+                || !source.getPath().equals("textures/entity/glass_frog.png"))) return null;
         if (key.equals("gorilla.field_a") && !source.getPath().equals("textures/entity/gorilla.png")
                 && !source.getPath().equals("textures/entity/gorilla_silverback.png")) return null;
         if (key.equals("red_kangaroo.field_a") && !source.getPath().equals("textures/entity/red_kangaroo.png")

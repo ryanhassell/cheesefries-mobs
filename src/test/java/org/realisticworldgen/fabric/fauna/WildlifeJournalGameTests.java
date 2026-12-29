@@ -411,6 +411,12 @@ public class WildlifeJournalGameTests {
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
     }
 
+    @GameTest
+    public void canaryStreaksRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "canary", CanaryContent.CANARY, .22,
+                new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
+    }
+
     private static void observeOrdinaryMark(GameTestHelper h, String species, EntityType<?> type,
             double eyeHeight, UUID markedId, UUID plainId) {
         var level = h.getLevel();
@@ -1296,6 +1302,55 @@ public class WildlifeJournalGameTests {
     public void aGlidersStripeRequiresItsOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "sugar_glider", GliderContent.SUGAR_GLIDER, .19,
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
+    }
+
+    @GameTest
+    public void glassFrogEyespotsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        h.assertTrue("Gold eyespots".equals(WildlifeChecklist.label("glass_frog.field_a")), "guide names the marking");
+        observeOrdinaryMark(h, "glass_frog", GlassFrogContent.TYPE, .19,
+                new UUID(0x46524f47, 30000), new UUID(0x46524f47, 3000));
+    }
+
+    @GameTest
+    public void glassFrogTadpolesCannotRevealAdultEyespots(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var guide = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = guide.getCriterion("glass_frog.base");
+        var eyespots = guide.getCriterion("glass_frog.field_a");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        var frog = GlassFrogContent.TYPE.create(level, EntitySpawnReason.BREEDING);
+        frog.setAge(-12000);
+        frog.setUUID(new UUID(0x46524f47, 32000));
+        frog.snapTo(origin.add(0, player.getEyeHeight() - .12, 3));
+        try {
+            h.assertTrue(level.addFreshEntity(frog), "admit tadpole");
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(base.isDone() && !eyespots.isDone(), "seeing a tadpole reveals only the original entry");
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            frog.setAge(0);
+            h.assertTrue("field_a".equals(WildlifeJournal.form("glass_frog", frog)), "adult has gold eyespots");
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(eyespots.isDone(), "metamorphosis behind stone grants no adult sighting");
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(base.isDone() && eyespots.isDone(), "clear view of the adult adds its own entry");
+            h.assertFalse(journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone(),
+                    "gold eyespots are ordinary");
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+            frog.discard();
+        }
+        h.succeed();
     }
 
     @GameTest

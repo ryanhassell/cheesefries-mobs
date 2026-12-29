@@ -84,7 +84,7 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     /** The deep hole is looked for every this many ticks, by day only. */
     public static final int HOLE_EVERY=400;
 
-    private boolean stocked;
+    private boolean stocked,spawnSizeRolled;
     private Mind mind;
     private int fleeing;
     private double fleeX=1,fleeZ;
@@ -250,9 +250,21 @@ public final class Sturgeon extends AbstractFish implements Mind.Holder,SmallFau
     }
     void rollSize(RandomSource random) {setSize(SturgeonRules.rollScale(random,oldNear()));}
 
+    // NaturalSpawner tests the registered box before finalizeSpawn. Check the actual roll first.
+    @Override public boolean checkSpawnRules(LevelAccessor level,EntitySpawnReason reason) {
+        if(!super.checkSpawnRules(level,reason))return false;
+        if(reason!=EntitySpawnReason.NATURAL||!firstTick)return true;
+        if(!spawnSizeRolled) {
+            rollSize(getRandom());
+            spawnSizeRolled=true;
+        }
+        return SmallFaunaStock.fitsRolledFish(level,this);
+    }
+
     @Override public SpawnGroupData finalizeSpawn(ServerLevelAccessor level,DifficultyInstance difficulty,EntitySpawnReason reason,SpawnGroupData data) {
         var result=super.finalizeSpawn(level,difficulty,reason,data);
-        if(reason!=EntitySpawnReason.BUCKET&&reason!=EntitySpawnReason.LOAD&&reason!=EntitySpawnReason.CONVERSION) rollSize(getRandom());
+        if(reason!=EntitySpawnReason.BUCKET&&reason!=EntitySpawnReason.LOAD&&reason!=EntitySpawnReason.CONVERSION
+                &&!(reason==EntitySpawnReason.NATURAL&&spawnSizeRolled))rollSize(getRandom());
         return result;
     }
 

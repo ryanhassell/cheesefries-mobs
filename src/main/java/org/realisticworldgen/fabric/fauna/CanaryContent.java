@@ -123,6 +123,7 @@ public final class CanaryContent {
             if(name!=null) bird.setCustomName(name);
             var saved=stack.get(DataComponents.BUCKET_ENTITY_DATA);
             if(saved!=null) Bucketable.loadDefaultDataFromBucketTag(bird,saved.copyTag());
+            else bird.claimFreshCoat(); // A tagless cage also releases an existing yellow bird.
             if(!bird.isAlive()||!level.addFreshEntity(bird)) return InteractionResult.FAIL;
             var empty=new ItemStack(CANARY_CAGE);
             stack.shrink(1);

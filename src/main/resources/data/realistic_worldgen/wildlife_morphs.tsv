@@ -30,7 +30,7 @@ brine_shrimp_swarm	base	-	-	-	-
 brook_trout	base	shiny	-	-	standard
 brown_bear	coat_0,coat_1,coat_2	shiny	-	-	legacy
 burrowing_owl	base,field_a	-	ink	-	-
-canary	base	-	-	-	-
+canary	base,field_a	-	ink	-	-
 canyon_wren	base,warm	-	ink	-	-
 capybara	base,warm,pale	-	ink	ink	-
 catfish	base	shiny	-	-	standard
@@ -77,7 +77,7 @@ gharial	base,field_a	-	ink	-	-
 giant_anteater	base,warm,pale	shiny	ink	ink	standard
 giant_isopod	base	-	-	-	-
 giraffe	base,warm	-	ink	-	-
-glass_frog	base	-	-	-	-
+glass_frog	base,field_a	-	ink	-	-
 gorilla	base,field_a	-	ink	-	-
 grass_mouse	base	-	-	-	-
 greater_roadrunner	base,field_a	-	ink	-	-

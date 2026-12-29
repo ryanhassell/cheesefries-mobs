@@ -22,11 +22,12 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LandStock;
 
 /** Clutches hang from intact leaves. The larvae use this species' age clock all the way to adulthood. */
-public final class GlassFrog extends Animal {
+public final class GlassFrog extends Animal implements ShinyCharm.FreshFieldHost {
     private static final EntityDataAccessor<Boolean> CLUTCH=SynchedEntityData.defineId(GlassFrog.class,EntityDataSerializers.BOOLEAN);
     public float spring,springO,guard,guardO;
     public GlassFrog(EntityType<? extends GlassFrog> type,Level level) {super(type,level);}
@@ -34,6 +35,20 @@ public final class GlassFrog extends Animal {
         return createAnimalAttributes().add(Attributes.MAX_HEALTH,5).add(Attributes.MOVEMENT_SPEED,.21)
                 .add(Attributes.FALL_DAMAGE_MULTIPLIER,0);
     }
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        // Old frogs and tadpoles lack a marking tag. Both keep the plain adult skin.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     @Override public float getAgeScale() {return isBaby()?.71F:1;}
     @Override public boolean isFood(ItemStack stack) {return false;}
     @Override public boolean canBreatheUnderwater() {return true;}

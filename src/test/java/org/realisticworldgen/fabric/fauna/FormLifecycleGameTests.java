@@ -2594,7 +2594,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2628,6 +2628,7 @@ public class FormLifecycleGameTests {
                     case "peacock_mantis_shrimp" -> MantisShrimpContent.TYPE;
                     case "snow_monkey" -> FaunaTwoContent.SNOW_MONKEY;
                     case "gorilla" -> GorillaContent.TYPE;
+                    case "canary" -> CanaryContent.CANARY;
                     case "oarfish" -> OarfishContent.TYPE;
                     case "snowshoe_hare" -> SnowshoeHareContent.SNOWSHOE_HARE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
@@ -2659,7 +2660,7 @@ public class FormLifecycleGameTests {
                 String expected = hit ? "field_a" : "base";
                 String firstForm = id.equals("gemsbok") || id.equals("marmot") || id.equals("lion")
                         || id.equals("mountain_goat") || id.equals("bison") || id.equals("elephant") || id.equals("duck")
-                        || id.equals("snow_monkey") || id.equals("gorilla") || id.equals("snowshoe_hare") || id.equals("red_kangaroo") || id.equals("white_rhinoceros") ? "base" : expected;
+                        || id.equals("snow_monkey") || id.equals("gorilla") || id.equals("canary") || id.equals("snowshoe_hare") || id.equals("red_kangaroo") || id.equals("white_rhinoceros") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
                 if (loaded instanceof Bluegill fish) checkBluegill(h, fish, Bluegill.maleOf(uuid), hit ? 9 : 8);
@@ -2675,6 +2676,30 @@ public class FormLifecycleGameTests {
                 h.assertTrue(rows.size() == index + 2 && !rows.get(index + 1).getCompoundOrEmpty(key)
                         .contains(ShinyCharm.COAT_KEY), id + " old resident remains undecided");
             }
+        }
+        for (boolean hit : new boolean[]{false, true}) {
+            var type = GlassFrogContent.TYPE;
+            var larva = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            larva.snapTo(Vec3.atBottomCenterOf(pos));
+            larva.setAge(-12000);
+            larva.setUUID(new UUID(0x46524f47, hit ? 47000 : 4000));
+            int index = rows.size();
+            int stored = hit ? 9 : 8;
+            ShinyCharm.insertGenerated(region, larva, () -> region.addFreshEntityWithPassengers(larva));
+            h.assertTrue(rows.size() == index + 1 && rows.get(index).getCompoundOrEmpty(key)
+                    .getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == stored && savedFieldCoat(h, larva) == -1,
+                    "glass frog draw belongs only to proto row");
+            var loaded = type.create(level, EntitySpawnReason.LOAD);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            h.assertTrue(loaded.getAge() == -12000 && loaded.getUUID().equals(larva.getUUID()), "generated tadpole");
+            ShinyCharm.onSpawn(level, loaded);
+            checkFieldMark(h, "glass_frog", loaded, stored, false);
+            loaded.setAge(0);
+            checkFieldMark(h, "glass_frog", loaded, stored, hit);
+            var legacy = reload(h, larva);
+            ShinyCharm.insertGenerated(region, legacy, () -> region.addFreshEntityWithPassengers(legacy));
+            h.assertTrue(rows.size() == index + 2 && !rows.get(index + 1).getCompoundOrEmpty(key)
+                    .contains(ShinyCharm.COAT_KEY), "an existing tadpole gets no new decision in a proto chunk");
         }
         for (boolean hit : new boolean[]{false, true}) {
             var type = FaunaTwoContent.BURROWING_OWL;
@@ -2920,6 +2945,53 @@ public class FormLifecycleGameTests {
                 ShinyCharm.onSpawn(level, saved);
                 checkFieldMark(h, id, saved, stored, hit);
             } finally { shrimp.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void canariesKeepOnePlumageDrawThroughGrowthAndReloads(GameTestHelper h) {
+        var level = h.getLevel();
+        String id = "canary";
+        for (boolean hit : new boolean[]{false, true}) {
+            var bird = CanaryContent.CANARY.create(level, EntitySpawnReason.NATURAL);
+            bird.snapTo(center(h));
+            bird.setUUID(new UUID(0x52454546, hit ? 3000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(bird.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(bird.getUUID()) == stored, "ordinary draw at rare UUID");
+            checkFieldMark(h, id, bird, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, bird, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, id, old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(bird), "admit canary");
+            try {
+                h.assertFalse(bird.claimFreshCoat(), "admission consumed the roll");
+                checkFieldMark(h, id, bird, stored, hit);
+                var saved = (Canary) reload(h, bird);
+                saved.setUUID(new UUID(0x52454546, hit ? 0 : 3000));
+                saved.setMale(!bird.male());
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, id, saved, stored, hit);
+                var chick = (Canary) bird.chick();
+                chick.setBaby(true);
+                chick.snapTo(center(h));
+                chick.setUUID(new UUID(0x52454546, hit ? 1000 : 22000));
+                h.assertTrue(level.addFreshEntity(chick), "admit hatchling");
+                try {
+                    int childCoat = hit ? 8 : 9;
+                    checkFieldMark(h, id, chick, childCoat, false);
+                    var grown = (Canary) reload(h, chick);
+                    checkFieldMark(h, id, grown, childCoat, false);
+                    grown.setAge(0);
+                    ShinyCharm.onSpawn(level, grown);
+                    h.assertFalse(grown.claimFreshCoat(), "adult keeps the chick draw");
+                    checkFieldMark(h, id, grown, childCoat, !hit);
+                    checkFieldMark(h, id, bird, stored, hit);
+                } finally { chick.discard(); }
+            } finally { bird.discard(); }
         }
         h.succeed();
     }
@@ -4855,6 +4927,66 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void glassFrogsKeepTheirFirstEyespotDrawThroughMetamorphosis(GameTestHelper h) {
+        var level = h.getLevel();
+        String id = "glass_frog";
+        for (boolean hit : new boolean[]{false, true}) {
+            var adult = GlassFrogContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            adult.snapTo(center(h));
+            adult.finalizeSpawn(level, level.getCurrentDifficultyAt(adult.blockPosition()), EntitySpawnReason.NATURAL, null);
+            adult.setUUID(new UUID(0x46524f47, hit ? 0 : 1000));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(!adult.isBaby() && ShinyCharm.roll(adult.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(adult.getUUID()) == stored, "ordinary glass frog at rare UUID");
+            checkFieldMark(h, id, adult, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (GlassFrog) withOldCoat(h, adult, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, id, old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(adult), "admit adult glass frog");
+            try {
+                h.assertFalse(adult.claimFreshCoat(), "adult admission consumed the draw");
+                checkFieldMark(h, id, adult, stored, hit);
+                var saved = (GlassFrog) reload(h, adult);
+                saved.setUUID(new UUID(0x46524f47, hit ? 1000 : 0));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, id, saved, stored, hit);
+
+                // Clutch.tick passes the guarding adult as both parents and sets the hatchling age.
+                var larva = (GlassFrog) adult.getBreedOffspring(level, adult);
+                larva.setAge(-12000);
+                larva.snapTo(center(h));
+                larva.setUUID(new UUID(0x46524f47, hit ? 2000 : 24000));
+                int childCoat = hit ? 8 : 9;
+                h.assertTrue(ShinyCharm.freshFieldChoice(larva.getUUID()) == childCoat
+                        && level.addFreshEntity(larva), "admit a tadpole with its own opposite draw");
+                try {
+                    checkFieldMark(h, id, larva, childCoat, false);
+                    for (int raw = -1; raw <= 7; raw++) {
+                        var old = (GlassFrog) withOldCoat(h, larva, raw);
+                        ShinyCharm.onSpawn(level, old);
+                        checkFieldMark(h, id, old, raw, false);
+                        old.setAge(0);
+                        checkFieldMark(h, id, old, raw, false);
+                    }
+                    var grown = (GlassFrog) reload(h, larva);
+                    grown.setUUID(new UUID(0x46524f47, hit ? 24000 : 2000));
+                    ShinyCharm.onSpawn(level, grown);
+                    h.assertTrue(grown.getAge() == -12000 && !grown.claimFreshCoat(), "hatchling age and draw survive");
+                    grown.setAge(-1);
+                    checkFieldMark(h, id, grown, childCoat, false);
+                    grown.setAge(0);
+                    checkFieldMark(h, id, grown, childCoat, !hit);
+                    checkFieldMark(h, id, reload(h, grown), childCoat, !hit);
+                    checkFieldMark(h, id, adult, stored, hit);
+                } finally { larva.discard(); }
+            } finally { adult.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void gorillasKeepOneNoseFoldDecisionThroughGrowthAndSilverbackChanges(GameTestHelper h) {
         var level = h.getLevel();
         var sire = GorillaContent.TYPE.create(level, EntitySpawnReason.NATURAL);
@@ -4906,5 +5038,69 @@ public class FormLifecycleGameTests {
             } finally { dam.discard(); }
         }
         h.succeed();
+    }
+
+    @GameTest
+    public void canaryCagesKeepSexAndPlumageWithoutRerolling(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockPlayer(GameType.SURVIVAL);
+        var hand = InteractionHand.MAIN_HAND;
+        var pos = BlockPos.containing(center(h));
+        var face = new BlockHitResult(Vec3.atCenterOf(pos), Direction.UP, pos, false);
+        player.snapTo(center(h).add(1, 0, 0));
+        level.setBlockAndUpdate(pos, Blocks.STONE.defaultBlockState());
+        String key = "realistic_worldgen:coat";
+        for (boolean marked : new boolean[]{false, true}) {
+            var bird = CanaryContent.CANARY.create(level, EntitySpawnReason.COMMAND);
+            bird.snapTo(center(h).add(0, 1, 0));
+            bird.setUUID(new UUID(0x474f5249, marked ? 9000 : 0));
+            bird.setMale(!marked);
+            int stored = marked ? 9 : 8;
+            h.assertTrue(level.addFreshEntity(bird), "admit canary before capture");
+            checkFieldMark(h, "canary", bird, stored, marked);
+            player.setItemInHand(hand, new ItemStack(CanaryContent.CANARY_CAGE));
+            player.interactOn(bird, hand, Vec3.ZERO);
+            var cage = player.getItemInHand(hand);
+            h.assertTrue(!bird.isAlive() && cage.is(CanaryContent.CAGED_CANARY), "one captured canary");
+            var tag = cage.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+            h.assertTrue(tag.getByteOr(key, (byte) -1) == stored && tag.getBooleanOr("CanaryMale", marked) == !marked,
+                    "cage preserves both ordinary outcomes and sex");
+            checkCanaryRelease(h, player, face, stored, !marked);
+        }
+        player.setItemInHand(hand, new ItemStack(CanaryContent.CAGED_CANARY));
+        checkCanaryRelease(h, player, face, -1, null);
+        // Sex only, a retired coat byte, or the right number under the wrong tag type.
+        for (var old : new net.minecraft.nbt.Tag[]{null, net.minecraft.nbt.ByteTag.valueOf((byte) 3),
+                net.minecraft.nbt.IntTag.valueOf(9)}) {
+            var cage = new ItemStack(CanaryContent.CAGED_CANARY);
+            net.minecraft.world.item.component.CustomData.update(DataComponents.BUCKET_ENTITY_DATA, cage, tag -> {
+                tag.putBoolean("CanaryMale", true);
+                if (old != null) tag.put(key, old);
+            });
+            player.setItemInHand(hand, cage);
+            checkCanaryRelease(h, player, face, -1, true);
+        }
+        h.succeed();
+    }
+
+    private static void checkCanaryRelease(GameTestHelper h, net.minecraft.world.entity.player.Player player,
+                                           BlockHitResult face, int stored, Boolean male) {
+        var hand = InteractionHand.MAIN_HAND;
+        var use = new net.minecraft.world.item.context.UseOnContext(player, hand, face);
+        h.assertTrue(player.getItemInHand(hand).useOn(use).consumesAction(), "release canary");
+        var birds = h.getLevel().getEntitiesOfClass(Canary.class, player.getBoundingBox().inflate(3));
+        h.assertTrue(player.getItemInHand(hand).is(CanaryContent.CANARY_CAGE) && birds.size() == 1,
+                "one empty cage and one bird");
+        var released = birds.getFirst();
+        try {
+            h.assertTrue(!released.claimFreshCoat() && (male == null || released.male() == male),
+                    "release closes the draw and restores saved sex");
+            checkFieldMark(h, "canary", released, stored, stored == 9);
+            var restored = (Canary) reload(h, released);
+            restored.setUUID(new UUID(0x474f5249, stored == 9 ? 0 : 9000));
+            ShinyCharm.onSpawn(h.getLevel(), restored);
+            h.assertTrue(restored.male() == released.male(), "released sex persists through reload");
+            checkFieldMark(h, "canary", restored, stored, stored == 9);
+        } finally { released.discard(); }
     }
 }

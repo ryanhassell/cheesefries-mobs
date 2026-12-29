@@ -213,7 +213,9 @@ class JournalCoatTests {
                     || key.equals("elephant.field_a")
                     || key.equals("peacock_mantis_shrimp.field_a")
                     || key.equals("snow_monkey.field_a")
+                    || key.equals("glass_frog.field_a")
                     || key.equals("gorilla.field_a")
+                    || key.equals("canary.field_a")
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("shoebill.field_a")
@@ -1862,6 +1864,78 @@ class JournalCoatTests {
         assertEquals(plain.getRGB(32, 24), marked.getRGB(32, 24));
     }
 
+    @Test void glassFrogEyespotsStayOnTheAdultDorsum() throws IOException {
+        String id = "glass_frog";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/glass_frog.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertTrue(VanillaFaunaPreview.usesRenderer(id));
+        assertEquals(10f, FaunaStudyView.openingPitch(id, "base"));
+        assertEquals(35f, FaunaStudyView.openingPitch(id, "field_a"));
+        assertEquals("Gold eyespots", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace("textures/entity/tadpole/tadpole.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace("textures/block/frogspawn.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace(host.getPath()), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/glass_frog.png"), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/glass_frog.field_a/glass_frog.png", drawn.getPath());
+        var original = open(host);
+        var marked = open(drawn);
+        assertEquals(32, marked.getWidth());
+        assertEquals(32, marked.getHeight());
+        var changed = new java.util.BitSet();
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+            int before = original.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            boolean back = y < 6 && x >= 6 && x < 10;
+            boolean flank = y >= 6 && y < 8 && (x < 6 || x >= 10 && x < 20);
+            boolean crown = y >= 9 && y < 13 && x >= 4 && x < 9;
+            boolean temple = y >= 13 && y < 15 && (x < 2 || x >= 11 && x < 13);
+            boolean thigh = (y >= 16 && y < 20 && x >= 18 && x < 20)
+                    || (y >= 22 && y < 26 && x >= 4 && x < 6);
+            assertTrue(back || flank || crown || temple || thigh, x + "," + y);
+            changed.set(y * 32 + x);
+        }
+        assertEquals(60, changed.cardinality());
+        assertEquals(0xfffff371, marked.getRGB(7, 1));
+        assertEquals(0xff14261d, marked.getRGB(7, 2));
+        assertEquals(0xfffff371, marked.getRGB(7, 10));
+        assertEquals(0xfff7cc35, marked.getRGB(19, 17));
+        assertEquals(0xfffff371, marked.getRGB(4, 24));
+
+        var model = new GlassFrogRenderer.Model(GlassFrogRenderer.Model.layer().bakeRoot());
+        var state = new GlassFrogRenderer.State();
+        for (int pose = 0; pose < 3; pose++) {
+            state.grounded = pose == 0;
+            state.spring = pose == 1 ? 1 : 0;
+            state.guard = pose == 2 ? 1 : 0;
+            model.setupAnim(state);
+            var used = new java.util.BitSet();
+            model.root().visit(new com.mojang.blaze3d.vertex.PoseStack(), (stack, path, index, cube) -> {
+                var part = new java.util.BitSet();
+                for (var face : cube.polygons) {
+                    int x0 = 32, y0 = 32, x1 = 0, y1 = 0;
+                    for (var vertex : face.vertices()) {
+                        int x = Math.round(vertex.u() * 32), y = Math.round(vertex.v() * 32);
+                        x0 = Math.min(x0, x);
+                        x1 = Math.max(x1, x);
+                        y0 = Math.min(y0, y);
+                        y1 = Math.max(y1, y);
+                    }
+                    for (int y = y0; y < y1; y++) part.set(32 * y + x0, 32 * y + x1);
+                }
+                part.and(changed);
+                boolean expected = Set.of("/body", "/body/head", "/body/hind_l", "/body/hind_r").contains(path);
+                assertEquals(expected, !part.isEmpty(), path);
+                used.or(part);
+            });
+            assertEquals(changed, used);
+        }
+    }
+
     @Test void gorillaNoseprintsStayOnBothAdultMuzzles() throws IOException {
         String id = "gorilla";
         var host = FaunaStudies.body(id, "base").texture();
@@ -1895,6 +1969,68 @@ class JournalCoatTests {
             assertEquals(0xff151721, marked.getRGB(29, 44));
             assertEquals(0xff899499, marked.getRGB(30, 44));
             assertEquals(0xff151721, marked.getRGB(31, 44));
+        }
+    }
+
+    @Test void canaryStreaksFollowTheAdultWings() throws IOException {
+        String id = "canary";
+        var host = CanaryRenderer.TEXTURE;
+        assertEquals(host, FaunaStudies.body(id, "base").texture());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Olive streaks", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(CanaryRenderer.CHICK_TEXTURE, ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/canary.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("minecraft", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/canary.field_a/canary.png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        assertEquals(64, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        var changed = new java.util.BitSet();
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            changed.set(y * 64 + x);
+        }
+        assertEquals(667, changed.cardinality());
+        for (int x : new int[]{36, 44}) assertEquals(plain.getRGB(x, 8), marked.getRGB(x, 8));
+        assertEquals(0xff403935, marked.getRGB(9, 3));
+        assertEquals(0xffffe77a, marked.getRGB(8, 27));
+        assertEquals(0xffffe77a, marked.getRGB(35, 28));
+        assertEquals(0xff2b292b, marked.getRGB(46, 15));
+
+        var model = new CanaryModel(CanaryModel.createBodyLayer().bakeRoot(), false);
+        var state = new CanaryRenderState();
+        for (float flight : new float[]{0, .5f, 1}) {
+            state.fly = flight;
+            state.ageInTicks = 6.35f;
+            model.setupAnim(state);
+            var used = new java.util.BitSet();
+            model.root().visit(new com.mojang.blaze3d.vertex.PoseStack(), (stack, path, index, cube) -> {
+                var part = new java.util.BitSet();
+                for (var face : cube.polygons) {
+                    int x0 = 64, y0 = 64, x1 = 0, y1 = 0;
+                    for (var vertex : face.vertices()) {
+                        int x = Math.round(vertex.u() * 64), y = Math.round(vertex.v() * 64);
+                        x0 = Math.min(x0, x);
+                        x1 = Math.max(x1, x);
+                        y0 = Math.min(y0, y);
+                        y1 = Math.max(y1, y);
+                    }
+                    for (int y = y0; y < y1; y++) part.set(64 * y + x0, 64 * y + x1);
+                }
+                part.and(changed);
+                boolean wing = path.startsWith("/r/body/wing_");
+                if (wing) assertFalse(part.isEmpty(), path);
+                else if (!Set.of("/r/body", "/r/body/neck0", "/r/body/neck0/head", "/r/body/tail0").contains(path))
+                    assertTrue(part.isEmpty(), path);
+                used.or(part);
+            });
+            assertEquals(changed, used);
         }
     }
 

@@ -497,6 +497,15 @@ public final class SmallFaunaStock {
         }
         return List.of();
     }
+    // Both paths center these fish in a water cell. Only a large roll can extend into the bank.
+    static boolean fitsRolledFish(LevelReader level,Mob fish) {
+        if(fish.getBbWidth()<=1F)return true;
+        var box=fish.getBoundingBox();
+        for(var cell:BlockPos.betweenClosed(box.deflate(1.0E-7)))
+            if(!level.hasChunkAt(cell))return false;
+        return level.noCollision(box);
+    }
+
     /** Marks a new animal as the stock's and puts it at a place; touches nothing that persists it (a stocked animal must
      *  despawn). Pure over the entity, so a test calls it on a plain level. */
     public static void prepare(Entity entity,double x,double y,double z,float yaw) {
@@ -762,7 +771,11 @@ public final class SmallFaunaStock {
                 var entity=chosen.type().create(level,EntitySpawnReason.NATURAL);
                 if(entity==null) break;
                 prepare(entity,pos.getX()+.5,pos.getY(),pos.getZ()+.5,random.nextFloat()*360);
-                if(entity instanceof Mob mob) mob.finalizeSpawn(level,level.getCurrentDifficultyAt(pos),EntitySpawnReason.NATURAL,null);
+                if(entity instanceof Mob mob) {
+                    mob.finalizeSpawn(level,level.getCurrentDifficultyAt(pos),EntitySpawnReason.NATURAL,null);
+                    // This direct insertion bypasses NaturalSpawner's per-mob check.
+                    if((mob instanceof Catfish||mob instanceof Sturgeon)&&!fitsRolledFish(level,mob))continue;
+                }
                 if(entity instanceof Maleo maleo)maleo.setMale(put==1);
                 // A pair of opossums shares the same local cap as two solitary animals.
                 if(entity instanceof Opossum possum) {

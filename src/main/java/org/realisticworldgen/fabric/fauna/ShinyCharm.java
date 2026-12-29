@@ -556,17 +556,17 @@ public final class ShinyCharm {
                 CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, value));
             return;
         }
-        if (mob instanceof Seahorse || mob instanceof Bluegill || mob instanceof Pupfish) {
+        if (mob instanceof Seahorse || mob instanceof Bluegill || mob instanceof Pupfish || mob instanceof Canary) {
             // Preserve the actual hit OR miss. Never manufacture a legacy UUID coat on capture.
             Byte choice = stored(mob);
-            if (choice != null && (choice == FRESH_BASE || choice == FRESH_FIELD_A) && WildlifeMorphs.canRoll(mob))
-                CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, choice));
+            boolean keep = choice != null && (choice == FRESH_BASE || choice == FRESH_FIELD_A) && WildlifeMorphs.canRoll(mob);
+            if (keep || mob instanceof Canary) CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> {
+                if (keep) tag.putByte(STORED_COAT, choice);
+                if (mob instanceof Canary bird) tag.putBoolean("CanaryMale", bird.male());
+            });
             return;
         }
-        CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> {
-            if (WildlifeMorphs.hasRoll(mob)) tag.putByte(STORED_COAT, encoded(mob, coat(mob)));
-            if (mob instanceof Canary bird) tag.putBoolean("CanaryMale", bird.male());
-        });
+        CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, encoded(mob, coat(mob))));
     }
 
     public static void releaseClownfish(TropicalFish fish, ItemStack source, CompoundTag tag) {
@@ -580,9 +580,13 @@ public final class ShinyCharm {
     public static void loadBucket(Mob mob, CompoundTag tag) {
         // Only MobBucketItem.spawn has the original stack to validate all three components.
         if (mob instanceof TropicalFish) return;
+        if (mob instanceof Canary bird) {
+            bird.claimFreshCoat(); // A release UUID must not roll even when a legacy cage only saved sex.
+            bird.setMale(tag.getBooleanOr("CanaryMale", bird.male()));
+        }
         if (saved != null && WildlifeMorphs.hasRoll(mob)) {
             byte value = tag.getByteOr(STORED_COAT, (byte) -1);
-            if (mob instanceof Bluegill || mob instanceof Pupfish) {
+            if (mob instanceof Bluegill || mob instanceof Pupfish || mob instanceof Canary) {
                 // A retired slot cannot become a fresh marking on release.
                 if (tag.get(STORED_COAT) instanceof ByteTag && (value == FRESH_BASE || value == FRESH_FIELD_A))
                     remember(mob, value);
@@ -596,6 +600,5 @@ public final class ShinyCharm {
             }
             remember(mob, WildlifeMorphs.minecraft(mob) ? fieldResult(value) : value);
         }
-        if (mob instanceof Canary bird) bird.setMale(tag.getBooleanOr("CanaryMale", bird.male()));
     }
 }

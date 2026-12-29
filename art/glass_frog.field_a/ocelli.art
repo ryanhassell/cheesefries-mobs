@@ -1,0 +1,61 @@
+@art 1
+@name ocelli
+@kind flat
+@size 32x32
+@palette-limit 6-9
+
+[palette base]
+1 = fff371 gold.star
+2 = f7cc35 gold.shade
+3 = a3c53a leaf.tip
+4 = 80a632 leaf.open
+5 = 5e842a leaf.fold
+6 = 375c32 rim.light
+7 = 243c29 rim.mid
+8 = 14261d rim.deep
+
+[back 4x6 @ 6,0]
+37.4
+6174
+4846
+.572
+..47
+....
+
+[crown 5x4 @ 4,9]
+.458.
+.6716
+67343
+..4..
+
+[left.fold 6x2 @ 0,6]
+.52.7.
+.875..
+
+[right.fold 6x2 @ 10,6]
+.72.67
+..875.
+
+[rump 4x2 @ 16,6]
+..75
+..6.
+
+[left.temple 2x2 @ 0,13]
+75
+.6
+
+[right.temple 2x2 @ 11,13]
+.6
+.7
+
+[right.knee 2x4 @ 18,16]
+.5
+72
+.8
+4.
+
+[left.knee 2x4 @ 4,22]
+..
+.6
+17
+55
