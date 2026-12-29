@@ -93,7 +93,7 @@ public final class WildlifeMorphs {
         "dwarf_chameleon", "gemsbok", "gharial", "greater_roadrunner",
         "hedgehog", "hippo", "lion", "marmot",
         "narwhal", "ocean_sunfish", "platypus", "ptarmigan", "pupfish", "red_panda",
-        "reindeer", "snowy_owl", "spotted_garden_eel", "springbok",
+        "reindeer", "shoebill", "snowy_owl", "spotted_garden_eel", "springbok",
         "stoat", "superb_lyrebird", "thorny_devil");
 
     static boolean hasBaseMarking(String species) {

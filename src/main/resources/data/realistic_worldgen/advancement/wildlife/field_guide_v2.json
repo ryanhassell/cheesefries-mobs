@@ -478,6 +478,7 @@
     "seahorse.field_a": {"trigger": "minecraft:impossible"},
     "secretarybird.base": {"trigger": "minecraft:impossible"},
     "shoebill.base": {"trigger": "minecraft:impossible"},
+    "shoebill.field_a": {"trigger": "minecraft:impossible"},
     "shrimp_swarm.base": {"trigger": "minecraft:impossible"},
     "sidewinder.base": {"trigger": "minecraft:impossible"},
     "sidewinder.warm": {"trigger": "minecraft:impossible"},

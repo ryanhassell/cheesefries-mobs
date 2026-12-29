@@ -159,6 +159,9 @@ public class InterruptedWildlifeGameTests {
     @GameTest public void wolverineLeavesNewlyNamedFood(GameTestHelper helper) {
         InterruptedWildlifeChecks.wolverineLeavesNewlyNamedFood(helper);
     }
+    @GameTest public void hyraxBrowsesFynbos(GameTestHelper helper) {
+        InterruptedWildlifeChecks.hyraxBrowsesFynbos(helper);
+    }
     @GameTest public void kangarooCanFinishGrazing(GameTestHelper helper) {
         InterruptedWildlifeChecks.kangarooCanFinishGrazing(helper);
     }

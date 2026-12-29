@@ -358,17 +358,29 @@ public class WildlifeJournalGameTests {
 
     @GameTest
     public void snapperHeadMarkingsEarnOnlyTheVisibleOrdinaryEntry(GameTestHelper h) {
+        observeHeadMark(h, "alligator_snapping_turtle", SnapperContent.TYPE, .19,
+                new UUID(0x534e4150, 23000), new UUID(0x534e4150, 1000));
+    }
+
+    @GameTest
+    public void shoebillSpotsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
+        observeHeadMark(h, "shoebill", ShoebillContent.TYPE, 1.37,
+                new UUID(0x53484f45, 41000), new UUID(0x53484f45, 1000));
+    }
+
+    private static void observeHeadMark(GameTestHelper h, String species, EntityType<?> type,
+            double eyeHeight, UUID markedId, UUID plainId) {
         var level = h.getLevel();
         var player = h.makeMockServerPlayerInLevel();
         player.setGameMode(GameType.SURVIVAL);
         var registry = level.getServer().getAdvancements();
         var journal = player.getAdvancements();
         var book = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
-        var base = book.getCriterion("alligator_snapping_turtle.base");
-        var marked = book.getCriterion("alligator_snapping_turtle.field_a");
+        var base = book.getCriterion(species + ".base");
+        var marked = book.getCriterion(species + ".field_a");
         var rare = registry.get(id("wildlife/rare_sightings_v2"));
-        h.assertTrue(base != null && marked != null && !rare.value().criteria().containsKey("alligator_snapping_turtle"),
-                "two ordinary turtle entries");
+        h.assertTrue(base != null && marked != null && !rare.value().criteria().containsKey(species),
+                "two ordinary entries for " + species);
         var from = h.absolutePos(new BlockPos(2, 2, 1));
         var origin = Vec3.atBottomCenterOf(from);
         player.snapTo(origin, 0, 0);
@@ -377,11 +389,11 @@ public class WildlifeJournalGameTests {
         var wall = from.south().above();
         var before = level.getBlockState(wall);
         for (boolean hit : new boolean[]{true, false}) {
-            var animal = SnapperContent.TYPE.create(level, EntitySpawnReason.NATURAL);
-            animal.setUUID(new UUID(0x534e4150, hit ? 23000 : 1000));
-            animal.snapTo(origin.add(0, player.getEyeHeight() - .19, 3));
+            var animal = type.create(level, EntitySpawnReason.NATURAL);
+            animal.setUUID(hit ? markedId : plainId);
+            animal.snapTo(origin.add(0, player.getEyeHeight() - eyeHeight, 3));
             try {
-                h.assertTrue(level.addFreshEntity(animal), "admit snapping turtle");
+                h.assertTrue(level.addFreshEntity(animal), "admit " + species);
                 level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
                 WildlifeJournal.observe(level, player);
                 h.assertTrue(!base.isDone() && marked.isDone() == !hit, "no new head pattern sighting through stone");

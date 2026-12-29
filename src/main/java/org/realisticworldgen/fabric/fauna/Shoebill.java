@@ -14,11 +14,26 @@ import net.minecraft.world.entity.animal.fish.AbstractFish;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.pathfinder.Path;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.mixin.ShoebillNavigationAccess;
 
 /** The bird holds its ground and waits for the fish to close the distance. */
-public final class Shoebill extends ForestBird {
+public final class Shoebill extends ForestBird implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        // A saved bird with no marking predates the draw and retains its original bill.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     public static final int FREE=0,STILL=1,FALL=2,CLAMP=3;
     private static final EntityDataAccessor<Integer> POSE=SynchedEntityData.defineId(Shoebill.class,EntityDataSerializers.INT);
     public float tilt,tiltO,gape,gapeO;

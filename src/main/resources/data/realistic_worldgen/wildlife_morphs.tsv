@@ -212,7 +212,7 @@ sea_otter	base,warm	-	ink	-	-
 sea_slug	skin_0,skin_1,skin_2,skin_3	-	-	-	-
 seahorse	yellow,brown,orange,field_a	-	ink	-	-
 secretarybird	base	-	-	-	-
-shoebill	base	-	-	-	-
+shoebill	base,field_a	-	ink	-	-
 shrimp_swarm	base	-	-	-	-
 sidewinder	base,warm,pale	shiny	ink	ink	standard
 smoldered	base	-	-	-	-

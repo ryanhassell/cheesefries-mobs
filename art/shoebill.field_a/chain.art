@@ -1,0 +1,24 @@
+@art 1
+@name chain
+@kind flat
+@size 128x64
+@palette-limit 5-6
+[palette base]
+1 = bca397 spot.peach
+2 = a69797 spot.rose
+3 = 928788 spot.mist
+4 = 7e747c spot.slate
+5 = 6e646c spot.mauve
+6 = 5d545f spot.plum
+
+[bill.top 2x6 @ 83,21]
+23
+54
+.1
+.4
+.3
+35
+
+[bill.left 6x2 @ 86,28]
+42641.
+..5...

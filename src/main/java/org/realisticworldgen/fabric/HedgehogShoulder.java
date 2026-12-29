@@ -120,7 +120,10 @@ public final class HedgehogShoulder {
         var anchor=owner!=null&&owner.level()==pet.level()&&pet.distanceToSqr(owner)<16?owner:pet;
         var level=pet.level();
         var origin=anchor.blockPosition();
-        boolean companion=WildCompanions.bonded(pet);
+        // A hedgehog or sugar glider keeps its tame flag even when its carrier is offline.
+        boolean companion=WildCompanions.bonded(pet)
+                ||pet instanceof Hedgehog hog&&hog.isTame()
+                ||pet instanceof SugarGlider glider&&glider.isTame();
         var size=pet.getDimensions(pet.getPose());
         Vec3 underOwner=null,shared=null;
         for(int dy:landingHeights(anchor==pet)) {

@@ -20,7 +20,11 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.BrownBearContent;
+import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.HedgehogShoulder.Pickup;
+import org.realisticworldgen.fabric.PowderSnowLayerBlock;
+import org.realisticworldgen.fabric.WorldgenContent;
+import org.realisticworldgen.fabric.mob.RideShoulderGoal;
 import org.realisticworldgen.fabric.mob.Spots;
 
 import java.util.List;
@@ -485,6 +489,47 @@ public class HedgehogCompanionGameTests {
         hog.aiStep();
         checkLanding(helper,hog,at.y);
         hog.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void tameShoulderPetsAvoidFreezingDriftsOnRelease(GameTestHelper helper) {
+        var at=floor(helper);
+        var owner=player(helper,at);
+        var first=owner.blockPosition().east();
+        var level=helper.getLevel();
+        for(int depth:new int[]{4,5}) {
+            var hog=carry(helper,owner);
+            var drift=WorldgenContent.POWDER_SNOW_LAYER.defaultBlockState().setValue(PowderSnowLayerBlock.LAYERS,depth);
+            level.setBlock(first,drift,18);
+            owner.setShiftKeyDown(true);
+            hog.aiStep();
+            checkLanding(helper,hog,at.y);
+            helper.assertTrue(hog.blockPosition().equals(first)==(depth==4),"hedgehog release at depth "+depth);
+            hog.discard();
+            owner.setShiftKeyDown(false);
+            level.setBlock(first,Blocks.AIR.defaultBlockState(),18);
+
+            var glider=GliderContent.SUGAR_GLIDER.create(level,EntitySpawnReason.COMMAND);
+            glider.snapTo(at.add(1,0,0));
+            glider.tame(owner);
+            helper.assertTrue(level.addFreshEntity(glider),"glider added");
+            var goal=glider.getGoalSelector().getAvailableGoals().stream().map(g->g.getGoal())
+                    .filter(RideShoulderGoal.class::isInstance).findFirst().orElseThrow();
+            helper.assertTrue(goal.canUse(),"glider can approach owner");
+            goal.start();
+            goal.tick();
+            helper.assertTrue(glider.onShoulder(),"glider boarded");
+            level.setBlock(first,drift,18);
+            owner.setShiftKeyDown(true);
+            glider.aiStep();
+            helper.assertTrue(!glider.onShoulder()&&!glider.noPhysics&&glider.isOwnedBy(owner)
+                    &&glider.blockPosition().equals(first)==(depth==4)
+                    &&level.getBlockState(glider.blockPosition().below()).is(Blocks.STONE),"glider release at depth "+depth);
+            glider.discard();
+            owner.setShiftKeyDown(false);
+            level.setBlock(first,Blocks.AIR.defaultBlockState(),18);
+        }
         helper.succeed();
     }
 

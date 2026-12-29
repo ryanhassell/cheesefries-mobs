@@ -11,9 +11,12 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import org.realisticworldgen.fabric.FynbosContent;
 import org.realisticworldgen.fabric.fauna.DesertTortoise;
+import org.realisticworldgen.fabric.fauna.RockHyrax;
 import org.realisticworldgen.fabric.fauna.SnowshoeHare;
 
 import java.util.EnumSet;
@@ -34,6 +37,7 @@ public final class GrazeGoal extends Goal {
     /** Told at each finished bite, with what the patch was worth. */
     private final java.util.function.IntConsumer ate;
     private BlockPos at;
+    private Block hyraxBite;
     private int look,timer,made,walked;
     /** Whether it has had its first bite: after that it drifts from patch to patch with its head still down. */
     private boolean grazing;
@@ -116,8 +120,17 @@ public final class GrazeGoal extends Goal {
             busy.setDoing(grazing?MobBehaviour.Doing.GRAZE:MobBehaviour.Doing.IDLE);
             return;
         }
+        var state=blocks.getBlockState(at);
+        if(mob instanceof RockHyrax) {
+            // Follow this plant through a bite. A broken heath must not turn into a meal of podzol.
+            if(timer==0) hyraxBite=fynbos(state)?state.getBlock():null;
+            if(hyraxBite!=null&&(!state.is(hyraxBite)||mob.getBlockY()!=at.getY())) {
+                stop();
+                return;
+            }
+        }
         // A bush can disappear between selection and the next visible nibble.
-        if(mob instanceof SnowshoeHare&&timer%15==7
+        if((mob instanceof SnowshoeHare||hyraxBite!=null)&&timer%15==7
                 &&(!hungry.getAsBoolean()||worthAt(blocks,at,new BlockPos.MutableBlockPos())<=0)) {
             stop();
             return;
@@ -126,7 +139,6 @@ public final class GrazeGoal extends Goal {
         mob.getNavigation().stop();
         busy.setDoing(MobBehaviour.Doing.GRAZE);
         busy.setDoingPhase(timer/(float)BITE_TICKS);
-        var state=blocks.getBlockState(at);
         boolean upright=mob instanceof SnowshoeHare hare&&hare.grazePlant(state);
         // A bite: the tear and the bits of the plant coming off it, which is all that happens to the plant.
         if(timer%15==7) {
@@ -148,17 +160,22 @@ public final class GrazeGoal extends Goal {
         at=next;
     }
 
+    private static boolean fynbos(BlockState state) {
+        return state.is(FynbosContent.RESTIO)||state.is(FynbosContent.ERICA);
+    }
+
     private int worthAt(BlockGetter blocks,BlockPos pos,BlockPos.MutableBlockPos below) {
         var level=mob.level();
         boolean hare=mob instanceof SnowshoeHare;
         var state=blocks.getBlockState(pos);
-        boolean standing=hare&&!state.isAir()&&SnowshoeHare.standingFood(state);
+        boolean browse=mob instanceof RockHyrax&&fynbos(state);
+        boolean standing=browse||hare&&!state.isAir()&&SnowshoeHare.standingFood(state);
         if(standing||!state.isAir()&&!state.canBeReplaced()) {
-            // Hares browse standing plants like tortoises nibble flowers. Only count a
-            // safe plant at mouth height, never the block underneath it.
+            // Only count a safe plant at mouth height, never the block underneath it.
             if(!(mob instanceof DesertTortoise||standing)||pos.getY()!=mob.getBlockY()||state.isSolid()
                     ||state.is(Blocks.WITHER_ROSE)||!state.getFluidState().isEmpty()) return 0;
-            int bite=worth.applyAsInt(state);
+            // MF-B9: give restio and erica the same worth as short grass and flowers.
+            int bite=browse?2:worth.applyAsInt(state);
             if(bite<=0||!state.getCollisionShape(level,pos).isEmpty()) return 0;
             var support=blocks.getBlockState(below.set(pos).move(0,-1,0));
             return support.getFluidState().isEmpty()&&!support.is(Blocks.MAGMA_BLOCK)

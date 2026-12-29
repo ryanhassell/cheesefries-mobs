@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.120
+# Cheesefries’ Mobs 0.62.121
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Look for **Linked bill spots** along the shoebill’s upper bill. Face the bird and look on your right. This ordinary marking brings Fauna Minecraftia to **553 ordinary and 56 rare forms across 259 species**. Existing birds keep their appearance.
+
+A hungry rock hyrax can nibble erica or restio on level ground near its home rock. The plant and soil stay intact. Shoulder companions look for a landing clear of deep storm powder before stepping down.
+
+## Earlier changes in r136
 
 Fauna Minecraftia now tracks **552 ordinary and 56 rare forms across 259 species**. Look for **Split saddles** on thorny devils, **Broken bars** on olive desert pupfish, **Dark head blotches** on alligator snapping turtles and a **Mottled lower bill** on platypuses. The journal turns the marked platypus so you can see the underside. Existing animals keep their coats.
 
@@ -250,9 +256,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.120 and World Generator 0.15.120. Biomes 0.6.120 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.121 and World Generator 0.15.121. Biomes 0.6.121 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.120.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.121.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -324,7 +330,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.120 · World Generator 0.15.120 · Biomes 0.6.120 · Mobs 0.62.120 · Weather & Effects 0.1.120
+Core 0.14.121 · World Generator 0.15.121 · Biomes 0.6.121 · Mobs 0.62.121 · Weather & Effects 0.1.121
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

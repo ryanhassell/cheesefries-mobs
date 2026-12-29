@@ -638,6 +638,49 @@ public final class InterruptedWildlifeChecks {
         helper.succeed();
     }
 
+    public static void hyraxBrowsesFynbos(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var patch=helper.absolutePos(new BlockPos(3,12,3));
+        var old=level.getBlockState(patch);
+        var soil=level.getBlockState(patch.below());
+        var animal=RockHyraxContent.ROCK_HYRAX.create(level,EntitySpawnReason.COMMAND);
+        animal.snapTo(Vec3.atBottomCenterOf(patch.west()));
+        animal.getRandom().setSeed(847);
+        // Hold appetite open independent of weather and the test world's clock.
+        int[] eaten={0};
+        var goal=new GrazeGoal(animal,animal,.8,()->true,GrazeGoal::forage,worth->eaten[0]+=worth);
+        try {
+            for(var plant:java.util.List.of(org.realisticworldgen.fabric.FynbosContent.RESTIO,
+                    org.realisticworldgen.fabric.FynbosContent.ERICA)) {
+                for(boolean remove:new boolean[]{false,true}) {
+                    var ground=(remove?Blocks.PODZOL:Blocks.COARSE_DIRT).defaultBlockState();
+                    var shrub=plant.defaultBlockState();
+                    level.setBlockAndUpdate(patch.below(),ground);
+                    level.setBlockAndUpdate(patch,shrub);
+                    eaten[0]=0;
+                    int attempts=0;
+                    while(!goal.canUse())helper.assertTrue(++attempts<80,"hyrax finds standing plant");
+                    goal.start();
+                    for(int i=0;i<GrazeGoal.BITE_TICKS-1;i++)goal.tick();
+                    helper.assertTrue(eaten[0]==0&&animal.doing()==org.realisticworldgen.fabric.mob.MobBehaviour.Doing.GRAZE,
+                            "browses before meal");
+                    if(remove)level.setBlockAndUpdate(patch,Blocks.AIR.defaultBlockState());
+                    goal.tick();
+                    helper.assertTrue(eaten[0]==(remove?0:2),"only a complete plant bite feeds the hyrax");
+                    helper.assertTrue(level.getBlockState(patch.below())==ground
+                            &&(remove?level.getBlockState(patch).isAir():level.getBlockState(patch)==shrub),
+                            "no change to shrub or soil");
+                    goal.stop();
+                }
+            }
+        } finally {
+            goal.stop();
+            level.setBlockAndUpdate(patch.below(),soil);
+            level.setBlockAndUpdate(patch,old);
+        }
+        helper.succeed();
+    }
+
     public static void kangarooCanFinishGrazing(GameTestHelper helper) {graze(helper,"kangaroo");}
     public static void grazerLosesPatch(GameTestHelper helper) {graze(helper,"empty");}
     public static void grazerCannotEatThroughStone(GameTestHelper helper) {graze(helper,"covered");}

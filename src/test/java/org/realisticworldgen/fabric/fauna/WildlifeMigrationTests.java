@@ -497,6 +497,11 @@ class WildlifeMigrationTests {
         checkRetiredSlots("thorny_devil");
     }
 
+    @Test void retiredShoebillRecordsCannotGrantLinkedSpots() throws Exception {
+        checkFreshEntry("shoebill");
+        checkRetiredSlots("shoebill");
+    }
+
     @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {
         checkFreshEntry("alligator_snapping_turtle");
         checkRetiredSlots("alligator_snapping_turtle");

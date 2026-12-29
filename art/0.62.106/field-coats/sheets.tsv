@@ -350,3 +350,4 @@ bluegill	field_a	realistic_worldgen:textures/entity/bluegill/male.png	32	20	sele
 bluegill	field_a	realistic_worldgen:textures/entity/bluegill/female.png	32	20	selected
 superb_lyrebird	field_a	realistic_worldgen:textures/entity/superb_lyrebird.png	128	64	selected
 platypus	field_a	realistic_worldgen:textures/entity/platypus.png	64	64	selected
+shoebill	field_a	realistic_worldgen:textures/entity/shoebill.png	128	64	selected

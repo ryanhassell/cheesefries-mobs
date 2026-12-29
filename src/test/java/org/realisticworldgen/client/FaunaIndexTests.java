@@ -40,6 +40,10 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("burrowing_owl");
     }
 
+    @Test void aBoundShoebillPageDoesNotRevealTheLinkedSpots() {
+        assertHiddenUntilSeen("shoebill");
+    }
+
     @Test void aBoundVulturePageDoesNotRevealTheBrokenCollar() {
         assertHiddenUntilSeen("bearded_vulture");
     }

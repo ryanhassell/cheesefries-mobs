@@ -208,6 +208,7 @@ class JournalCoatTests {
                     || key.equals("hedgehog.field_a")
                     || key.equals("desert_tortoise.field_a")
                     || key.equals("alligator_snapping_turtle.field_a")
+                    || key.equals("shoebill.field_a")
                     || key.equals("superb_lyrebird.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
                     || key.equals("gemsbok.field_a") || key.equals("greater_roadrunner.field_a")
@@ -1343,6 +1344,33 @@ class JournalCoatTests {
             else fail("Outside adult coat at "+x+","+y);
         }
         assertTrue(snout >= 6 && head >= 24 && back >= 36);
+    }
+
+    @Test void shoebillSpotsStopAtTheLeftUpperBill() throws IOException {
+        String id = "shoebill";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/shoebill.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Linked bill spots", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/shoebill.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/shoebill.field_a/shoebill.png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        int top = 0, left = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            if (x >= 83 && x <= 84 && y >= 21 && y <= 26) top++;
+            else if ((y == 28 && x >= 86 && x <= 90) || (y == 29 && x == 88)) left++;
+            else fail("Outside left upper bill, including the nostril, hook and lower jaw at " + x + "," + y);
+        }
+        assertEquals(9, top);
+        assertEquals(6, left);
     }
 
     @Test void snapperBlotchesAreConfinedToCrownAndTemples() throws IOException {
