@@ -985,6 +985,20 @@ manta_ray	manta_ray_pup.png:0,40	495569,92526e,b96179,d97587,ea8891,f39da0,fab4b
 manta_ray	manta_ray_pup.png:54,47	495569,92526e,b96179,d97587,ea8891,f39da0,fab4b0,ffcac0	34554.../45666543
 manta_ray	manta_ray_pup.png:75,47	495569,92526e,b96179,d97587,ea8891,f39da0,fab4b0,ffcac0	...45543/34566654
 manta_ray	manta_ray_pup.png:86,44	495569,92526e,b96179,d97587,ea8891,f39da0,fab4b0,ffcac0	3434566776654343
+marmot.field_a	marmot.png:45,0	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	.32./7233/8238
+marmot.field_a	marmot.png:42,3	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	.89/3.7/789
+marmot.field_a	marmot.png:45,3	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	8238/7657/6547/8..8
+marmot.field_a	marmot.png:49,3	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	98./7.3/98.
+marmot.field_a	marmot.png:2,10	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	55
+marmot.field_a	marmot.png:0,12	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	54/8.
+marmot.field_a	marmot.png:4,12	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	45/.8
+marmot.field_a	marmot.png:6,0	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	.3278/87213/32.38/.378./83217/.2732
+marmot.field_a	marmot.png:0,6	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	.73.83/..8231/...73.
+marmot.field_a	marmot.png:11,6	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	2783.8/123.3./.37...
+marmot.field_a	marmot.png:26,0	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	.78.3./83.7.8/.23.37/.7832.
+marmot.field_a	marmot.png:22,4	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	.827/721./.3.8
+marmot.field_a	marmot.png:32,4	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	.378/.823/..7.
+marmot.field_a	marmot.png:36,4	392a24,513b2e,73503a,8d4125,b45b2a,d38441,ae7945,d7a760,f1d298	.3.728/.72.37/.8...8
 meerkat.warm	!pup:8,0	644129,845d36,b18557,b09b7d,caa772,dbbb88	33223/55544/46554/22123/43345/56455/65.53/.5.5.
 meerkat.warm	!pup:32,0	765339,8c6d50,9c896d,b19c7e,c9b18a,ddc5a1	434543/554654/121123/344343/565544/221132
 meerkat.warm	!pup:0,8	5f3f29,84603c,b58355,baa176,d0aa74,e3bf87	2441255./2352.43./453443../554.55..
@@ -3461,3 +3475,6 @@ greater_roadrunner.field_a	greater_roadrunner.png:6,31	fff2d9,e7cfac,c6a785,9c7e
 greater_roadrunner.field_a	greater_roadrunner.png:10,10	fff2d9,e7cfac,c6a785,9c7e64,6c5544,44352d,292c39,181921	...5./63.6./72.73/5.26.
 greater_roadrunner.field_a	greater_roadrunner.png:7,10	fff2d9,e7cfac,c6a785,9c7e64,6c5544,44352d,292c39,181921	5.6/.27/6.5/.3.
 greater_roadrunner.field_a	greater_roadrunner.png:15,10	fff2d9,e7cfac,c6a785,9c7e64,6c5544,44352d,292c39,181921	.55/62./74./.2.
+bearded_vulture.field_a	bearded_vulture:11,16	59616a,424953,2c333a,1d2229,10151a	.2./.34/..3
+bearded_vulture.field_a	bearded_vulture:14,17	59616a,424953,2c333a,1d2229,10151a	43....13/.54..23./..2.....
+bearded_vulture.field_a	bearded_vulture:22,16	59616a,424953,2c333a,1d2229,10151a	.2./44./.2.

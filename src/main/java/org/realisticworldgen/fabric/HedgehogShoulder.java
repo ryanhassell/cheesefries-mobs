@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.fauna.Hedgehog;
+import org.realisticworldgen.fabric.mob.WildlifeGround;
 
 import java.lang.ref.WeakReference;
 import java.util.Map;
@@ -119,6 +120,7 @@ public final class HedgehogShoulder {
         var anchor=owner!=null&&owner.level()==pet.level()&&pet.distanceToSqr(owner)<16?owner:pet;
         var level=pet.level();
         var origin=anchor.blockPosition();
+        boolean companion=WildCompanions.bonded(pet);
         var size=pet.getDimensions(pet.getPose());
         Vec3 underOwner=null,shared=null;
         for(int dy:landingHeights(anchor==pet)) {
@@ -126,11 +128,14 @@ public final class HedgehogShoulder {
                 if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)||!level.getFluidState(cell).isEmpty()) continue;
                 var feet=DismountHelper.findSafeDismountLocation(pet.getType(),level,cell,true);
                 if(feet==null||!openDescent(pet,cell,dy)) continue;
+                if(companion&&WildCompanions.unsafeSupport(pet,cell,level.getBlockState(cell.below()))) continue;
                 var box=size.makeBoundingBox(feet);
                 // A released pet can use a Nether portal immediately. Its empty collision shape passes vanilla dismount checks.
                 if(!DismountHelper.canDismountTo(level,pet,box)||level.getBlockStates(box.deflate(1.0E-6)).anyMatch(state->
                         !state.getFluidState().isEmpty()||state.is(BlockTags.INVALID_SPAWN_INSIDE)||state.is(BlockTags.PORTALS)
-                                ||pet.getType().isBlockDangerous(state))) continue;
+                                ||pet.getType().isBlockDangerous(state)
+                                // The floor under a trap can pass dismount checks with the body inside it.
+                                ||companion&&(state.getBlock() instanceof QuicksandBlock||WildlifeGround.freezingPowder(state)))) continue;
                 if(otherPetAt(pet,box)) {
                     if(shared==null) shared=feet;
                     continue;

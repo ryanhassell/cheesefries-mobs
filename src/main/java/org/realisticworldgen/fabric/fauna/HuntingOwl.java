@@ -215,7 +215,8 @@ public final class HuntingOwl extends PerchBird implements SmallFauna, ShinyChar
             var floor=world.getBlockState(spot.below());
             if(!floor.isFaceSturdy(world,spot.below(),Direction.UP)||getType().isBlockDangerous(floor)
                     ||floor.getBlock() instanceof QuicksandBlock||!floor.getFluidState().isEmpty()
-                    ||floor.is(Blocks.POWDER_SNOW)||floor.is(Blocks.MAGMA_BLOCK)||floor.is(BlockTags.INVALID_SPAWN_INSIDE))continue;
+                    ||floor.is(Blocks.POWDER_SNOW)||floor.is(Blocks.MAGMA_BLOCK)||floor.is(BlockTags.INVALID_SPAWN_INSIDE)
+                    ||WildCompanions.unsafeSupport(this,spot,floor))continue;
             var feet=world.getBlockState(spot);
             if(!feet.isAir()&&!feet.is(Blocks.SNOW)&&!feet.is(Blocks.SHORT_GRASS)&&!feet.is(Blocks.TALL_GRASS))continue;
             var shape=feet.getCollisionShape(world,spot);

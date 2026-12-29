@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 597 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 599 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 541 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 543 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -107,6 +107,10 @@ Look for broken brown bars below a Snowy Owl’s white face and across its wings
 Look along the flank of a springbok. On a **Swept flank band**, the chestnut stripe curves up ahead of the rear leg. On an adult gemsbok with **Broad cheek bars**, black bars meet above the white muzzle.
 
 Watch a Greater Roadrunner when it pauses. On a bird with a **Streaked breast**, dark lines run from the pale throat onto the chest and stop above the buff belly. [Greater Roadrunners naturally have dark streaks](https://www.allaboutbirds.org/guide/Greater_Roadrunner/id/). In the game, one new bird in sixteen gets these bolder markings. Birds already in your world keep their original plumage.
+
+A **Rusty snout** becomes visible when a marmot grows up. Look for a rust-colored patch around the nose and dark flecks across the back. Those markings stay with the animal wherever it goes. Only the flecks it shakes onto the ground can point to nearby gold.
+
+Watch a Bearded Vulture from the front. The **Broken collar** slopes down from both shoulders and leaves a pale gap below the beard. The [dark band across the upper breast](https://www.vertebradosibericos.org/aves/identificacion/gypbarid.html) varies among birds. In the game, one in sixteen new vultures has this marking. Look for the same dark feathers when the breast turns ochre. Both colors count as the same sighting.
 
 The black tail tip marks a [stoat](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/stoat) in both coats. Winter ermine is more common on snowy ground and in places cold enough for snow. Look for a chestnut back and cream belly in milder taiga. Both are ordinary entries. Each stoat keeps its first coat when it moves or the weather changes.
 

@@ -963,6 +963,36 @@ public class OuterSpawnGameTests {
     }
 
     @GameTest
+    public void quartzOreRaisesTheAmberSpireWithoutChangingItsCoat(GameTestHelper h) {
+        var nether = h.getLevel().getServer().getLevel(Level.NETHER);
+        var floor = new BlockPos(48, 197, 48);
+        var saved = nether.getBlockState(floor);
+        int flags = Block.UPDATE_SKIP_ALL_SIDEEFFECTS;
+        var mimic = OuterFaunaContent.Species.GEODE_MIMIC.type().create(nether, EntitySpawnReason.NATURAL);
+        mimic.setUUID(new java.util.UUID(0, 87)); // Ordinary pale slot on the original UUID roll.
+        try {
+            for (var block : List.of(Blocks.NETHERRACK, Blocks.NETHER_QUARTZ_ORE, Blocks.NETHERRACK)) {
+                nether.setBlock(floor, block.defaultBlockState(), flags);
+                // Hold the position constant so only the block underfoot changes.
+                for (int tick = 0; tick < 30; tick++) {
+                    mimic.snapTo(Vec3.atBottomCenterOf(floor.above()));
+                    mimic.setDeltaMovement(Vec3.ZERO);
+                    mimic.tickCount++;
+                    mimic.aiStep();
+                }
+                boolean open = block == Blocks.NETHER_QUARTZ_ORE;
+                h.assertTrue(mimic.charge(1) == (open ? 1 : 0), "crystal display follows quartz ore");
+                h.assertTrue("pale".equals(WildlifeJournal.form("geode_mimic", mimic))
+                        && !RareCoat.present(mimic), "display does not change Amber vein");
+            }
+        } finally {
+            nether.setBlock(floor, saved, flags);
+            mimic.discard();
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void geodeMimicFoldsForPickaxesButTrustsQuartz(GameTestHelper helper) {
         var world=helper.getLevel();
         var nether=world.getServer().getLevel(Level.NETHER);

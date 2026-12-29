@@ -27,7 +27,15 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.Meat;
 
 /** Lammergeier. An ossuary is a real, open flight path over a flat stone. */
-public final class Vulture extends ForestBird {
+public final class Vulture extends ForestBird implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh = freshCoat;
+        freshCoat = false;
+        return fresh;
+    }
+
     private static final EntityDataAccessor<Integer> STAGE=SynchedEntityData.defineId(Vulture.class,EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> RUST=SynchedEntityData.defineId(Vulture.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Boolean> BATHING=SynchedEntityData.defineId(Vulture.class,EntityDataSerializers.BOOLEAN);
@@ -62,6 +70,8 @@ public final class Vulture extends ForestBird {
         if(slab!=null)out.putLong("Ossuary",slab.asLong());
     }
     @Override protected void readAdditionalSaveData(ValueInput in) {
+        // A resident from before the collar was added can have no saved field slot.
+        freshCoat = false;
         super.readAdditionalSaveData(in);
         long pos=in.getLongOr("Ossuary",Long.MIN_VALUE);
         slab=pos==Long.MIN_VALUE?null:BlockPos.of(pos);

@@ -2486,7 +2486,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("sable", "reindeer", "hippo", "gemsbok", "gharial", "snowy_owl", "greater_roadrunner", "springbok", "stoat")) {
+        for (String id : java.util.List.of("sable", "reindeer", "hippo", "marmot", "gemsbok", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2497,10 +2497,12 @@ public class FormLifecycleGameTests {
                 var type = switch (id) {
                     case "reindeer" -> org.realisticworldgen.fabric.HerdContent.REINDEER;
                     case "hippo" -> HippoContent.HIPPO;
+                    case "marmot" -> MarmotContent.MARMOT;
                     case "springbok" -> SpringbokContent.TYPE;
                     case "gemsbok" -> GemsbokContent.TYPE;
                     case "snowy_owl" -> HuntingOwls.SNOWY;
                     case "greater_roadrunner" -> RoadrunnerContent.TYPE;
+                    case "bearded_vulture" -> VultureContent.TYPE;
                     case "stoat" -> StoatContent.TYPE;
                     case "sable" -> SmallFaunaContent.SABLE;
                     default -> GharialContent.TYPE;
@@ -2518,7 +2520,7 @@ public class FormLifecycleGameTests {
                 var loaded = type.create(level, EntitySpawnReason.LOAD);
                 loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
                 String expected = hit ? "field_a" : "base";
-                String firstForm = id.equals("gemsbok") ? "base" : expected;
+                String firstForm = id.equals("gemsbok") || id.equals("marmot") ? "base" : expected;
                 h.assertTrue(loaded.getUUID().equals(uuid) && firstForm.equals(WildlifeJournal.form(id, loaded)),
                         id + " before first admission");
                 if (loaded instanceof AgeableMob calf) {
@@ -2553,13 +2555,85 @@ public class FormLifecycleGameTests {
         h.succeed();
     }
 
+    private static void checkBirdMark(GameTestHelper h, String id, Entity bird, int stored, boolean visible) {
+        var skin = WildlifeMorphs.skinPalette(bird);
+        h.assertTrue(savedFieldCoat(h, bird) == stored && !WildlifeMorphs.eligible(bird) && !RareCoat.present(bird)
+                && (visible ? "field_a" : "base").equals(WildlifeJournal.form(id, bird))
+                && (visible ? skin != null && (id + ".field_a").equals(skin.design()) : skin == null),
+                id + " coat " + stored + ", visible=" + visible);
+    }
+
     private static void checkBurrowingOwl(GameTestHelper h, BurrowingOwl owl, int stored) {
-        boolean visible = stored == 9 && !owl.isBaby();
-        var skin = WildlifeMorphs.skinPalette(owl);
-        h.assertTrue(savedFieldCoat(h, owl) == stored && !WildlifeMorphs.eligible(owl) && !RareCoat.present(owl)
-                && (visible ? "field_a" : "base").equals(WildlifeJournal.form("burrowing_owl", owl))
-                && (visible ? skin != null && "burrowing_owl.field_a".equals(skin.design()) : skin == null),
-                "burrowing owl coat " + stored + " at age " + owl.getAge());
+        checkBirdMark(h, "burrowing_owl", owl, stored, stored == 9 && !owl.isBaby());
+    }
+
+    static void duringOchreBath(GameTestHelper h, Vulture bird, Runnable check) {
+        var level = h.getLevel();
+        var iron = bird.blockPosition().below();
+        var water = iron.south();
+        var floor = level.getBlockState(iron);
+        var edge = level.getBlockState(water);
+        var bath = new VultureBath(bird);
+        try {
+            level.setBlock(iron, Blocks.IRON_ORE.defaultBlockState(), 18);
+            level.setBlock(water, Blocks.WATER.defaultBlockState(), 18);
+            bird.setOnGround(true);
+            bird.updateStain();
+            h.assertTrue(bird.stained() && bath.canUse(), "wet iron offers an ochre bath");
+            bath.start();
+            bath.tick();
+            h.assertTrue(bird.bathing(), "vulture started bathing");
+            check.run();
+        } finally {
+            bath.stop();
+            level.setBlock(water, edge, 18);
+            level.setBlock(iron, floor, 18);
+        }
+    }
+
+    @GameTest
+    public void vultureCollarsSurviveBathingAndReloadWithoutSavingOchre(GameTestHelper h) {
+        var level = h.getLevel();
+        String id = "bearded_vulture";
+        var feet = h.absolutePos(new BlockPos(3, 19, 3)); // Clear wing room above the chamber.
+        for (boolean hit : new boolean[]{false, true}) {
+            var bird = VultureContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            bird.snapTo(Vec3.atBottomCenterOf(feet), 0, 0);
+            bird.setUUID(new UUID(0x56554c54, hit ? 2000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(bird.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(bird.getUUID()) == stored, "independent vulture draw");
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, bird, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkBirdMark(h, id, old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(bird), "admit vulture");
+            try {
+                h.assertFalse(bird.claimFreshCoat(), "admission consumed the draw");
+                checkBirdMark(h, id, bird, stored, hit);
+                duringOchreBath(h, bird, () -> {
+                    checkBirdMark(h, id, bird, stored, hit);
+                    var copy = (Vulture) reload(h, bird);
+                    copy.setUUID(new UUID(0x56554c54, hit ? 0 : 2000));
+                    ShinyCharm.onSpawn(level, copy);
+                    h.assertFalse(copy.stained() || copy.bathing(), "ochre and bathing are transient");
+                    checkBirdMark(h, id, copy, stored, hit);
+                    copy.setOnGround(true);
+                    copy.updateStain();
+                    h.assertTrue(copy.stained(), "landing samples wet iron again");
+                    checkBirdMark(h, id, copy, stored, hit);
+                });
+                h.assertTrue(bird.stained() && !bird.bathing(), "ochre outlasts the bath");
+                bird.setOnGround(false);
+                bird.updateStain();
+                bird.setOnGround(true);
+                bird.updateStain();
+                h.assertFalse(bird.stained(), "dry landing clears ochre");
+                checkBirdMark(h, id, bird, stored, hit);
+            } finally { bird.discard(); }
+        }
+        h.succeed();
     }
 
     @GameTest
@@ -3024,6 +3098,55 @@ public class FormLifecycleGameTests {
                         && t.form().equals(WildlifeJournal.form("gemsbok", restored))
                         && java.util.Objects.equals(WildlifeMorphs.skinPalette(restored),
                                 WildlifeMorphs.skinPalette("gemsbok", t.form())), "grown " + t);
+            } finally {
+                animal.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void marmotsRevealTheirSavedRustySnoutsOnlyAfterGrowth(GameTestHelper h) {
+        var level = h.getLevel();
+        var type = MarmotContent.MARMOT;
+        var dam = type.create(level, EntitySpawnReason.NATURAL);
+        var sire = type.create(level, EntitySpawnReason.NATURAL);
+        record Trial(int low, boolean pup, String form, int saved) {}
+        for (var t : java.util.List.of(new Trial(7000, true, "field_a", 9),
+                new Trial(4, true, "base", 8), new Trial(0, false, "base", 8),
+                new Trial(12004, false, "field_a", 9))) {
+            var animal = t.pup() ? (Marmot) dam.getBreedOffspring(level, sire)
+                    : type.create(level, EntitySpawnReason.NATURAL);
+            animal.setUUID(new UUID(0x44454552, t.low()));
+            animal.setBaby(t.pup());
+            animal.snapTo(center(h), 0, 0);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (Marmot) withOldCoat(h, animal, raw);
+                old.setAge(0);
+                ShinyCharm.onSpawn(level, old);
+                h.assertTrue(savedFieldCoat(h, old) == raw && !RareCoat.present(old)
+                        && "base".equals(WildlifeJournal.form("marmot", old))
+                        && WildlifeMorphs.skinPalette(old) == null, "old marmot " + raw + t);
+            }
+            h.assertTrue(level.addFreshEntity(animal), "admit " + t);
+            try {
+                h.assertTrue(!animal.claimFreshCoat() && !WildlifeMorphs.eligible(animal),
+                        "one ordinary draw without rare eligibility " + t);
+                var restored = (Marmot) reload(h, animal);
+                String now = t.pup() ? "base" : t.form();
+                for (var sample : java.util.List.of(animal, restored)) {
+                    h.assertTrue(sample.isBaby() == t.pup() && savedFieldCoat(h, sample) == t.saved()
+                            && !RareCoat.present(sample) && now.equals(WildlifeJournal.form("marmot", sample))
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette(sample),
+                                    WildlifeMorphs.skinPalette("marmot", now)), "stored and visible " + t);
+                }
+                restored.setAge(0);
+                restored.setUUID(new UUID(0x44454552, t.saved() == 9 ? 4 : 12004));
+                ShinyCharm.onSpawn(level, restored);
+                h.assertTrue(savedFieldCoat(h, restored) == t.saved() && !RareCoat.present(restored)
+                        && t.form().equals(WildlifeJournal.form("marmot", restored))
+                        && java.util.Objects.equals(WildlifeMorphs.skinPalette(restored),
+                                WildlifeMorphs.skinPalette("marmot", t.form())), "grown " + t);
             } finally {
                 animal.discard();
             }

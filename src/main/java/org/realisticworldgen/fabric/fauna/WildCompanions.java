@@ -19,6 +19,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -29,10 +30,14 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.PowderSnowBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.Squirrel;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.Mind;
+import org.realisticworldgen.fabric.mob.WildlifeGround;
 
 /** Companionship for species with their own locomotion and growth hierarchies.
  * A meal and a change of posture each send one timestamp, never a packet per frame. */
@@ -226,6 +231,14 @@ public final class WildCompanions {
         }
     }
 
+    /** A full drift can report a sturdy top without supporting this animal. Check a brittle
+     * lid only over a real drop, and only for companions whose steps can crack it. */
+    public static boolean unsafeSupport(Mob pet,BlockPos feet,BlockState floor) {
+        if(WildlifeGround.freezingPowder(floor))return !PowderSnowBlock.canEntityWalkOnPowderSnow(pet);
+        return pet.level() instanceof ServerLevel level&&WildlifeGround.brittleDrop(level,feet,floor)
+                &&!pet.is(EntityTypeTags.DOES_NOT_BREAK_BRITTLE_ICE)&&level.getGameRules().get(GameRules.MOB_GRIEFING);
+    }
+
     private static final int[] LANDING_Y={0,1,-1};
 
     /** Try a loaded, dry landing spot. Never take a pet across dimensions or out of a lead. */
@@ -250,7 +263,7 @@ public final class WildCompanions {
                         ||ground.is(net.minecraft.tags.BlockTags.INVALID_SPAWN_INSIDE)||ground.is(Blocks.POWDER_SNOW)
                         ||!ground.isFaceSturdy(level,at.below(),Direction.UP)||ground.is(Blocks.MAGMA_BLOCK)
                         ||ground.is(Blocks.CAMPFIRE)||ground.is(Blocks.SOUL_CAMPFIRE)
-                        ||ground.is(Blocks.CACTUS)||!ground.getFluidState().isEmpty())continue;
+                        ||ground.is(Blocks.CACTUS)||!ground.getFluidState().isEmpty()||unsafeSupport(mob,at,ground))continue;
                 var shape=surface.getCollisionShape(level,at);
                 Vec3 spot=Vec3.atBottomCenterOf(at).add(0,shape.isEmpty()?0:shape.max(Direction.Axis.Y),0);
                 var box=mob.getBoundingBox().move(spot.subtract(mob.position()));

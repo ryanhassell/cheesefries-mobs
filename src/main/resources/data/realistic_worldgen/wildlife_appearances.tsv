@@ -18,6 +18,7 @@ barn_owl.pale	field	*	Spotted breast	Small black spots lie well apart on the pal
 basalt_sentinel.warm	lore	*	Kiln bronze	Copper dust catches in the plates of sentinels that guard old smelters.	-
 basalt_sentinel.pale	lore	*	Magma seams	Amber seams preserve the glow of the vent where this sentinel cooled.	-
 basalt_sentinel.shiny	lore	*	Verdigris guard	A green patina traces the plates of an ancient watchkeeper.	-
+bearded_vulture.field_a	field	base	Broken collar	Two narrow rows of dark feathers slope down from the shoulders, leaving a gap across the upper breast.	https://www.vertebradosibericos.org/aves/identificacion/gypbarid.html
 beaver.warm	field	*	Reddish brown	Reddish brown fur covers the cheeks and flanks, with deeper brown showing in the folds.	https://www.umass.edu/agriculture-food-environment/sites/ag.umass.edu/files/interest-topic-pdfs/beavers.pdf#page=3
 beaver.pale	field	*	Blond brown	Tufts of straw-brown hair lighten the back above the dark paws and tail.	https://www.dnr.sc.gov/wildlife/species/beaver.html
 beaver.shiny	field	*	Piebald	Uneven white patches cross the brown shoulders and flanks.	https://martinezbeavers.org/a-rare-beaver-sight-to-see/
@@ -56,7 +57,7 @@ garter_snake.pale	field	*	Checkered	Dark checks lie between a pale stripe down t
 garter_snake.shiny	field	*	San Francisco	A red crown and a pale stripe down the back distinguish the San Francisco garter snake.	https://www.fws.gov/species/san-francisco-garter-snake-thamnophis-sirtalis-tetrataenia
 gemsbok.field_a	field	base	Broad cheek bars	On adults, black cheek bars widen below the eyes and meet a dark triangle above the white muzzle.	https://commons.wikimedia.org/wiki/File:Gemsboks_%28Oryx_gazella%29_%286491935809%29_%28cropped%29.jpg
 geode_mimic.warm	lore	*	Copper rind	A warm metal crust helps this mimic pass for a copper nodule.	-
-geode_mimic.pale	lore	*	Amber vein	Pale amber seams glint through an otherwise dull shell.	-
+geode_mimic.pale	lore	*	Amber vein	Pale amber seams glint through an otherwise dull shell. On Nether quartz ore, watch the tallest crystal rise. Its honey-gold base fades to a lemon-yellow tip.	-
 geode_mimic.shiny	lore	*	Sea glass	Green crystal in the shell is the last trace of a sea beneath the stone.	-
 gerenuk.warm	field	*	Brown knee tufts	Brown tufts mark the knees of this fawn-colored gerenuk.	https://upload.wikimedia.org/wikipedia/commons/5/59/Catalogue_of_the_ungulate_mammals_in_the_British_Museum_%28Natural_History%29_%28IA_catalogueofungul03brit%29.pdf#page=133
 gharial.field_a	field	base	Tail blotches	A broad dark blotch on each side of the tail gives way to a smaller one near the tip.	https://besjournals.onlinelibrary.wiley.com/doi/10.1111/j.1365-2664.2012.02189.x
@@ -79,6 +80,7 @@ lynx.shiny	field	*	Open rosettes	The rosettes on this lynx’s sides have dark r
 malayan_colugo.warm	field	*	Rufous mottled	Buff blotches spread across the reddish brown back and onto the folds of the gliding membrane.	https://www.mybis.gov.my/art/338
 maned_wolf.shiny	field	*	Dark throat	Look for a dark throat, black legs and a white tail tip.	https://canids.org/wp-content/uploads/cbc/cbc_20-10.pdf#page=1
 manta_ray.shiny	field	base,chevron_b	Pink belly	Watch as the ray banks. Dark wings frame a rose-pink belly.	https://ladyelliot.com.au/blog/the-world-is-tickled-pink-for-inspector-clouseau/
+marmot.field_a	field	base	Rusty snout	A rusty patch frames the dark nose of this adult marmot. Brown flecks break up the golden fur along its back.	https://publikace.nm.cz/file/bb26e0998f8ef8a5c3859f63833b27c8/18271/027-138_Krystufek.pdf#page=59
 meerkat.warm	field	*	Grey-flecked	Gray flecks show between the short dark bars across this meerkat's fawn back.	https://www.sanbi.org/animal-of-the-week/meerkat/
 minecraft_bat.shiny	field	base	White wingtips	Look for a patch of white at the tip of each dark wing.	https://www.biologicaldiversity.org/publications/papers/coastal_tailed_frog_2008.pdf#page=1
 minecraft_bee.real_a	field	base	Yellow side spots	A small gold spot marks each side of the brown abdomen. Look for the dark gap across the back.	https://www.mdpi.com/2075-4450/15/4/213

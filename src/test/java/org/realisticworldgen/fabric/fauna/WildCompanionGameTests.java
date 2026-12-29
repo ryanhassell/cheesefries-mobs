@@ -13,9 +13,13 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrackingIceBlock;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.PowderSnowLayerBlock;
+import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.WildPrey;
 import java.util.Map;
@@ -120,6 +124,43 @@ public class WildCompanionGameTests {
             owner.setPos(owner.position().add(100,0,0));
             pet.aiStep();
             h.assertTrue(!CompanionShoulder.riding(pet)&&pet.distanceToSqr(owner)>6400,id+" lands locally");
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void shoulderCompanionsAvoidQuicksandOnReleaseAndReload(GameTestHelper h) {
+        var level=h.getLevel();
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        var start=h.absolutePos(new BlockPos(3,3,3));
+        var trap=start.east();
+        for(int x=1;x<=5;x++)for(int z=1;z<=5;z++)h.setBlock(new BlockPos(x,2,z),Blocks.STONE);
+        level.setBlockAndUpdate(trap,WorldgenContent.QUICKSAND.defaultBlockState());
+        // Feet stay on dry ground. The left shoulder projects just over the adjacent bank.
+        owner.snapTo(Vec3.atBottomCenterOf(start).add(.15,0,0));
+        owner.yBodyRot=owner.yBodyRotO=0;
+        for(String id:java.util.List.of("barn_owl","snowy_owl","squirrel","sable","stoat","american_pika",
+                "lesser_egyptian_jerboa")) {
+            var pet=create(h,id);
+            WildCompanions.bond(pet,owner);
+            owner.setShiftKeyDown(false);
+            WildCompanions.offer(owner,MAIN_HAND,pet);
+            owner.setShiftKeyDown(true);
+            WildCompanions.offer(owner,MAIN_HAND,pet);
+            owner.setShiftKeyDown(false);
+            pet.aiStep();
+            h.assertTrue(CompanionShoulder.occupies(pet,owner,true)&&pet.blockPosition().equals(trap.above()),
+                    id+" carried above the bank");
+            var restored=reload(h,pet);
+            owner.setShiftKeyDown(true);
+            for(var rider:java.util.List.of(pet,restored)) {
+                rider.aiStep();
+                var pos=rider.blockPosition();
+                h.assertTrue(!CompanionShoulder.riding(rider)&&!rider.noPhysics&&WildCompanions.staying(rider)
+                        &&owner.getUUID().equals(WildCompanions.ownerId(rider)),id+" released with stay order");
+                h.assertTrue(level.getBlockState(pos).isAir()&&level.getBlockState(pos.below()).is(Blocks.STONE),
+                        id+" needs clear feet on dry ground, landed at "+pos);
+            }
         }
         h.succeed();
     }
@@ -257,6 +298,55 @@ public class WildCompanionGameTests {
         h.assertTrue(!CompanionShoulder.riding(loaded)&&!loaded.noPhysics&&loaded.getY()==owner.getY()
                 &&hog.onShoulder()&&CompanionShoulder.occupies(left,owner,true),
                 "the old rider lands without evicting either live pet");
+        h.succeed();
+    }
+
+    @GameTest
+    public void shoulderReleaseKeepsShallowSnowButAvoidsFreezingDepth(GameTestHelper h) {
+        var level=h.getLevel();
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        for(int x=1;x<=5;x++)for(int z=1;z<=5;z++)h.setBlock(new BlockPos(x,2,z),Blocks.STONE);
+        var start=h.absolutePos(new BlockPos(3,3,3));
+        owner.snapTo(Vec3.atBottomCenterOf(start));
+        for(int depth:new int[]{4,5,8}) {
+            var drift=WorldgenContent.POWDER_SNOW_LAYER.defaultBlockState().setValue(PowderSnowLayerBlock.LAYERS,depth);
+            level.setBlock(start.east(),drift,18);
+            var pet=create(h,"stoat");
+            WildCompanions.bond(pet,owner);
+            owner.setShiftKeyDown(true);
+            WildCompanions.offer(owner,MAIN_HAND,pet);
+            owner.setShiftKeyDown(false);
+            pet.aiStep();
+            h.assertTrue(CompanionShoulder.riding(pet),"stoat boarded");
+            owner.setShiftKeyDown(true);
+            pet.aiStep();
+            h.assertTrue(!CompanionShoulder.riding(pet)&&!pet.noPhysics
+                    &&(pet.blockPosition().equals(start.east())==(depth==4))
+                    &&level.getBlockState(pet.blockPosition().below()).is(Blocks.STONE),"release at depth "+depth);
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void recallAndOwlPerchNeedSupportThatWillHold(GameTestHelper h) {
+        var level=h.getLevel();
+        var owner=h.makeMockPlayer(GameType.SURVIVAL);
+        var near=h.absolutePos(new BlockPos(3,5,3));
+        owner.snapTo(Vec3.atBottomCenterOf(near));
+        var owl=(HuntingOwl)create(h,"barn_owl");
+        WildCompanions.bond(owl,owner);
+        var floor=near.east(2).below();
+        var lid=Blocks.BRITTLE_ICE.defaultBlockState().setValue(CrackingIceBlock.AGE,CrackingIceBlock.MAX_AGE);
+        var powder=WorldgenContent.POWDER_SNOW_LAYER.defaultBlockState().setValue(PowderSnowLayerBlock.LAYERS,8);
+        for(var state:java.util.List.of(Blocks.MAGMA_BLOCK.defaultBlockState(),Blocks.POWDER_SNOW.defaultBlockState(),
+                powder,lid,Blocks.ICE.defaultBlockState())) {
+            level.setBlock(floor.below(),state==powder?Blocks.STONE.defaultBlockState():Blocks.AIR.defaultBlockState(),18);
+            level.setBlock(floor,state,18);
+            owl.snapTo(owner.position().add(15,0,0));
+            boolean safe=state.is(Blocks.ICE)||state==lid&&!level.getGameRules().get(GameRules.MOB_GRIEFING);
+            h.assertTrue((owl.landing(level,near)!=null)==safe,"owl perch on "+state);
+            h.assertTrue(WildCompanions.catchUp(owl,owner)==safe,"recall onto "+state);
+        }
         h.succeed();
     }
 

@@ -33,14 +33,22 @@ class FaunaIndexTests {
     }
 
     @Test void aBoundBurrowingOwlPageDoesNotRevealWhiteSpotting() {
-        var index = new FaunaIndex(java.util.Set.of("burrowing_owl"));
-        var standard = new Entry("burrowing_owl", "base", false, "", 0, 0);
-        var hidden = new Entry("burrowing_owl", "field_a", false, "", 0, 0);
+        assertHiddenUntilSeen("burrowing_owl");
+    }
+
+    @Test void aBoundVulturePageDoesNotRevealTheBrokenCollar() {
+        assertHiddenUntilSeen("bearded_vulture");
+    }
+
+    private static void assertHiddenUntilSeen(String id) {
+        var index = new FaunaIndex(java.util.Set.of(id));
+        var standard = new Entry(id, "base", false, "", 0, 0);
+        var hidden = new Entry(id, "field_a", false, "", 0, 0);
         index.refresh(List.of(hidden, standard), WORLD);
         assertEquals("base", index.portrait(index.animal()));
         assertEquals(0, index.formsFound());
-        var spotted = new Entry("burrowing_owl", "field_a", true, WORLD, 14, 7);
-        index.refresh(List.of(spotted, standard), WORLD);
+        var marked = new Entry(id, "field_a", true, WORLD, 14, 7);
+        index.refresh(List.of(marked, standard), WORLD);
         assertEquals("field_a", index.portrait(index.animal()));
         assertEquals(1, index.formsFound());
     }
@@ -446,6 +454,43 @@ class FaunaIndexTests {
             }
         }
         assertTrue(notes > 0);
+    }
+
+    @Test void amberVeinClueBelongsOnlyToTheReadersDiscoveredLore() throws IOException {
+        var font = sixPixelFont();
+        String id = "geode_mimic";
+        String nether = "minecraft:the_nether";
+        var hidden = new Entry(id, "pale", false, "", 0, 0);
+        var journal = new FaunaIndex(java.util.Set.of(id));
+        var copper = new Entry(id, "warm", true, nether, 4, 7);
+        var glass = new Entry(id, "shiny", true, nether, 5, 7);
+        journal.refresh(List.of(copper, hidden, glass), nether);
+        assertTrue(journal.bound(journal.animal()));
+        assertTrue(journal.animal().forms().contains(hidden));
+        var mark = FieldMarks.describe(id, "pale");
+        assertTrue(mark.lore());
+        assertEquals("Amber vein", mark.label());
+        assertEquals("-", mark.reference());
+        var amber = new Entry(id, "pale", true, nether, 6, 7);
+        assertNull(WildlifeRecord.forEntry(amber));
+        assertEquals("", LocalMarkings.hint(amber));
+        assertFalse(FaunaMinecraftiaScreen.localNoteAt(amber, 234, 27));
+        for (boolean enlarged : new boolean[]{false, true}) {
+            assertTrue(FaunaMinecraftiaScreen.fieldNoteLines(font, hidden, 173, enlarged).isEmpty());
+            var text = new StringBuilder();
+            for (var line : FaunaMinecraftiaScreen.fieldNoteLines(font, amber, 173, enlarged)) {
+                line.accept((i, style, cp) -> { text.appendCodePoint(cp); return true; });
+            }
+            String shown = text.toString().replace(" ", "");
+            assertTrue(shown.contains("Netherquartzore") && shown.contains("lemon-yellowtip"));
+        }
+        journal.refresh(List.of(copper, amber, glass), nether);
+        assertEquals("", LocalMarkings.notes(journal.animal()));
+        for (var entry : publishedForms()) {
+            var other = FieldMarks.describe(entry.species(), entry.form());
+            if (other != null && other.note().contains("lemon-yellow tip"))
+                assertEquals("geode_mimic.pale", entry.species() + "." + entry.form());
+        }
     }
 
     @Test void onlyTwelveDocumentedOrdinaryLooksHaveLocalNotesAcrossModelViews() throws IOException {

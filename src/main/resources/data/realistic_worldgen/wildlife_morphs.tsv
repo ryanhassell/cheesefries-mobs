@@ -17,7 +17,7 @@ badger	base,warm	shiny	ink	-	standard
 barn_owl	base,warm,pale	-	ink	ink	-
 basalt_sentinel	base,warm,pale	shiny	bronze	amber	legacy
 bat_colony	base	-	-	-	-
-bearded_vulture	base	-	-	-	-
+bearded_vulture	base,field_a	-	ink	-	-
 beaver	base,warm,pale	shiny	ink	ink	legacy
 beluga	base	-	-	-	-
 bighorn_sheep	base,warm	-	ink	-	-
@@ -111,7 +111,7 @@ maned_wolf	base	shiny	-	-	legacy
 manta_ray	base,chevron_b,black	shiny	-	-	standard
 marine_hatchetfish	base	-	-	-	-
 marine_iguana	base	-	-	-	-
-marmot	base	-	-	-	-
+marmot	base,field_a	-	ink	-	-
 meerkat	base,warm	-	ink	-	-
 midnight_parrotfish	base	-	-	-	-
 minecraft_allay	base	-	-	-	-

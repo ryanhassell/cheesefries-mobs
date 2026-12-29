@@ -67,7 +67,15 @@ import java.util.function.IntBinaryOperator;
  *  <p>THE RENDER CONTRACT: {@link #work()} (IDLE, GRAZE, SENTRY, WHISTLE: the server decides), {@link #sink()} (0 to 1, under the ground) and
  *  {@link #individual()}; the walk and the bolt are read from the speed on the client. */
 public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Burrower,MobBehaviour.Busy,MobBehaviour.Alarmable,
-        SentinelGoal.Sentry,SettGoal.Home {
+        SentinelGoal.Sentry,SettGoal.Home,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     public enum Work {IDLE,GRAZE,SENTRY,WHISTLE}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Marmot.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> SINK=SynchedEntityData.defineId(Marmot.class,EntityDataSerializers.BYTE);
@@ -379,6 +387,7 @@ public final class Marmot extends Animal implements Mind.Holder,MobBehaviour.Bur
         if(owner!=null) output.putString("Owner",owner.toString());
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         mind().load(input);
         var text=input.getStringOr("Owner","");

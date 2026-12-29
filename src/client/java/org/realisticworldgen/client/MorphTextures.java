@@ -139,6 +139,7 @@ public final class MorphTextures {
                 || !source.getPath().startsWith("textures/entity/")) return null;
         String key = palette.design();
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
+        if (key.equals("marmot.field_a") && !MarmotRenderer.skin(false).equals(source)) return null;
         int split = key.indexOf('.');
         String species = split < 0 ? key : key.substring(0, split);
         String form = split < 0 ? "shiny" : key.substring(split + 1);

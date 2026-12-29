@@ -1,0 +1,26 @@
+@art 1
+@name collar
+@kind flat
+@size 128x64
+@palette-limit 4-6
+[palette base]
+1 = 59616a feather.light
+2 = 424953 feather.mid
+3 = 2c333a feather.shade
+4 = 1d2229 feather.dark
+5 = 10151a feather.ink
+
+[breast.right 3x3 @ 11,16]
+.2.
+.34
+..3
+
+[breast.front 8x3 @ 14,17]
+43....13
+.54..23.
+..2.....
+
+[breast.left 3x3 @ 22,16]
+.2.
+44.
+.2.

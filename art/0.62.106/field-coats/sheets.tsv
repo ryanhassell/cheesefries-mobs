@@ -96,6 +96,7 @@ malayan_colugo	warm	realistic_worldgen:textures/entity/malayan_colugo.png	64	64	
 manta_ray	shiny	realistic_worldgen:textures/entity/manta_ray/manta_ray_chevron_a.png	128	96	all
 manta_ray	shiny	realistic_worldgen:textures/entity/manta_ray/manta_ray_chevron_b.png	128	96	all
 manta_ray	shiny	realistic_worldgen:textures/entity/manta_ray/manta_ray_pup.png	128	64	selected
+marmot	field_a	realistic_worldgen:textures/entity/marmot/marmot.png	64	32	selected
 meerkat	warm	realistic_worldgen:textures/entity/meerkat/meerkat.png	64	64	all
 meerkat	warm	realistic_worldgen:textures/entity/meerkat/meerkat_pup.png	64	32	selected
 minecraft_bat	shiny	minecraft:textures/entity/bat/bat.png	32	32	all
@@ -334,3 +335,5 @@ ptarmigan	field_a	realistic_worldgen:textures/entity/ptarmigan/ptarmigan.png	64	
 sable	field_a	realistic_worldgen:textures/entity/sable/sable.png	64	32	selected
 hedgehog	field_a	realistic_worldgen:textures/entity/hedgehog/hedgehog.png	64	64	selected
 greater_roadrunner	field_a	realistic_worldgen:textures/entity/greater_roadrunner.png	64	64	selected
+bearded_vulture	field_a	realistic_worldgen:textures/entity/bearded_vulture.png	128	64	selected
+bearded_vulture	field_a	realistic_worldgen:textures/entity/bearded_vulture_ochre.png	128	64	selected

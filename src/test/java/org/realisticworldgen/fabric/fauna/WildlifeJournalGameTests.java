@@ -439,6 +439,45 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void visibleVultureCollarsEarnTheirOwnEntryEvenInOchre(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var book = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = book.getCriterion("bearded_vulture.base");
+        var collar = book.getCriterion("bearded_vulture.field_a");
+        h.assertTrue(base != null && collar != null, "both vulture entries");
+        var from = h.absolutePos(new BlockPos(3, 18, 1));
+        player.snapTo(Vec3.atBottomCenterOf(from), 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        for (boolean hit : new boolean[]{false, true}) {
+            var bird = VultureContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            bird.setUUID(new UUID(0x56554c54, hit ? 5000 : 1000));
+            bird.snapTo(Vec3.atBottomCenterOf(from.south(2).above()), 0, 0);
+            try {
+                h.assertTrue(level.addFreshEntity(bird), "admit vulture");
+                level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                h.assertFalse((hit ? collar : base).isDone(), "wall blocks each new sighting");
+                level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                FormLifecycleGameTests.duringOchreBath(h, bird, () -> WildlifeJournal.observe(level, player));
+                h.assertTrue(base.isDone() && collar.isDone() == hit, "only a real collar counts through ochre");
+            } finally {
+                level.setBlockAndUpdate(wall, before);
+                bird.discard();
+            }
+        }
+        h.assertFalse(journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone()
+                || journal.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2"))).hasProgress(),
+                "neither ochre nor the collar earns rare credit");
+        h.succeed();
+    }
+
+    @GameTest
     public void streakedRoadrunnerRequiresAClearSighting(GameTestHelper h) {
         var level = h.getLevel();
         var player = h.makeMockServerPlayerInLevel();

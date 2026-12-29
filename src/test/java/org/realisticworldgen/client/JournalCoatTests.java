@@ -198,7 +198,7 @@ class JournalCoatTests {
             boolean rare = form.equals("shiny");
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
-                    || key.equals("burrowing_owl.field_a")
+                    || key.equals("bearded_vulture.field_a") || key.equals("burrowing_owl.field_a")
                     || key.equals("red_deer.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
                     || key.equals("ptarmigan.field_a")
@@ -208,7 +208,7 @@ class JournalCoatTests {
                     || key.equals("gemsbok.field_a") || key.equals("greater_roadrunner.field_a")
                     || key.equals("plains_zebra.field_a") || key.equals("springbok.field_a")
                     || key.equals("stoat.field_a")
-                    || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
+                    || key.equals("marmot.field_a") || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
                     || key.equals("hippo.field_a") || key.equals("reindeer.field_a"));
             var marks = FieldMarks.get(species, form);
             var ink = WildlifeMorphs.skinPalette(species, form);
@@ -392,6 +392,46 @@ class JournalCoatTests {
             assertTrue(onFace, "Unexpected paint at " + x + "," + y);
         }
         for (int count : changed) assertTrue(count > 0, "Each neck and breast face needs ink");
+    }
+
+    @Test void vultureCollarFollowsBothCleanAndOchreBreasts() throws IOException {
+        String id = "bearded_vulture";
+        var clean = FaunaStudies.body(id, "base").texture();
+        assertEquals("textures/entity/bearded_vulture.png", clean.getPath());
+        assertEquals(clean, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Broken collar", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        var ochre = clean.withPath("textures/entity/bearded_vulture_ochre.png");
+        var a = MorphTextures.paintedId(clean, ink);
+        var b = MorphTextures.paintedId(ochre, ink);
+        assertEquals("textures/coat/bearded_vulture.field_a/bearded_vulture.png", a.getPath());
+        assertEquals("textures/coat/bearded_vulture.field_a/bearded_vulture_ochre.png", b.getPath());
+        var original = open(clean);
+        var stained = open(ochre);
+        var plainBand = open(a);
+        var rustBand = open(b);
+        int near = 0, far = 0, right = 0, left = 0, gap = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int first = plainBand.getRGB(x, y), second = rustBand.getRGB(x, y);
+            boolean changed = first != original.getRGB(x, y);
+            assertEquals(changed, second != stained.getRGB(x, y));
+            if (!changed) {
+                if ((x == 17 || x == 18) && y >= 17 && y < 20 && first != second) gap++;
+                continue;
+            }
+            assertEquals(255, first >>> 24);
+            assertEquals(original.getRGB(x, y) >>> 24, first >>> 24);
+            assertEquals(stained.getRGB(x, y) >>> 24, second >>> 24);
+            assertEquals(first, second);
+            // The two front feathers stop short of the center. The returns sit on the flanks.
+            assertTrue(y >= 16 && y <= 20 && x >= 10 && x <= 25 && x != 17 && x != 18);
+            if (x < 14) right++;
+            else if (x < 17) near++;
+            else if (x < 22) far++;
+            else left++;
+        }
+        assertTrue(near > 0 && far > 0 && right > 0 && left > 0, "both chest halves and both shoulders");
+        assertTrue(gap >= 4, "ochre still shows through the break");
     }
 
     @Test void splitStripesUseOnlyTheJungleBody() throws IOException {
@@ -1032,6 +1072,39 @@ class JournalCoatTests {
             else fail("Outside gemsbok face at "+x+","+y);
         }
         for (int count : counts) assertTrue(count >= 12, "missing face detail");
+    }
+
+    @Test void rustySnoutUsesOnlyTheGoldenAdultMarmotSheet() throws IOException {
+        var host = MarmotRenderer.skin(false);
+        var ink = WildlifeMorphs.skinPalette("marmot", "field_a");
+        assertEquals("realistic_worldgen:textures/entity/marmot/marmot.png", host.toString());
+        for (String form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("marmot", form).texture());
+        assertNull(MorphTextures.paintedId(MarmotRenderer.skin(true), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("minecraft", host.getPath()), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/marmot.png"), ink));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/marmot.field_a/marmot.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertEquals(64, marked.getWidth());
+        assertEquals(32, marked.getHeight());
+        int snout = 0, head = 0, back = 0;
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) {
+            int before = base.getRGB(x,y), after = marked.getRGB(x,y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (x < 6 && y >= 10 && y < 14) {
+                assertFalse((x == 2 || x == 3) && y > 10, "nose and lip");
+                snout++;
+            } else if (x >= 42 && x < 52 && y < 7) {
+                assertFalse(y == 4 && (x == 43 || x == 50), "eye");
+                head++;
+            } else if (x < 42 && y < 10) back++;
+            else fail("Outside adult coat at "+x+","+y);
+        }
+        assertTrue(snout >= 6 && head >= 24 && back >= 36);
     }
 
     @Test void snowyOwlBarsFollowFeatherUvsAndPreserveTheFaceAndWingCuts() throws IOException {
