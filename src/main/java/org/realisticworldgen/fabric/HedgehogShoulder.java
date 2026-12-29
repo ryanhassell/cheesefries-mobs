@@ -14,7 +14,10 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -144,8 +147,8 @@ public final class HedgehogShoulder {
                     if(shared==null) shared=feet;
                     continue;
                 }
-                // After carrier loss the shoulder-height search can reach sealed cavities before open ground.
-                if(companion&&anchor==pet&&enclosedCell(level,cell)) {
+                // A rider can fit inside a sealed cavity even when the search starts at the carrier's feet.
+                if(companion&&enclosedCell(level,cell,pet.getBbWidth())) {
                     if(enclosed==null) enclosed=feet;
                     continue;
                 }
@@ -162,13 +165,31 @@ public final class HedgehogShoulder {
         return new Landing(fallback(pet,origin,companion),false);
     }
 
-    private static boolean enclosedCell(Level level,BlockPos cell) {
+    private static boolean enclosedCell(Level level,BlockPos cell,double width) {
         for(var side:Direction.values()) {
             var wall=cell.relative(side);
             if(!level.isInWorldBounds(wall)||!level.isLoaded(wall)
-                    ||!level.getBlockState(wall).isCollisionShapeFullBlock(level,wall)) return false;
+                    ||!blocksExit(level,wall,side,width)) return false;
         }
         return true;
+    }
+
+    private static boolean blocksExit(Level level,BlockPos wall,Direction side,double width) {
+        var state=level.getBlockState(wall);
+        if(state.isCollisionShapeFullBlock(level,wall)) return true;
+        var axis=side.getAxis();
+        // A slab can close the floor or ceiling even when its far half contains water.
+        if(axis==Direction.Axis.Y) return state.getBlock() instanceof SlabBlock
+                &&Block.isFaceFull(state.getCollisionShape(level,wall),side.getOpposite());
+        if(!(state.getBlock() instanceof FenceBlock)) return false;
+        // Only a continuous rail too close for the pet to clear the recess blocks the exit.
+        var across=axis==Direction.Axis.X?Direction.Axis.Z:Direction.Axis.X;
+        for(var rail:state.getCollisionShape(level,wall).toAabbs()) {
+            if(rail.minY>0||rail.maxY<1||rail.min(across)>0||rail.max(across)<1) continue;
+            double gap=side==Direction.EAST||side==Direction.SOUTH?rail.min(axis):1-rail.max(axis);
+            if(gap<width) return true;
+        }
+        return false;
     }
 
     private static Vec3 fallback(Mob pet,BlockPos origin,boolean companion) {

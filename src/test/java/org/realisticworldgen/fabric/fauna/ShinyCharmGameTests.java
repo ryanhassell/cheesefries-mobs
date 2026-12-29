@@ -318,6 +318,78 @@ public class ShinyCharmGameTests {
         }
     }
 
+    // Keep the same multiplayer test radius and player cleanup as the other charm cases.
+    private static void checkOpossumPair(GameTestHelper h, Vec3 pos, ServerPlayer owner, int mask, ItemStack charm) {
+        var level = h.getLevel();
+        var center = ChunkPos.containing(BlockPos.containing(pos));
+        var biome = level.registryAccess().lookupOrThrow(Registries.BIOME)
+                .getOrThrow(net.minecraft.world.level.biome.Biomes.BIRCH_FOREST);
+        var chunk = new ProtoChunk(center, UpgradeData.EMPTY, level,
+                PalettedContainerFactory.create(level.registryAccess()), null);
+        chunk.fillBiomes((x, y, z) -> biome);
+        chunk.setPersistedStatus(ChunkStatus.BIOMES);
+        var holder = new GenerationChunkHolder(center) {
+            @Override public ProtoChunk getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+            @Override protected void addSaveDependency(java.util.concurrent.CompletableFuture<?> future) {}
+            @Override public int getTicketLevel() { return 0; }
+            @Override public int getQueueLevel() { return 0; }
+        };
+        var cache = StaticCache2D.<GenerationChunkHolder>create(center.x(), center.z(), 0, (x, z) -> holder);
+        var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
+        for (int roll = 0; roll <= 4; roll++) {
+            long low = 1000L * (mask + 1) + roll;
+            var id = new UUID(6 ^ low, low); // ordinary bucket 6, independent Cinnamon residue
+            var birth = OpossumContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            birth.setUUID(id);
+            birth.snapTo(pos);
+            var unmarked = FormLifecycleGameTests.reload(h, birth);
+            ShinyCharm.onSpawn(level, unmarked);
+            h.assertTrue(ShinyCharm.coat(unmarked) == (roll == 0 ? 3 : 0), "legacy UUID stays unchanged");
+            boolean rare = roll == 0 || mask != 0 && roll <= 3;
+            ShinyCharm.onSpawn(level, birth);
+            h.assertTrue(RareCoat.present(birth) == rare, "live Cinnamon priority " + mask + "/" + roll);
+
+            var generated = OpossumContent.TYPE.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            generated.snapTo(pos);
+            generated.setUUID(id);
+            generated.setBaby(true);
+            generated.setParent(owner.getUUID());
+            ShinyCharm.insertGenerated(region, generated, () -> region.addFreshEntityWithPassengers(generated));
+            var row = chunk.getEntities().getLast();
+            h.assertTrue(row.getBooleanOr(Opossum.PENDING_CHARM, false) == (roll >= 1 && roll <= 3),
+                    "only the three bonus residues await players");
+            if (roll == 1 && mask == 3) {
+                var prior = row.copy();
+                prior.remove(Opossum.PENDING_CHARM);
+                var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+                for (byte old = 0; old <= 3; old++) {
+                    prior.getCompoundOrEmpty(key).putByte(ShinyCharm.COAT_KEY, old);
+                    var legacy = OpossumContent.TYPE.create(level, EntitySpawnReason.LOAD);
+                    legacy.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), prior));
+                    ShinyCharm.onSpawn(level, legacy);
+                    h.assertTrue(ShinyCharm.coat(legacy) == old, "prior saved opossum " + old);
+                }
+            }
+            var pup = OpossumContent.TYPE.create(level, EntitySpawnReason.LOAD);
+            pup.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), row));
+            h.assertTrue(ShinyCharm.coat(pup) == (roll == 0 ? 3 : 1), "birch record before admission");
+            h.assertTrue(level.addFreshEntity(pup), "admit generated opossum");
+            String form = rare ? "shiny" : "warm";
+            h.assertTrue(form.equals(WildlifeJournal.form("opossum", pup)) && RareCoat.present(pup) == rare,
+                    "generated Cinnamon priority " + mask + "/" + roll);
+            if (mask == 0) owner.setItemInHand(InteractionHand.OFF_HAND, charm.copy());
+            ShinyCharm.onSpawn(level, pup);
+            var adult = (Opossum) FormLifecycleGameTests.reload(h, pup);
+            adult.setAge(0);
+            adult.snapTo(pos.add(0, 12, 0));
+            ShinyCharm.onSpawn(level, adult);
+            h.assertTrue(form.equals(WildlifeJournal.form("opossum", adult)) && owner.getUUID().equals(adult.parent()),
+                    "new carrier, change of habitat, reload and growth preserve the family record");
+            pup.discard();
+            if (mask == 0) owner.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        }
+    }
+
     private static void checkPair(GameTestHelper h, Vec3 pos, ServerPlayer a, ServerPlayer b) {
         var charm = new ItemStack(BuiltInRegistries.ITEM.getOptional(ID).orElseThrow());
         var level = h.getLevel();
@@ -326,6 +398,7 @@ public class ShinyCharmGameTests {
         for (int mask = 0; mask < 4; mask++) {
             a.setItemInHand(InteractionHand.OFF_HAND, (mask & 1) != 0 ? charm.copy() : ItemStack.EMPTY);
             b.getInventory().setItem(3, (mask & 2) != 0 ? charm.copy() : ItemStack.EMPTY);
+            checkOpossumPair(h, pos, a, mask, charm);
             for (int roll = 0; roll < 6; roll++) {
                 var mob = add(h, EntityTypes.FOX, pos, 8001 + mask * 10 + roll, roll);
                 boolean expected = roll == 0 || (mask != 0 && roll < 4);

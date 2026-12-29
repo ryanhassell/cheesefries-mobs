@@ -10,11 +10,97 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.Vec3;
 
 /** Isolate flight selection from the random wild patrol and from physics between ticks. */
 public class OwlCompanionGameTests {
+    @GameTest
+    public void owlAvoidsPocketsClosedByRailsOrWaterloggedSlabs(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(3,3,3));
+        var pocket=at.east().south();
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)
+            level.setBlockAndUpdate(at.offset(x,-1,z),Blocks.STONE.defaultBlockState());
+        for(var side:net.minecraft.core.Direction.values())
+            level.setBlockAndUpdate(pocket.relative(side),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pocket.south().east(),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(pocket.south().west(),Blocks.STONE.defaultBlockState());
+        for(boolean rail:new boolean[]{true,false}) {
+            level.setBlockAndUpdate(pocket.south(),rail?Blocks.OAK_FENCE.defaultBlockState()
+                    .setValue(FenceBlock.EAST,true).setValue(FenceBlock.WEST,true):Blocks.STONE.defaultBlockState());
+            if(!rail) level.setBlockAndUpdate(pocket.below(),Blocks.OAK_SLAB.defaultBlockState()
+                    .setValue(SlabBlock.TYPE,SlabType.TOP).setValue(SlabBlock.WATERLOGGED,true));
+            var owner=h.makeMockPlayer(GameType.SURVIVAL);
+            var owl=HuntingOwls.SNOWY.create(level,EntitySpawnReason.COMMAND);
+            try {
+                owner.snapTo(Vec3.atBottomCenterOf(at),0,0);
+                owner.yBodyRot=owner.yBodyRotO=0;
+                owner.setOnGround(true);
+                owl.snapTo(Vec3.atBottomCenterOf(at.north()));
+                h.assertTrue(level.addFreshEntity(owl),"snowy owl present");
+                WildCompanions.bond(owl,owner);
+                owner.setShiftKeyDown(true);
+                WildCompanions.offer(owner,InteractionHand.MAIN_HAND,owl);
+                owner.setShiftKeyDown(false);
+                owl.aiStep();
+                h.assertTrue(CompanionShoulder.occupies(owl,owner,true),"owl boards beside the recess");
+                owner.discard();
+                owl.aiStep();
+                h.assertFalse(owl.blockPosition().equals(pocket),rail?"owl avoids rail trap":"owl avoids slab trap");
+                h.assertTrue(!CompanionShoulder.riding(owl)&&!owl.noPhysics&&level.noCollision(owl)
+                        &&owl.getY()==at.getY()&&owner.getUUID().equals(WildCompanions.ownerId(owl)),
+                        "bonded owl returns to the open floor");
+            } finally {
+                owl.discard();
+                if(!owner.isRemoved()) owner.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void owlAvoidsSealedFloorPocketOnLogoutOrCrouch(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(3,3,3));
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)
+            level.setBlockAndUpdate(at.offset(x,-1,z),Blocks.STONE.defaultBlockState());
+        var pocket=at.east().south();
+        for(var side:net.minecraft.core.Direction.values())
+            level.setBlockAndUpdate(pocket.relative(side),Blocks.STONE.defaultBlockState());
+        for(boolean logout:new boolean[]{true,false}) {
+            var owner=h.makeMockPlayer(GameType.SURVIVAL);
+            var owl=HuntingOwls.BARN.create(level,EntitySpawnReason.COMMAND);
+            try {
+                owner.snapTo(Vec3.atBottomCenterOf(at),0,0);
+                owner.yBodyRot=owner.yBodyRotO=0;
+                owner.setOnGround(true);
+                owl.snapTo(Vec3.atBottomCenterOf(at.north()));
+                h.assertTrue(level.addFreshEntity(owl),"barn owl present");
+                WildCompanions.bond(owl,owner);
+                owner.setShiftKeyDown(true);
+                WildCompanions.offer(owner,InteractionHand.MAIN_HAND,owl);
+                owner.setShiftKeyDown(false);
+                owl.aiStep();
+                h.assertTrue(CompanionShoulder.occupies(owl,owner,true),"owl boards beside the corner");
+                if(logout) owner.discard();
+                else owner.setShiftKeyDown(true);
+                owl.aiStep();
+                h.assertFalse(owl.blockPosition().equals(pocket),"owl avoids sealed floor pocket");
+                h.assertTrue(!CompanionShoulder.riding(owl)&&!owl.noPhysics&&owl.isAlive()
+                        &&level.getEntity(owl.getUUID())==owl&&owner.getUUID().equals(WildCompanions.ownerId(owl))
+                        &&owl.getY()==at.getY()&&level.noCollision(owl),"same bonded owl on the open floor");
+            } finally {
+                owl.discard();
+                if(!owner.isRemoved()) owner.discard();
+            }
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void shoulderOwlLandsClearWhenOwnerBoardsBoat(GameTestHelper h) {
         var level=h.getLevel();

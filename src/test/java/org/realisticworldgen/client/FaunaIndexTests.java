@@ -767,13 +767,13 @@ class FaunaIndexTests {
         }
     }
 
-    @Test void onlyTwelveDocumentedOrdinaryLooksHaveLocalNotesAcrossModelViews() throws IOException {
+    @Test void onlyDocumentedLocalFormsHaveNotesAcrossModelViews() throws IOException {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
         var expected = java.util.Set.of("texas_horned_lizard.warm", "texas_horned_lizard.pale",
                 "sidewinder.warm", "sidewinder.pale", "african_wild_dog.warm", "african_wild_dog.pale",
                 "squirrel.warm", "dwarf_chameleon.field_a", "american_pika.warm", "bighorn_sheep.warm",
-                "stoat.base", "stoat.field_a");
+                "stoat.base", "stoat.field_a", "crab.field_a", "opossum.warm", "opossum.pale");
         var found = new HashSet<String>();
         var journal = new FaunaIndex();
         journal.refresh(publishedForms(), WORLD);
@@ -858,6 +858,38 @@ class FaunaIndexTests {
             assertEquals(hidden,journal.entry());
             assertFalse(FaunaMinecraftiaScreen.localNoteAt(journal.entry(),234,27));
         }
+    }
+
+    @Test void shoreAndWoodlandHintsBelongOnlyToTheReadersExactSightings() {
+        var journal = new FaunaIndex(java.util.Set.of("crab", "opossum"));
+        var shell = new Entry("crab", "field_a", true, "", 0, 0);
+        var feet = new Entry("opossum", "warm", true, WORLD, 5, 7);
+        var cheeks = new Entry("opossum", "pale", true, "", 0, 0);
+        var cinnamon = new Entry("opossum", "shiny", true, WORLD, 5, 7);
+        var hiddenFeet = new Entry("opossum", "warm", false, "", 0, 0);
+        var hiddenCheeks = new Entry("opossum", "pale", false, "", 0, 0);
+        var rock = LocalMarkings.hint(shell);
+        var cool = LocalMarkings.hint(feet);
+        var warm = LocalMarkings.hint(cheeks);
+        assertTrue(rock.contains("bare rock") && rock.contains("open water"));
+        assertTrue(cool.contains("birch") && cool.contains("white forefeet"));
+        assertTrue(warm.contains("swamps") && warm.contains("white cheeks"));
+        assertFalse(FaunaIndex.onMap(shell, WORLD));
+        assertEquals("", LocalMarkings.hint(new Entry("crab", "retired", true, WORLD, 1, 2)));
+        journal.refresh(List.of(new Entry("crab", "base", true, WORLD, 1, 2),
+                new Entry("crab", "field_a", false, "", 0, 0)), WORLD);
+        journal.toggleBound();
+        assertEquals("", LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(shell), WORLD);
+        assertEquals(rock, LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(cinnamon, hiddenFeet, hiddenCheeks), WORLD);
+        assertEquals("", LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(cinnamon, feet, hiddenCheeks), WORLD);
+        assertEquals(cool, LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(cinnamon, feet, cheeks), WORLD);
+        assertEquals(warm + " " + cool, LocalMarkings.notes(journal.animal()));
+        journal.refresh(List.of(cinnamon, hiddenFeet, cheeks), WORLD);
+        assertEquals(warm, LocalMarkings.notes(journal.animal()));
     }
 
     @Test void sharingAPageNeverSharesItsReadersLocalMarkings() {

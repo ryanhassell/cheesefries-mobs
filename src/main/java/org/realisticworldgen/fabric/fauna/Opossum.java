@@ -34,7 +34,18 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.RideParentGoal;
 
 /** A woodland-edge family. A threatened adult lies on its side until the danger moves on. */
-public final class Opossum extends Animal implements SmallFauna,RideParentGoal.Carrier,RideParentGoal.Young {
+public final class Opossum extends Animal implements SmallFauna,RideParentGoal.Carrier,RideParentGoal.Young,ShinyCharm.LocalHost {
+    // Only the generated record can carry a pending charm check. A regular save,
+    // even one predating coat attachments, never creates another opportunity.
+    static final String PENDING_CHARM="OpossumPendingCharm";
+    private boolean restoredLocalCoat,pendingCharm;
+    @Override public boolean restoredLocalCoat() {return restoredLocalCoat;}
+    boolean takePendingCharm() {
+        boolean pending=pendingCharm;
+        pendingCharm=false;
+        return pending;
+    }
+
     private static final EntityDataAccessor<Boolean> STILL=SynchedEntityData.defineId(Opossum.class,EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Long> SEARCH=SynchedEntityData.defineId(Opossum.class,EntityDataSerializers.LONG);
     private boolean stocked;
@@ -160,6 +171,8 @@ public final class Opossum extends Animal implements SmallFauna,RideParentGoal.C
         if(parent!=null)output.putString("Parent",parent.toString());
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        restoredLocalCoat=true;
+        pendingCharm=input.getBooleanOr(PENDING_CHARM,false);
         super.readAdditionalSaveData(input);
         var value=input.getStringOr("Parent","");
         try {parent=value.isEmpty()?null:UUID.fromString(value);}

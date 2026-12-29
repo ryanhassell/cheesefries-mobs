@@ -236,12 +236,16 @@ Look for a star beside **Shiny** after a rare sighting. Rare coats have no extra
 
 ### Where to look for local markings
 
-For [five species](https://fauna-minecraftia.reliableion7.chatgpt.site/#habitat), the place where an animal first appears nudges the odds of its ordinary markings. You can still find each marking in other suitable habitats. Moving an animal across a boundary or loading an old world preserves its coat. Habitat leaves the shiny odds alone.
+For some animals, the [habitat](https://fauna-minecraftia.reliableion7.chatgpt.site/#habitat) where they first appear nudges the odds of their ordinary markings. You can still find each marking in other suitable habitats. Moving an animal across a boundary or loading an old world preserves its coat. Habitat leaves the shiny odds alone.
 
 - Look for African Wild Dogs with white spots across their flanks under tree cover. In open savanna, tan patches are more common.
+- At cooler woodland edges, look for opossums with White forefeet and pale ear tips. Warmer edges favor White cheeks with dark ears and toes. In worlds without planet climates, try birch forests for the first look and swamps for the second. These clues follow [regional differences in Virginia opossums](https://www.depts.ttu.edu/nsrl/publications/downloads/SP04.pdf#page=10).
 - Check Taiga and Old Growth Spruce Taiga for Alpine black squirrels.
 - Look on red sand for the Texas Horned Lizard’s Red soil markings and the Sidewinder’s Pink sand markings. On gravel or gray terracotta, look for Gray and Gray sand respectively.
 - The Fynbos pattern turns up twice as often on new Cape Dwarf Chameleons in the Fynbos biome. Their colors can change with their mood, but the markings stay the same.
+- Search basalt flows for the Lava-field pika and badlands or slot canyons for the Slate desert bighorn.
+- Stoats usually have a white coat on snow or where it snows. The Chestnut coat is more common elsewhere.
+- Check shore crabs on exposed rock beside open water near sea level. Their Mottled shell turns up twice as often there (2 in 16 instead of 1 in 16). [Researchers in Cornwall](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0115586) found more contrasting shell markings in the rock pools at St Mawes than on the Helford mudflats.
 
 ## Finding Minecraft field variants
 

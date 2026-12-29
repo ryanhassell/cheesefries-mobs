@@ -26,8 +26,26 @@ class BirthHabitatTests {
         ratios(BirthHabitat.Bias.SPRUCE, 57, 28, 15);
         ratios(BirthHabitat.Bias.RED_SOIL, 56, 29, 15);
         ratios(BirthHabitat.Bias.GRAY_SOIL, 56, 15, 29);
+        ratios(BirthHabitat.Bias.COOL_HEDGE, 62, 23, 15);
+        ratios(BirthHabitat.Bias.WARM_HEDGE, 62, 15, 23);
         ratios(BirthHabitat.Bias.LAVA_FIELD, 58, 27, 15);
         ratios(BirthHabitat.Bias.DESERT_RANGE, 62, 23, 15);
+    }
+
+    @Test void opossumsUseTheEdgesOfTheHedgeClimateAndBothExistingDrawings() {
+        assertEquals(BirthHabitat.Bias.COOL_HEDGE, BirthHabitat.opossum(-.13));
+        assertEquals(BirthHabitat.Bias.COOL_HEDGE, BirthHabitat.opossum(-.001));
+        assertEquals(BirthHabitat.Bias.WARM_HEDGE, BirthHabitat.opossum(.20));
+        assertEquals(BirthHabitat.Bias.WARM_HEDGE, BirthHabitat.opossum(.30));
+        for (double thermal : new double[]{-.131, 0, .199, .301, Double.NaN})
+            assertEquals(BirthHabitat.Bias.NONE, BirthHabitat.opossum(thermal));
+        assertEquals(BirthHabitat.Bias.COOL_HEDGE, BirthHabitat.opossum(Biomes.OLD_GROWTH_BIRCH_FOREST));
+        assertEquals(BirthHabitat.Bias.NONE, BirthHabitat.opossum(Biomes.RIVER));
+        assertEquals(BirthHabitat.Bias.NONE, BirthHabitat.opossum(Biomes.DESERT));
+        assertEquals(java.util.List.of("base", "warm", "pale", "shiny"), WildlifeMorphs.forms().get("opossum"));
+        assertTrue(WildlifeMorphs.legacyRoll("opossum"));
+        for (String slot : java.util.List.of("warm", "pale"))
+            assertEquals("opossum." + slot, WildlifeMorphs.skinPalette("opossum", slot).design());
     }
 
     @Test void lavaFieldPikasFavorBasaltRatherThanEveryDarkOrRockySurface() {
@@ -38,6 +56,16 @@ class BirthHabitatTests {
         for (var rock : java.util.List.of(Blocks.STONE, Blocks.GRAVEL, Blocks.BLACKSTONE,
                 Blocks.DEEPSLATE, Blocks.POLISHED_BASALT, Blocks.OBSIDIAN, Blocks.LAVA, Blocks.AIR))
             assertEquals(BirthHabitat.Bias.NONE, BirthHabitat.pika(rock.defaultBlockState()));
+    }
+
+    @Test void mottlingUsesOnlyTheRockyMembersOfTheShoreSpawnPalette() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        for (var rock : java.util.List.of(Blocks.STONE, Blocks.COBBLESTONE, Blocks.ANDESITE, Blocks.BASALT, Blocks.CALCITE))
+            assertTrue(BirthHabitat.shoreRock(rock.defaultBlockState()));
+        for (var other : java.util.List.of(Blocks.MUD, Blocks.CLAY, Blocks.MUDDY_MANGROVE_ROOTS, Blocks.SAND,
+                Blocks.RED_SAND, Blocks.GRAVEL, Blocks.AIR, Blocks.BLACKSTONE, Blocks.WATER))
+            assertFalse(BirthHabitat.shoreRock(other.defaultBlockState()));
     }
 
     @Test void desertBighornsFavorBadlandsAndSlotCanyonsOnly() {

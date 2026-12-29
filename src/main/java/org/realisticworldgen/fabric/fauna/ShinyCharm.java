@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.UUIDUtil;
 import net.minecraft.core.component.DataComponentMap;
@@ -53,6 +54,7 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.TypedEntityData;
+import org.realisticworldgen.fabric.Crab;
 
 import java.util.HashSet;
 import java.util.List;
@@ -355,7 +357,18 @@ public final class ShinyCharm {
         return snow != exception ? FRESH_BASE : FRESH_FIELD_A;
     }
 
+    // The original mottled slot always wins. Only one extra plain slot needs
+    // the pool check, once, before storing the same two existing attachment values.
+    static byte crabChoice(UUID id, ServerLevelAccessor world, ChunkAccess generated, BlockPos pos) {
+        int draw = fieldDraw(id);
+        if (draw == 0) return FRESH_FIELD_A;
+        if (draw != 1) return FRESH_BASE;
+        return BirthHabitat.rockPool(world instanceof ServerLevel level ? level : null,
+                generated, pos, world.getSeaLevel()) ? FRESH_FIELD_A : FRESH_BASE;
+    }
+
     private static byte freshFieldChoice(Entity animal, ServerLevelAccessor world, ChunkAccess generated) {
+        if (animal instanceof Crab) return crabChoice(animal.getUUID(), world, generated, animal.blockPosition());
         if (animal instanceof CaveColony colony) return freshFieldChoice(colony.oilbirdCoatKey());
         if (animal instanceof Stoat) {
             boolean snow = BirthHabitat.snowy(world instanceof ServerLevel level ? level : null,
@@ -370,7 +383,7 @@ public final class ShinyCharm {
     }
 
     // Only the first, server-side choice reads the habitat. World generation supplies
-    // the new chunk directly and never consults players or the live chunk source.
+    // the new chunk directly and never queries players or loads chunks from the live level.
     static byte localChoice(Entity animal, ServerLevel level, ChunkAccess generated) {
         UUID id = animal.getUUID();
         if (WildlifeMorphs.eligible(animal)) {
@@ -425,7 +438,11 @@ public final class ShinyCharm {
                 }
                 choice = freshFieldChoice(animal, region, chunk);
             } else choice = generatedChoice(animal);
-            appendGenerated(chunk.getEntities(), animal.getUUID(), encoded(animal, choice), insert);
+            var row = appendGenerated(chunk.getEntities(), animal.getUUID(), encoded(animal, choice), insert);
+            // Previously an opossum had no proto attachment. Keep its three
+            // charm opportunities open until players are available at admission.
+            if (row != null && animal instanceof Opossum && bonusCandidate(RareCoat.roll(animal.getUUID())))
+                row.putBoolean(Opossum.PENDING_CHARM, true);
             return;
         }
         insert.run();
@@ -463,21 +480,23 @@ public final class ShinyCharm {
         return new Occupant(TypedEntityData.of(EntityTypes.BEE, tag), bee.ticksInHive(), bee.minTicksInHive());
     }
 
-    static void appendGenerated(List<CompoundTag> records, UUID id, byte encodedCoat, Runnable insert) {
+    static CompoundTag appendGenerated(List<CompoundTag> records, UUID id, byte encodedCoat, Runnable insert) {
         int index = records.size();
         insert.run();
         // Never search existing records or guess if an insertion was cancelled or replaced.
-        if (records.size() != index + 1) return;
+        if (records.size() != index + 1) return null;
         CompoundTag row = records.get(index);
-        if (!id.equals(row.read("UUID", UUIDUtil.CODEC).orElse(null))) return;
+        if (!id.equals(row.read("UUID", UUIDUtil.CODEC).orElse(null))) return null;
         String key = AttachmentTarget.NBT_ATTACHMENT_KEY;
         CompoundTag data = row.getCompound(key).orElse(null);
         if (data == null) {
-            if (row.contains(key)) return;
+            if (row.contains(key)) return null;
             data = new CompoundTag();
             row.put(key, data);
         }
-        if (!data.contains(COAT_KEY)) data.putByte(COAT_KEY, encodedCoat);
+        if (data.contains(COAT_KEY)) return null;
+        data.putByte(COAT_KEY, encodedCoat);
+        return row;
     }
 
     // Only the natural pack insertion site knows the dyes are final and the fish is new.
@@ -490,6 +509,13 @@ public final class ShinyCharm {
 
     public static void onSpawn(ServerLevel level, Entity animal) {
         if (animal instanceof TropicalFish) return;
+        if (animal instanceof Opossum opossum && opossum.takePendingCharm()) {
+            Byte ordinary = stored(animal);
+            if (ordinary != null && ordinary >= 0 && ordinary <= 2 && WildlifeMorphs.eligible(animal)
+                    && bonusCandidate(RareCoat.roll(animal.getUUID())) && carrier(level, animal) != null)
+                remember(animal, SHINY);
+            return;
+        }
         if (saved == null || !WildlifeMorphs.hasRoll(animal) || stored(animal) != null || restoredMount(animal)) return;
         if (animal instanceof LocalHost host) {
             if (!host.restoredLocalCoat() && WildlifeMorphs.canRoll(animal))

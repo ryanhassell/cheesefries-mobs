@@ -2589,6 +2589,27 @@ public class FormLifecycleGameTests {
         var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
         var rows = chunk.getEntities();
         String key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        var shore = new BlockPos(center.x() * 16 + 8, region.getSeaLevel(), center.z() * 16 + 8);
+        chunk.setBlockState(shore.below().east(), Blocks.WATER.defaultBlockState());
+        for (var substrate : java.util.List.of(Blocks.MUD, Blocks.STONE)) {
+            chunk.setBlockState(shore.below(), substrate.defaultBlockState());
+            var crab = org.realisticworldgen.fabric.ShoreLife.CRAB.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            crab.snapTo(Vec3.atBottomCenterOf(shore));
+            crab.setUUID(new UUID(0x43524142, substrate == Blocks.STONE ? 19 : 25));
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, crab, () -> region.addFreshEntityWithPassengers(crab));
+            boolean marked = substrate == Blocks.STONE;
+            int expected = marked ? 9 : 8;
+            h.assertTrue(rows.size() == index + 1 && savedFieldCoat(h, crab) == -1
+                    && rows.get(index).getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == expected,
+                    "only the proto record gets the shore result");
+            var loaded = org.realisticworldgen.fabric.ShoreLife.CRAB.create(level, EntitySpawnReason.LOAD);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            ShinyCharm.onSpawn(level, loaded);
+            checkFieldMark(h, "crab", loaded, expected, marked);
+        }
+        chunk.setBlockState(shore.below(), Blocks.AIR.defaultBlockState());
+        chunk.setBlockState(shore.below().east(), Blocks.AIR.defaultBlockState());
         for (int low : new int[]{5, 37005, 29001, 0, 13003, 11002}) {
             var shark = ReefSharkContent.type().create(level, EntitySpawnReason.CHUNK_GENERATION);
             shark.snapTo(Vec3.atBottomCenterOf(pos));
@@ -5555,6 +5576,41 @@ public class FormLifecycleGameTests {
                 saved.setBurrowing(.45f);
                 checkFieldMark(h, "crab", reload(h, saved), stored, hit);
             } finally { crab.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void aRockPoolAffectsOnlyTheFirstShoreCrabChoice(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = h.absolutePos(new BlockPos(2, 2, 2));
+        var at = new BlockPos((origin.getX() & ~15) + 8, level.getSeaLevel(), (origin.getZ() & ~15) + 8);
+        var prior = new java.util.HashMap<BlockPos, net.minecraft.world.level.block.state.BlockState>();
+        for (var p : java.util.List.of(at, at.east(), at.below(), at.below().east())) prior.put(p, level.getBlockState(p));
+        var crab = org.realisticworldgen.fabric.ShoreLife.CRAB.create(level, EntitySpawnReason.NATURAL);
+        crab.setUUID(new UUID(0x43524142, 19));
+        crab.snapTo(Vec3.atBottomCenterOf(at));
+        try {
+            level.setBlock(at, Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(at.east(), Blocks.AIR.defaultBlockState(), 2);
+            level.setBlock(at.below().east(), Blocks.WATER.defaultBlockState(), 2);
+            level.setBlock(at.below(), Blocks.MUD.defaultBlockState(), 2);
+            h.assertTrue(ShinyCharm.crabChoice(crab.getUUID(), level, null, at) == ShinyCharm.FRESH_BASE, "mudflat");
+            level.setBlock(at.below(), Blocks.STONE.defaultBlockState(), 2);
+            for (int raw : new int[]{-1, 0, 3, 8, 9}) {
+                var old = withOldCoat(h, crab, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "crab", old, raw, raw == 9);
+            }
+            h.assertTrue(level.addFreshEntity(crab), "fresh shore crab");
+            checkFieldMark(h, "crab", crab, 9, true);
+            level.setBlock(at.below(), Blocks.MUD.defaultBlockState(), 2);
+            var loaded = reload(h, crab);
+            ShinyCharm.onSpawn(level, loaded);
+            checkFieldMark(h, "crab", loaded, 9, true);
+        } finally {
+            crab.discard();
+            prior.forEach((p, state) -> level.setBlock(p, state, 2));
         }
         h.succeed();
     }

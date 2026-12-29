@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -17,6 +18,8 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import org.realisticworldgen.fabric.Crab;
+import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.Squirrel;
 
 /** A local bias at first insertion. A saved coat never depends on the animal's current position. */
@@ -30,7 +33,8 @@ final class BirthHabitat {
     enum Bias {
         NONE(0, 0), OPEN_SAVANNA(12, 2), WOODLAND(2, 13),
         SPRUCE(13, 0), RED_SOIL(14, 0), GRAY_SOIL(0, 14),
-        LAVA_FIELD(12, 0), DESERT_RANGE(8, 0);
+        LAVA_FIELD(12, 0), DESERT_RANGE(8, 0),
+        COOL_HEDGE(8, 0), WARM_HEDGE(0, 8);
 
         private final int first, second;
         Bias(int first, int second) {
@@ -67,6 +71,27 @@ final class BirthHabitat {
                 || biome(chunk, pos).value().getPrecipitationAt(pos, seaLevel) == Biome.Precipitation.SNOW;
     }
 
+    // A rock-pool margin is a small, local proxy: exposed shore rock touching open
+    // water within the crab's strand height band. Never follow water across a seam.
+    static boolean rockPool(ServerLevel level, ChunkAccess generated, BlockPos pos, int seaLevel) {
+        if (pos.getY() > seaLevel + Crab.ABOVE_SEA || pos.getY() < seaLevel - Crab.BELOW_SEA) return false;
+        var chunk = local(level, generated, pos);
+        if (chunk == null || !chunk.getPos().contains(pos)) return false;
+        var ground = pos.below();
+        if (!shoreRock(chunk.getBlockState(ground)) || !chunk.getBlockState(pos).isAir()) return false;
+        for (var side : Direction.Plane.HORIZONTAL) {
+            var edge = ground.relative(side);
+            if (chunk.getPos().contains(edge) && chunk.getBlockState(edge).is(Blocks.WATER)
+                    && chunk.getBlockState(edge.above()).isAir()) return true;
+        }
+        return false;
+    }
+
+    static boolean shoreRock(BlockState state) {
+        return state.is(Blocks.STONE) || state.is(Blocks.COBBLESTONE) || state.is(Blocks.ANDESITE)
+                || state.is(Blocks.BASALT) || state.is(Blocks.CALCITE);
+    }
+
     static boolean fynbos(ServerLevel level, ChunkAccess generated, BlockPos pos) {
         var chunk = local(level, generated, pos);
         if (chunk == null) return false;
@@ -81,6 +106,13 @@ final class BirthHabitat {
             return soil(chunk.getBlockState(pos.below()));
         if (animal instanceof Pika)
             return pika(chunk.getBlockState(pos.below()));
+        if (animal instanceof Opossum) {
+            // The same read-only generator model used by hedgeColumn, even during
+            // generation. No block or biome requests against the live level.
+            var planet = MobSpawns.planet(animal.level());
+            if (planet != null) return opossum(MobSpawns.thermal(planet, pos.getX(), pos.getZ()));
+            return biome(chunk, pos).unwrapKey().map(BirthHabitat::opossum).orElse(Bias.NONE);
+        }
         var habitat = biome(chunk, pos);
         if (animal instanceof Bighorn)
             return habitat.unwrapKey().map(BirthHabitat::bighorn).orElse(Bias.NONE);
@@ -95,6 +127,21 @@ final class BirthHabitat {
                     || habitat.is(Biomes.WINDSWEPT_SAVANNA)) return Bias.OPEN_SAVANNA;
         }
         return Bias.NONE;
+    }
+
+    // Only the ends of the existing hedge range. The first (historically "warm")
+    // drawing is White forefeet. The second is White cheeks with dark ears and toes.
+    static Bias opossum(double thermal) {
+        if (thermal >= MobSpawns.MEADOW_COLDEST && thermal < 0) return Bias.COOL_HEDGE;
+        if (thermal >= .20 && thermal <= MobSpawns.HEDGE_WARMEST) return Bias.WARM_HEDGE;
+        return Bias.NONE;
+    }
+
+    // Without a planet climate field, use the cooler and warmer habitats among
+    // the species' woodland spawn biomes. A river can cross both climates.
+    static Bias opossum(ResourceKey<Biome> habitat) {
+        if (habitat == Biomes.BIRCH_FOREST || habitat == Biomes.OLD_GROWTH_BIRCH_FOREST) return Bias.COOL_HEDGE;
+        return habitat == Biomes.SWAMP ? Bias.WARM_HEDGE : Bias.NONE;
     }
 
     // No heightmap rebuild. At most 25 columns in the birth chunk get a bounded

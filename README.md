@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.138
+# Cheesefries’ Mobs 0.62.139
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Shoulder pets now prefer open ground when they dismount. The landing checks catch narrow traps and fenced spaces that look clear from above.
+
+Look for mottled shore crabs on exposed coastal rocks. Opossums with white forefeet favor cooler woods, while white cheeks are more common in warm woods and swamps. Fauna Minecraftia includes all three clues. Existing coats and rare appearance odds stay the same.
+
+## Earlier changes in r154
 
 Look for **Scattered ink spots** on normal-sized channel catfish and a **Deep dorsal cap** on adult blacktip reef sharks. Both markings are ordinary. Fauna Minecraftia now tracks 583 ordinary and 57 rare appearances across 259 species. Existing coats and Shiny Charm odds are preserved.
 
@@ -364,9 +370,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.138 and World Generator 0.15.138. Biomes 0.6.138 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.139 and World Generator 0.15.139. Biomes 0.6.139 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.138.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.139.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -438,7 +444,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.138 · World Generator 0.15.138 · Biomes 0.6.138 · Mobs 0.62.138 · Weather & Effects 0.1.138
+Core 0.14.139 · World Generator 0.15.139 · Biomes 0.6.139 · Mobs 0.62.139 · Weather & Effects 0.1.139
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

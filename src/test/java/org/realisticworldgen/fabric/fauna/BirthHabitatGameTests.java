@@ -5,8 +5,10 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.EmptyLevelChunk;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,6 +57,53 @@ public class BirthHabitatGameTests {
     }
 
     @GameTest
+    public void onlyOneExtraCrabDrawReadsAnExposedRockPool(GameTestHelper h) {
+        var level = h.getLevel();
+        int sea = level.getSeaLevel();
+        var at = new BlockPos(-16, sea, -16);
+        var biome = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
+                .getOrThrow(Biomes.STONY_SHORE);
+        var margin = new EmptyLevelChunk(level, ChunkPos.containing(at), biome) {
+            int starts;
+            BlockPos water = at.below().east();
+            BlockPos cover = null;
+            @Override public BlockState getBlockState(BlockPos p) {
+                h.assertTrue(getPos().contains(p), "never read the wrapped far edge of a chunk");
+                if (p.equals(at.below())) starts++;
+                if (p.equals(at.below()) || p.equals(cover)) return Blocks.STONE.defaultBlockState();
+                return (p.equals(water) ? Blocks.WATER : Blocks.AIR).defaultBlockState();
+            }
+        };
+        int normal = 0, extra = 0;
+        for (int i = 0; i < 4096; i++) {
+            var id = new UUID(0x43524142, i);
+            byte usual = ShinyCharm.freshFieldChoice(id);
+            byte local = ShinyCharm.crabChoice(id, level, margin, at);
+            if (usual == ShinyCharm.FRESH_FIELD_A) normal++;
+            if (local != usual) {
+                h.assertTrue(usual == ShinyCharm.FRESH_BASE && local == ShinyCharm.FRESH_FIELD_A,
+                        "only an ordinary miss can change");
+                extra++;
+            }
+        }
+        h.assertTrue(normal == 258 && extra == 264 && margin.starts == extra, "fixed UUIDs, one extra slot");
+        var id = new UUID(0x43524142, 19);
+        margin.cover = margin.water.above();
+        h.assertTrue(ShinyCharm.crabChoice(id, level, margin, at) == ShinyCharm.FRESH_BASE, "buried water");
+        margin.cover = at;
+        h.assertFalse(BirthHabitat.rockPool(null, margin, at, sea), "covered rock");
+        margin.cover = null;
+        margin.water = at.below().west();
+        h.assertFalse(BirthHabitat.rockPool(null, margin, at, sea), "water across the chunk edge");
+        margin.water = at.below().south();
+        h.assertTrue(BirthHabitat.rockPool(null, margin, at, sea), "open water inside the birth chunk");
+        h.assertFalse(BirthHabitat.rockPool(null, margin, at, sea - 7), "above the strand");
+        h.assertFalse(BirthHabitat.rockPool(null, margin, at, sea + 3), "below the strand");
+        h.assertFalse(BirthHabitat.rockPool(null, null, at, sea), "unavailable chunk");
+        h.succeed();
+    }
+
+    @GameTest
     public void firstBasaltBirthSticksAndOldUnmarkedPikaStaysNative(GameTestHelper h) {
         var level = h.getLevel();
         var at = h.absolutePos(new BlockPos(2, 112, 2));
@@ -80,6 +129,32 @@ public class BirthHabitatGameTests {
             pika.discard();
             level.setBlock(at.below(), before, 2);
         }
+        h.succeed();
+    }
+
+    @GameTest
+    public void opossumHabitatChangesOnlyOrdinaryBaseDraws(GameTestHelper h) {
+        var level = h.getLevel();
+        var animal = OpossumContent.TYPE.create(level, EntitySpawnReason.BREEDING);
+        animal.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 2))));
+        var biomes = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        float neutral = biomes.getOrThrow(Biomes.FOREST).value().getBaseTemperature();
+        h.assertTrue(biomes.getOrThrow(Biomes.BIRCH_FOREST).value().getBaseTemperature() < neutral
+                && biomes.getOrThrow(Biomes.OLD_GROWTH_BIRCH_FOREST).value().getBaseTemperature() < neutral
+                && biomes.getOrThrow(Biomes.SWAMP).value().getBaseTemperature() > neutral,
+                "the ordinary-world proxies bracket temperate forest");
+        var birch = new EmptyLevelChunk(level, animal.chunkPosition(), biomes.getOrThrow(Biomes.BIRCH_FOREST));
+        var swamp = new EmptyLevelChunk(level, animal.chunkPosition(), biomes.getOrThrow(Biomes.SWAMP));
+        var river = new EmptyLevelChunk(level, animal.chunkPosition(), biomes.getOrThrow(Biomes.RIVER));
+        for (int i = 0; i < 100; i++) {
+            animal.setUUID(new UUID(1004 ^ i, 1004));
+            byte usual = ExtraCoats.ordinary(animal.getUUID());
+            h.assertTrue(ShinyCharm.localChoice(animal, null, birch) == (i < 8 ? 1 : usual), "white forefeet");
+            h.assertTrue(ShinyCharm.localChoice(animal, null, swamp) == (i < 8 ? 2 : usual), "white cheeks");
+            h.assertTrue(ShinyCharm.localChoice(animal, null, river) == usual, "neutral river");
+        }
+        var saved = (Opossum) FormLifecycleGameTests.reload(h, animal);
+        h.assertTrue(saved.restoredLocalCoat() && !animal.restoredLocalCoat(), "only a new animal can choose");
         h.succeed();
     }
 
