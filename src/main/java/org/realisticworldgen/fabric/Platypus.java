@@ -21,14 +21,30 @@ import net.minecraft.world.entity.ai.navigation.PathNavigation;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.pathfinder.PathType;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.ShinyCharm;
 import org.realisticworldgen.fabric.mob.BreathGoal;
 import org.realisticworldgen.fabric.mob.DiveRhythm;
 import org.realisticworldgen.fabric.mob.SwimControl;
 import org.realisticworldgen.fabric.mob.TakeToWaterGoal;
 
 /** A freshwater diver. It searches the bed for small prey, then chews at the surface. */
-public final class Platypus extends PathfinderMob implements BreathGoal.Diver {
+public final class Platypus extends PathfinderMob implements BreathGoal.Diver, ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        // Older residents have no saved marking. Keep their original plain bills.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Byte> ACTIVITY =
             SynchedEntityData.defineId(Platypus.class, EntityDataSerializers.BYTE);
     private static final byte IDLE = 0, PROBE = 1, CHEW = 2;

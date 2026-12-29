@@ -139,10 +139,14 @@ public final class MorphTextures {
                 || !source.getPath().startsWith("textures/entity/")) return null;
         String key = palette.design();
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
+        if (key.equals("platypus.field_a") && !source.getPath().equals("textures/entity/platypus.png")) return null;
         if (key.equals("narwhal.field_a") && !NarwhalRenderer.TEXTURE.equals(source)) return null;
+        if (key.equals("alligator_snapping_turtle.field_a")
+                && !source.getPath().equals("textures/entity/alligator_snapping_turtle.png")) return null;
         if (key.equals("marmot.field_a") && !MarmotRenderer.skin(false).equals(source)) return null;
         if (key.equals("lion.field_a") && !LionRenderer.skin(false, false).equals(source)
                 && !LionRenderer.skin(false, true).equals(source)) return null;
+        if (key.equals("thorny_devil.field_a") && !ThornyDevilRenderer.STANDARD.equals(source)) return null;
         int split = key.indexOf('.');
         String species = split < 0 ? key : key.substring(0, split);
         String form = split < 0 ? "shiny" : key.substring(split + 1);
@@ -150,6 +154,7 @@ public final class MorphTextures {
         if (!source.getNamespace().equals(vanilla ? "minecraft" : RealisticWorldgen.ID)
                 || !palette.equals(WildlifeMorphs.skinPalette(species, form))) return null;
         String path = source.getPath();
+        if (key.equals("pupfish.field_a") && !PupfishModel.TEXTURE_DULL.equals(source)) return null;
         var allowed = STRICT_SHEETS.get(key);
         if (allowed != null && !allowed.containsKey(path)) return null;
         return Identifier.fromNamespaceAndPath(RealisticWorldgen.ID, "textures/coat/" + palette.design()

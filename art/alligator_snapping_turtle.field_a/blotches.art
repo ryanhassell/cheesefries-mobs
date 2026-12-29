@@ -1,0 +1,28 @@
+@art 1
+@name blotches
+@kind flat
+@size 128x64
+@palette-limit 5-6
+[palette base]
+1 = 706d44 mark.olive
+2 = 615b40 mark.soil
+3 = 4f4934 mark.bark
+4 = 3f392e mark.edge
+5 = 302b24 mark.umber
+6 = 201f1d mark.coal
+
+[head.crown 7x6 @ 104,2]
+.33...1
+4553..2
+566..45
+44..566
+...355.
+.22..3.
+
+[head.temple_1 3x2 @ 98,8]
+455
+54.
+
+[head.temple_2 4x2 @ 113,8]
+3552
+..54

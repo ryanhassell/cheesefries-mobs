@@ -574,6 +574,30 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void thornyDevilSaddlesNeedAnExplicitOrdinaryDrawEvenOnRareThresholds() {
+        String id = "thorny_devil";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        var entry = FieldMarks.get(id, "field_a");
+        assertEquals("base", entry.host());
+        assertEquals("Split saddles", entry.label());
+        assertNull(RarePattern.get(id));
+        for (var old : List.of("base", "warm", "pale", "shiny"))
+            assertNull(WildlifeMorphs.skinPalette(id, old));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
+        for (int i = 0; i < hits.length; i++) {
+            var hit = new UUID(0x44454552, hits[i]);
+            var miss = new UUID(0x44454552, i == 1 ? 1001 : i);
+            assertEquals(i, ShinyCharm.roll(hit, false));
+            assertEquals(i, ShinyCharm.roll(miss, false));
+            assertEquals(9, ShinyCharm.freshFieldChoice(hit));
+            assertEquals(8, ShinyCharm.freshFieldChoice(miss));
+            assertEquals(9, ShinyCharm.generatedFieldChoice(hit, false));
+            assertEquals(8, ShinyCharm.generatedFieldChoice(miss, false));
+        }
+    }
+
     @Test void marmotSnoutNeedsAnExplicitOrdinaryDrawEvenOnRareThresholds() {
         String id = "marmot";
         assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
@@ -707,6 +731,20 @@ class ShinyCharmTests {
             assertEquals(ShinyCharm.SHINY, ShinyCharm.natural(uuid, false));
             assertEquals("base", WildlifeMorphs.rolledForm(id, ShinyCharm.natural(uuid, false)));
             assertEquals(low == 0 ? 8 : 9, ShinyCharm.freshFieldChoice(uuid));
+        }
+    }
+
+    @Test void brokenBarsUseOnlyTheOrdinaryDrawRegardlessOfTheCharmThreshold() {
+        String id = "pupfish";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        assertEquals("Broken bars", FieldMarks.get(id, "field_a").label());
+        assertNull(RarePattern.get(id));
+        for (int low : new int[]{0, 18000}) {
+            var uuid = new UUID(0x714752, low);
+            assertEquals(0, ShinyCharm.roll(uuid, false));
+            assertEquals(low == 0 ? 8 : 9, ShinyCharm.freshFieldChoice(uuid));
+            assertEquals(low == 0 ? "base" : "field_a",
+                    WildlifeMorphs.rolledForm(id, ShinyCharm.generatedFieldChoice(uuid, false)));
         }
     }
 

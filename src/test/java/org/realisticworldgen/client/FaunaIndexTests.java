@@ -32,6 +32,10 @@ class FaunaIndexTests {
         }
     }
 
+    @Test void aBoundSnapperPageDoesNotRevealHeadBlotches() {
+        assertHiddenUntilSeen("alligator_snapping_turtle");
+    }
+
     @Test void aBoundBurrowingOwlPageDoesNotRevealWhiteSpotting() {
         assertHiddenUntilSeen("burrowing_owl");
     }
@@ -42,6 +46,10 @@ class FaunaIndexTests {
 
     @Test void aBoundBluegillPageDoesNotRevealPaleFinRims() {
         assertHiddenUntilSeen("bluegill");
+    }
+
+    @Test void aBoundPlatypusPageDoesNotRevealTheMottledBill() {
+        assertHiddenUntilSeen("platypus");
     }
 
     private static void assertHiddenUntilSeen(String id) {
@@ -647,6 +655,21 @@ class FaunaIndexTests {
         var sighted = new Entry("snowy_owl", "field_a", true, WORLD, 14, 7);
         journal.refresh(List.of(sighted, original), WORLD);
         assertEquals("field_a", journal.portrait(journal.animal()));
+        assertEquals(1, journal.formsFound());
+    }
+
+    @Test void theBoundPupfishPageHidesUnseenBarsEvenAfterAnEarlierDiscovery() {
+        var journal = new FaunaIndex(java.util.Set.of("pupfish"));
+        var base = new Entry("pupfish", "base", true, WORLD, 14, 4);
+        var unseen = new Entry("pupfish", "field_a", false, "", 0, 0);
+        var bars = new Entry("pupfish", "field_a", true, WORLD, 33, 5);
+        journal.refresh(List.of(base, unseen), WORLD);
+        assertEquals("base", journal.portrait(journal.animal()));
+        assertEquals(1, journal.formsFound());
+        journal.refresh(List.of(bars), WORLD);
+        assertEquals("field_a", journal.portrait(journal.animal()));
+        journal.refresh(List.of(base, unseen), WORLD);
+        assertEquals("base", journal.portrait(journal.animal()));
         assertEquals(1, journal.formsFound());
     }
 

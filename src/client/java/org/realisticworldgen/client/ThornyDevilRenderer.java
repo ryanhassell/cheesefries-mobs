@@ -28,7 +28,7 @@ import org.realisticworldgen.fabric.fauna.ThornyDevil;
 
 public final class ThornyDevilRenderer extends MobRenderer<ThornyDevil,ThornyDevilRenderer.State,ThornyDevilRenderer.Model> {
     private static final Identifier ID=Identifier.fromNamespaceAndPath(RealisticWorldgen.ID,"thorny_devil");
-    private static final Identifier STANDARD=ID.withPath("textures/entity/thorny_devil.png");
+    static final Identifier STANDARD=ID.withPath("textures/entity/thorny_devil.png");
     private static final ModelLayerLocation MAIN=new ModelLayerLocation(ID,"main");
     private final ItemModelResolver items;
     public static final class State extends LivingEntityRenderState {

@@ -1,10 +1,18 @@
-# Cheesefries’ Mobs 0.62.119
+# Cheesefries’ Mobs 0.62.120
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Fauna Minecraftia now tracks **552 ordinary and 56 rare forms across 259 species**. Look for **Split saddles** on thorny devils, **Broken bars** on olive desert pupfish, **Dark head blotches** on alligator snapping turtles and a **Mottled lower bill** on platypuses. The journal turns the marked platypus so you can see the underside. Existing animals keep their coats.
+
+Hold your journal and hover over a Field Page before buying one. The tooltip checks whether that copy already has the page. At the Naturalist’s Table the input book takes priority. Habitat notes remain hidden until you see the species or bind the page.
+
+Burrowing owls check that they actually reached the burrow before hiding. Wolf sleds and reindeer sleighs avoid dismounting riders in deep, freezing storm drifts when another safe exit is available.
+
+## Earlier changes in r135
 
 Look for a **Pale shoulder spot** just behind a narwhal’s head and **Broad bars** across the two outer tail feathers of a superb lyrebird. These ordinary markings bring Fauna Minecraftia to **548 ordinary and 56 rare forms across 259 species**. Existing animals keep their coats.
 
@@ -242,9 +250,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.119 and World Generator 0.15.119. Biomes 0.6.119 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.120 and World Generator 0.15.120. Biomes 0.6.120 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.119.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.120.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -316,7 +324,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.119 · World Generator 0.15.119 · Biomes 0.6.119 · Mobs 0.62.119 · Weather & Effects 0.1.119
+Core 0.14.120 · World Generator 0.15.120 · Biomes 0.6.120 · Mobs 0.62.120 · Weather & Effects 0.1.120
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

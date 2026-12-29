@@ -3,7 +3,7 @@ aardvark	base	-	-	-	-
 adelie_penguin	base	shiny	-	-	standard
 african_jacana	base	-	-	-	-
 african_wild_dog	base,warm,pale	-	ink	ink	-
-alligator_snapping_turtle	base	-	-	-	-
+alligator_snapping_turtle	base,field_a	-	ink	-	-
 american_pika	base,warm	-	ink	-	-
 american_white_pelican	base	-	-	-	-
 anaconda	base,warm	shiny	ink	-	standard
@@ -181,12 +181,12 @@ peacock_mantis_shrimp	base	-	-	-	-
 pebble_toad	base	-	-	-	-
 pike	base,warm	shiny	ink	-	standard
 plains_zebra	base,warm,field_a	shiny	ink	ink	legacy
-platypus	base	-	-	-	-
+platypus	base,field_a	-	ink	-	-
 pocket_gopher	base	-	-	-	-
 pond_snail	shell_0,shell_1	-	-	-	-
 ptarmigan	base,field_a	-	ink	-	-
 puddling_butterflies	base	-	-	-	-
-pupfish	base	-	-	-	-
+pupfish	base,field_a	-	ink	-	-
 pyre_wisp	base,warm,pale	shiny	ember	sulfur	legacy
 quicksilver_lurker	base	-	-	-	-
 raccoon	base	shiny	-	-	standard
@@ -240,7 +240,7 @@ superb_lyrebird	base,field_a	-	ink	-	-
 tapir	base	shiny	-	-	legacy
 termite	base	-	-	-	-
 texas_horned_lizard	base,warm,pale	-	ink	ink	-
-thorny_devil	base	-	-	-	-
+thorny_devil	base,field_a	-	ink	-	-
 three_toed_sloth	base	-	-	-	-
 tiger	taiga,jungle,field_a	shiny	ink	-	standard
 upside_down_jellyfish	base,warm	-	ink	-	-

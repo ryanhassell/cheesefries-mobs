@@ -40,7 +40,9 @@ final class WildlifeMigration {
     // Retired color keys stay reserved even if their names return.
     // Never match just the suffix: pale wolves and warm cows are native variants.
     static final Set<String> WITHHELD_ORDINARY = Set.of(
-            "african_wild_dog.pale", "african_wild_dog.warm", "american_pika.warm", "anaconda.warm",
+            "african_wild_dog.pale", "african_wild_dog.warm",
+            "alligator_snapping_turtle.pale", "alligator_snapping_turtle.warm",
+            "american_pika.warm", "anaconda.warm",
             "australian_lungfish.warm", "badger.warm", "barn_owl.pale", "barn_owl.warm",
             "bearded_vulture.pale", "bearded_vulture.warm", "beaver.pale",
             "bighorn_sheep.warm", "blind_cave_fish.warm", "bluegill.pale", "bluegill.warm",
@@ -62,7 +64,8 @@ final class WildlifeMigration {
             "ocean_sunfish.pale", "ocean_sunfish.warm",
             "opossum.warm", "orca.pale", "orca.warm", "ostrich.warm", "painted_turtle.pale",
             "painted_turtle.warm", "pike.warm", "plains_zebra.warm", "rhinoceros_hornbill.warm",
-            "ptarmigan.pale", "ptarmigan.warm",
+            "platypus.pale", "platypus.warm",
+            "ptarmigan.pale", "ptarmigan.warm", "pupfish.pale", "pupfish.warm",
             "red_panda.pale", "red_panda.warm",
             "reindeer.pale", "reindeer.warm",
             "river_otter.warm", "robin.pale", "robin.warm", "rock_dove.warm", "sidewinder.pale",
@@ -72,6 +75,7 @@ final class WildlifeMigration {
             "springbok.pale", "springbok.warm",
             "squirrel.warm", "stoat.pale", "stoat.warm",
             "superb_lyrebird.pale", "superb_lyrebird.warm", "texas_horned_lizard.pale", "texas_horned_lizard.warm",
+            "thorny_devil.pale", "thorny_devil.warm",
             "upside_down_jellyfish.warm", "vicuna.warm", "whale.warm", "whale_shark.warm", "wild_boar.pale",
             "wild_boar.warm", "wildebeest.warm", "wolverine.pale", "wolverine.warm", "woodpecker.pale",
             "woodpecker.warm", "yellow_perch.warm");

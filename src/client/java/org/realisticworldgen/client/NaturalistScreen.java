@@ -17,6 +17,7 @@ public final class NaturalistScreen extends AbstractContainerScreen<NaturalistMe
     private static final int EDGE=0xff39281d,BRASS=0xffdba552,PAPER=0xffffe0a2,INK=0xff462d20,TEAL=0xff214d43;
 
     public static void register() {
+        FieldPageComparison.register();
         var menus=(WritableRegistry<MenuScreens.ScreenConstructor<?,?>>)BuiltInClientRegistries.MENU_SCREEN;
         MenuScreens.register(menus,NaturalistMenu.TYPE,NaturalistScreen::new);
     }

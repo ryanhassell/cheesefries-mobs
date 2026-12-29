@@ -450,6 +450,41 @@ public class WildlifeBreedingGameTests {
     }
 
     @GameTest
+    public void owlNeedsAClearBurrowEntryBeforeHiding(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var nest=helper.absolutePos(new BlockPos(3,3,3));
+        var mouth=nest.above();
+        var start=Vec3.atBottomCenterOf(mouth.east(2));
+        level.setBlockAndUpdate(nest.east(),Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(nest.east(2),Blocks.DIRT.defaultBlockState());
+        level.setBlockAndUpdate(nest,BirdContent.BIRD_BURROW.defaultBlockState()
+                .setValue(BirdBurrowBlock.SPECIES,BirdEggs.Species.BURROWING_OWL).setValue(BirdBurrowBlock.FACING,Direction.UP));
+        var owl=FaunaTwoContent.BURROWING_OWL.create(level,EntitySpawnReason.NATURAL);
+        owl.setNest(nest);
+        owl.snapTo(start);
+        for(var obstacle:new BlockPos[]{mouth,mouth.east()}) {
+            level.setBlockAndUpdate(obstacle,Blocks.SANDSTONE.defaultBlockState());
+            owl.setSitting(true);
+            helper.assertTrue(!owl.inBurrow()&&!owl.noPhysics&&!owl.isInvisible()&&owl.position().equals(start),
+                    "a blocked entrance or approach must not hide the owl");
+            owl=(BurrowingOwl)reloadBird(helper,owl);
+            helper.assertTrue(owl.position().equals(start)&&level.noBlockCollision(owl,owl.getBoundingBox()),
+                    "the saved owl stayed on the clear side");
+            level.setBlockAndUpdate(obstacle,Blocks.AIR.defaultBlockState());
+        }
+        var boat=EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND);
+        boat.snapTo(start);
+        helper.assertTrue(owl.startRiding(boat,true,false),"owl boarded");
+        owl.setSitting(true);
+        helper.assertTrue(owl.isPassenger()&&!owl.inBurrow()&&owl.position().equals(start),"no hiding while aboard");
+        owl.stopRiding();
+        owl.snapTo(start);
+        owl.setSitting(true);
+        helper.assertTrue(owl.inBurrow()&&owl.position().equals(Vec3.atBottomCenterOf(mouth)),"open route into the same burrow");
+        helper.succeed();
+    }
+
+    @GameTest
     public void kingfisherLeavesAnOwlBurrow(GameTestHelper helper) {
         var level=helper.getLevel();
         var nest=helper.absolutePos(new BlockPos(3,3,3));

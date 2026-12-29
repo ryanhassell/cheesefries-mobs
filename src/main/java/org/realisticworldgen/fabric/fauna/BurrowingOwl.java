@@ -109,7 +109,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
     private int taskTicks,nextThink,holdFor,dropFor,guardFor,bobIn,stayLeft,outLeft,homeLook,guardAfter,babyBob;
     private boolean ducking,walkingHome;
     private Entity prey;
-    private BlockPos preyCell,returnCell,homeCache;
+    private BlockPos preyCell,returnCell,homeCache,standAt;
     /** The exact hole used for this stay, retained briefly for the lookout on emergence. */
     private BlockPos entrance;
     private BlockPos dustAt;
@@ -221,6 +221,11 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
         if((task==Task.GO||task==Task.HOVER||task==Task.DROP||task==Task.RETURN)
                 &&returnPoint!=null&&level() instanceof ServerLevel server
                 &&(isPassenger()||distanceToSqr(returnPoint)>24*24)) cancelHunt(server);
+        if(task==Task.HOME&&(isPassenger()||isVehicle())&&level() instanceof ServerLevel server) {
+            flight().stop();
+            getNavigation().stop();
+            abort(server);
+        }
         super.aiStep();
         if(level().isClientSide()) {
             dropO=drop;
@@ -274,7 +279,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
             if(!super.nestBusy()) {gaveFood();swallow();}
             return;
         }
-        if(tickCount<nextThink||flying()||!onGround()||super.nestBusy()||isInWater()) return;
+        if(tickCount<nextThink||isPassenger()||isVehicle()||flying()||!onGround()||super.nestBusy()||isInWater()) return;
         nextThink=tickCount+HoverDropRules.SCAN_EVERY;
         if(!HoverDropRules.active(server.getDefaultClockTime())) return;
         if(HoverDropRules.hunts(belly,feedingYoung())&&huntScan(server)) return;
@@ -438,9 +443,14 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
     /** Gives up whatever it was doing (a fright, a hurt, the nest taking hold). */
     private void abort(ServerLevel server) {
         releasePrey(server);
-        if(homePoint!=null&&home(server)!=null) Spots.Claims.of(server).release(home(server),HoverDropRules.CLAIM_STAND,getUUID());
-        homePoint=null;
+        releaseStand(server);
         finish(HoverDropRules.SCAN_EVERY*3);
+    }
+    private void releaseStand(ServerLevel server) {
+        if(standAt!=null) Spots.Claims.of(server).release(standAt,HoverDropRules.CLAIM_STAND,getUUID());
+        standAt=null;
+        homePoint=null;
+        homeApproach=null;
     }
 
     /** Fright while the bird holds a task: the flush it would have had from the perch goal (its own bird-check, as the kingfisher's). */
@@ -486,6 +496,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
     private void startHome(ServerLevel server,BlockPos home) {
         var point=HoverDropRules.standPoint(new Spots.LevelEnv(server),Spots.Claims.of(server),home,getUUID(),random,server.getGameTime());
         if(point==null) {guardAfter=tickCount+300;return;}
+        standAt=home.immutable();
         homePoint=point;
         double dx=point.x-getX(),dz=point.z-getZ();
         walkingHome=dx*dx+dz*dz<=PerchBird.HOP_REACH*PerchBird.HOP_REACH;
@@ -496,22 +507,30 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
     private void homing(ServerLevel server) {
         taskTicks++;
         if(frightened(server)) return;
-        if(flying()) {if(taskTicks<400) return;}
-        else if(!walkingHome) {
+        if(flying()) {
+            if(taskTicks>=400) {flight().stop();abort(server);}
+            return;
+        }
+        if(!walkingHome) {
             // The flight is over: walk the last of it to the jittered point.
             walkingHome=true;
             homeApproach=Spots.approach(this,homePoint,WALK);
         }
         var state=homeApproach==null?Spots.State.GAVE_UP:homeApproach.tick();
         if(state==Spots.State.MOVING&&taskTicks<600) return;
+        // A stopped path can still be on the wrong side of a wall. Guard only the mound we reached.
+        if(state!=Spots.State.ARRIVED||!standAt.equals(home(server))) {
+            getNavigation().stop();
+            abort(server);
+            return;
+        }
         homeApproach=null;
-        var home=home(server);
-        if(home==null) {abort(server);return;}
         guardFor=HoverDropRules.guardFor(random);
         task=Task.GUARD;taskTicks=0;
     }
 
     private void guarding(ServerLevel server) {
+        if(isPassenger()||isVehicle()||!Spots.arrived(this,homePoint,Spots.NEAR)) {abort(server);return;}
         taskTicks++;
         getNavigation().stop();
         Player player=tickCount%4==0?server.getNearestPlayer(this,HoverDropRules.BOB_NEAR):null;
@@ -519,7 +538,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
             getLookControl().setLookAt(player,60,30);
             double d=player.distanceTo(this);
             if(d<=HoverDropRules.DUCK_NEAR) {
-                if(home(server)!=null) {duck(server);return;}
+                if(standAt.equals(home(server))&&enterBurrow(server,standAt,true)) return;
                 abort(server);
                 flushFrom(player.position());
                 return;
@@ -538,9 +557,7 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
         // The soft coo at dusk, now and then.
         if(HoverDropRules.dusk(server.getDefaultClockTime())&&taskTicks%200==0&&random.nextInt(3)==0) playSound(cooVoice(),.4F,1.0F);
         if(taskTicks>=guardFor) {
-            var home=home(server);
-            if(home!=null) Spots.Claims.of(server).release(home,HoverDropRules.CLAIM_STAND,getUUID());
-            homePoint=null;
+            releaseStand(server);
             finish(HoverDropRules.SCAN_EVERY*4+random.nextInt(200));
             guardAfter=tickCount+400+random.nextInt(600);
         }
@@ -551,18 +568,21 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
     /** SITTING IS BEING IN THE BURROW: invisible, no collision, silent but for its calls. */
     @Override public void setSitting(boolean down) {
         super.setSitting(down);
-        if(level().isClientSide()) return;
-        if(down&&!inBurrow()&&outLeft<=0&&home(level())!=null) {task=Task.IDLE;enterBurrow(level(),false);}
+        if(!(level() instanceof ServerLevel server)) return;
+        if(down&&!inBurrow()&&outLeft<=0) enterBurrow(server,nest(),false);
         else if(!down&&inBurrow()&&!ducking) leaveBurrow(false);
     }
-    private void duck(ServerLevel server) {
-        Spots.Claims.of(server).release(home(server)==null?BlockPos.ZERO:home(server),HoverDropRules.CLAIM_STAND,getUUID());
+    private boolean enterBurrow(ServerLevel server,BlockPos b,boolean duck) {
+        if(b==null||isPassenger()||isVehicle()||flying()||!server.hasChunkAt(b)||!ownBurrow(server.getBlockState(b))) return false;
+        // The jittered stand can be 1.4 blocks off on each axis, plus the final walk tolerance.
+        var mouth=Vec3.atBottomCenterOf(b.above());
+        if(!Spots.arrived(this,mouth,2.25)||!server.getFluidState(b.above()).isEmpty()) return false;
+        var route=getBoundingBox().expandTowards(mouth.subtract(position()));
+        var area=route.inflate(1.01);
+        if(!server.hasChunksAt(BlockPos.containing(area.getMinPosition()),BlockPos.containing(area.getMaxPosition()))
+                ||!server.noBlockCollision(this,route)) return false;
+        releaseStand(server);
         task=Task.IDLE;taskTicks=0;
-        enterBurrow(server,true);
-    }
-    private void enterBurrow(Level server,boolean duck) {
-        var b=home(server);
-        if(b==null) return;
         flight().stop();
         endHover();
         if(duck&&perchAct()==Act.BOB) setAct(Act.NONE);
@@ -572,8 +592,9 @@ public final class BurrowingOwl extends PerchBird implements SmallFauna, ShinyCh
         setInvisible(true);
         noPhysics=true;
         setDeltaMovement(Vec3.ZERO);
-        setPos(b.getX()+.5,b.getY()+1.0,b.getZ()+.5);
+        setPos(mouth);
         stayLeft=HoverDropRules.burrowStay(random);
+        return true;
     }
     /** @param stayOut whether it is the stay running out (it is out at the mouth for a while), else it was sent out. */
     private void leaveBurrow(boolean stayOut) {

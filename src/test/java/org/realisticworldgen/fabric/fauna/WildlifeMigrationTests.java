@@ -492,6 +492,16 @@ class WildlifeMigrationTests {
         checkRetiredSlots("lion");
     }
 
+    @Test void oldThornyDevilPinsDoNotAwardSplitSaddles() throws Exception {
+        checkFreshEntry("thorny_devil");
+        checkRetiredSlots("thorny_devil");
+    }
+
+    @Test void retiredSnapperColorsDoNotRevealHeadBlotches() throws Exception {
+        checkFreshEntry("alligator_snapping_turtle");
+        checkRetiredSlots("alligator_snapping_turtle");
+    }
+
     @Test void oldMarmotPinsDoNotAwardTheAdultMask() throws Exception {
         checkFreshEntry("marmot");
         checkRetiredSlots("marmot");
@@ -502,11 +512,21 @@ class WildlifeMigrationTests {
         checkRetiredSlots("narwhal");
     }
 
+    @Test void retiredPlatypusColorsCannotRevealTheMottledBill() throws Exception {
+        checkFreshEntry("platypus");
+        checkRetiredSlots("platypus");
+    }
+
     @Test void hippoAndReindeerKeepRetiredCriteriaAndPlacesSeparate() throws Exception {
         for (String id : List.of("hippo", "reindeer")) {
             checkFreshEntry(id);
             checkRetiredSlots(id);
         }
+    }
+
+    @Test void retiredPupfishEntriesKeepTheirOldPinsWithoutDiscoveringBrokenBars() throws Exception {
+        checkFreshEntry("pupfish");
+        checkRetiredSlots("pupfish");
     }
 
     @Test void oldGardenEelColorsCarryOnlyTheirBasePin() throws Exception {

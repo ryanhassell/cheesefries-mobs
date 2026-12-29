@@ -26,6 +26,9 @@ import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.HerdContent;
+import org.realisticworldgen.fabric.PowderSnowLayerBlock;
+import org.realisticworldgen.fabric.SnowloggedVegetationBlock;
+import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.fabric.fauna.WildlifeMorphs;
 
 import static net.minecraft.world.InteractionHand.MAIN_HAND;
@@ -201,6 +204,50 @@ public class SledTeamGameTests {
             h.assertTrue(sled.towPoint(restored) == null && (restored.getLeashHolder() == owner
                     || !restored.mayBeLeashed()), "no stray leash to another keeper's sled");
             yard.looseLeads(restored.isLeashed() ? 0 : 1);
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void dogSledDismountAvoidsDeepDrifts(GameTestHelper h) {
+        powderExit(h, false);
+    }
+
+    @GameTest
+    public void reindeerSleighDismountAvoidsSnowloggedPowder(GameTestHelper h) {
+        powderExit(h, true);
+    }
+
+    private static void powderExit(GameTestHelper h, boolean deer) {
+        try (var yard = new Yard(h)) {
+            var driver = yard.player(-1.5);
+            var guest = yard.player(-2.5);
+            var sled = yard.spawn(deer ? SledContent.REINDEER_SLEIGH : SledContent.DOG_SLED, -.25, 0);
+            sled.setYRot(0);
+            Mob animal = deer ? yard.spawn(HerdContent.REINDEER, -.25, 2.5) : yard.wolf(driver, -.25, 2.2);
+            yard.lead(driver, animal);
+            yard.click(driver, sled, false);
+            yard.click(driver, sled, false);
+            yard.click(guest, sled, false);
+            h.assertTrue(driver.getVehicle() == sled && guest.getVehicle() == sled, "both riders aboard");
+
+            var level = h.getLevel();
+            var first = sled.blockPosition().east();
+            if (deer) level.setBlockAndUpdate(first.below(), Blocks.GRASS_BLOCK.defaultBlockState());
+            var cover = deer ? WorldgenContent.SNOWLOGGED_VEGETATION.defaultBlockState()
+                    .setValue(SnowloggedVegetationBlock.KIND, SnowloggedVegetationBlock.Kind.POWDER)
+                    : WorldgenContent.POWDER_SNOW_LAYER.defaultBlockState();
+            var layers = deer ? SnowloggedVegetationBlock.LAYERS : PowderSnowLayerBlock.LAYERS;
+            level.setBlockAndUpdate(first, cover.setValue(layers, 5));
+            guest.stopRiding();
+            h.assertTrue(guest.blockPosition().equals(sled.blockPosition().west(2)) && driver.getVehicle() == sled,
+                    "guest uses clear side and driver stays seated");
+            h.assertTrue(level.getBlockState(first).equals(cover.setValue(layers, 5)), "drift intact");
+            level.setBlockAndUpdate(first, cover.setValue(layers, 4));
+            driver.stopRiding();
+            h.assertTrue(driver.blockPosition().equals(first), "shallow powder keeps the usual exit");
+            yard.heldBy(sled, animal);
+            yard.looseLeads(0);
         }
         h.succeed();
     }

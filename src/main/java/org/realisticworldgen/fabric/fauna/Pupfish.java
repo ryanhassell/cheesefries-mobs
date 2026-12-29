@@ -65,7 +65,15 @@ import java.util.List;
  *  <h2>Render contract (2.27, 2.3)</h2>
  *  {@link #skin()}, {@link #male()}, {@link #dart(float)} (0..1), {@link #pick(float)} (0..1 through a nod) and the common
  *  {@link #individual()}, {@link #inWater()}, {@link #swim()}, {@link #flee()}, {@link #variant()}. */
-public final class Pupfish extends AbstractFish implements Mind.Holder,SmallFauna {
+public final class Pupfish extends AbstractFish implements Mind.Holder,SmallFauna,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat&&!fromBucket();
+        freshCoat=false;
+        return fresh;
+    }
+
     /** The entity event the server broadcasts for one pick at the bed. */
     public static final byte PICK_EVENT=99;
 
@@ -236,7 +244,7 @@ public final class Pupfish extends AbstractFish implements Mind.Holder,SmallFaun
         if(dy!=0) {var v=getDeltaMovement();setDeltaMovement(v.x,v.y+dy,v.z);}
     }
 
-    private void setSkin(Skin skin) {SkinStates.set(entityData,SKIN,skin,Skin.values());}
+    void setSkin(Skin skin) {SkinStates.set(entityData,SKIN,skin,Skin.values());}
     public void setDart(boolean value) {if(darting()!=value) entityData.set(DART,value);}
     public PupfishRules.Spot spot() {return spot;}
     public int holdLeft() {return holdLeft;}
@@ -395,6 +403,7 @@ public final class Pupfish extends AbstractFish implements Mind.Holder,SmallFaun
         CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->tag.putBoolean("Male",male()));
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
+        freshCoat=false;
         super.loadFromBucketTag(tag);
         setMale(tag.getBooleanOr("Male",false));
     }
@@ -403,6 +412,7 @@ public final class Pupfish extends AbstractFish implements Mind.Holder,SmallFaun
         output.putBoolean("Male",male());
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         setMale(input.getBooleanOr("Male",false));
     }

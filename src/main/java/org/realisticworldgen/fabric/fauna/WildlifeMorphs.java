@@ -58,6 +58,8 @@ public final class WildlifeMorphs {
         // The original birth draw survives growth and reloads. Chicks, cubs, pups and
         // spotted calves reveal their ordinary field marks only as adults.
         byte visibleCoat(Entity animal) {
+            // Territorial blue hides the olive bars in both the world and journal. Keep the stored draw.
+            if (animal instanceof Pupfish fish && fish.skin() == PupfishRules.Skin.BLUE) return 0;
             byte coat = ShinyCharm.coat(animal, legacySlots);
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Gemsbok calf && calf.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
@@ -86,12 +88,13 @@ public final class WildlifeMorphs {
     // A new marking on a previously unmarked species uses a dedicated birth roll.
     // Migration must use the same list so an old journal gets credit for the base only.
     private static final Set<String> BASE_MARKINGS = Set.of(
+        "alligator_snapping_turtle",
         "bearded_vulture", "bluegill", "burrowing_owl", "desert_tortoise",
         "dwarf_chameleon", "gemsbok", "gharial", "greater_roadrunner",
         "hedgehog", "hippo", "lion", "marmot",
-        "narwhal", "ocean_sunfish", "ptarmigan", "red_panda",
+        "narwhal", "ocean_sunfish", "platypus", "ptarmigan", "pupfish", "red_panda",
         "reindeer", "snowy_owl", "spotted_garden_eel", "springbok",
-        "stoat", "superb_lyrebird");
+        "stoat", "superb_lyrebird", "thorny_devil");
 
     static boolean hasBaseMarking(String species) {
         return BASE_MARKINGS.contains(species);

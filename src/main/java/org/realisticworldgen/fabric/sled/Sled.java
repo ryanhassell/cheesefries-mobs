@@ -40,6 +40,7 @@ import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.RiverObservation;
 import org.realisticworldgen.fabric.WorldgenContent;
+import org.realisticworldgen.fabric.mob.WildlifeGround;
 
 /** A server-steered tandem. Each animal keeps its own ordinary lead, health and AI. */
 public final class Sled extends VehicleEntity {
@@ -92,7 +93,8 @@ public final class Sled extends VehicleEntity {
             Vec3 exit=position().add(new Vec3(side*1.32,0,0).yRot(-getYRot()*Mth.DEG_TO_RAD));
             for(int height:new int[]{0,1,-1}) {
                 var pos=BlockPos.containing(exit).above(height);
-                if(!level().getFluidState(pos).isEmpty()) continue;
+                // Vanilla rejects its powder snow, but weather drifts look like open air to the exit search.
+                if(!level().getFluidState(pos).isEmpty()||WildlifeGround.freezingPowder(level().getBlockState(pos))) continue;
                 var safe=DismountHelper.findSafeDismountLocation(rider.getType(),level(),pos,true);
                 if(safe!=null&&!rider.getDimensions(rider.getPose()).makeBoundingBox(safe).intersects(getBoundingBox()))
                     return safe;

@@ -2,6 +2,7 @@
 adelie_penguin.shiny	field	*	Dark brown back	A crisp white ring surrounds each eye on the deep brown hood.	https://penguinscience.com/reprints/Levinson_etal_2021_AntSci.pdf#page=1
 african_wild_dog.warm	field	*	Tan-dominant patches	Tan covers most of the shoulders and ribs, broken here and there by black and white patches.	https://discovery.ucl.ac.uk/id/eprint/10233056/1/Woodroffe_Wild%20dog%20coat%20colour%20UPDATED%2019Jun26.pdf#page=6
 african_wild_dog.pale	field	*	White-spotted flanks	Large, uneven white patches spread from the flanks onto the thighs, with dark fur between them.	https://discovery.ucl.ac.uk/id/eprint/10233056/1/Woodroffe_Wild%20dog%20coat%20colour%20UPDATED%2019Jun26.pdf#page=6
+alligator_snapping_turtle.field_a	field	base	Dark head blotches	Look above and behind the eyes for uneven dark blotches. The marks on the sides stay in view when the turtle opens its jaws.	https://turtles.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=7971
 american_pika.warm	field	*	Lava-field pika	On Idaho's lava fields, pale ear rims stand out against this pika's dark gray-brown fur.	https://www.nps.gov/articles/000/pika-crmo.htm
 anaconda.warm	field	*	Brown	Dark blotches run down the brown back, and the rings along the sides have pale centers.	https://www.researchgate.net/publication/361801395_EUNECTES_MURINUS_Green_Anaconda_XANTHISM
 anaconda.shiny	field	*	Xanthic	The back is pale yellow-brown. The usual dark spots and rings along the sides are missing.	https://www.researchgate.net/publication/361801395_EUNECTES_MURINUS_Green_Anaconda_XANTHISM
@@ -148,7 +149,9 @@ pike.shiny	field	*	Silver pike	Fine gold flecks dot the silver sides where rows 
 plains_zebra.warm	field	*	Shadow stripes	Faint brown stripes run between the bold black ones on the flanks and rump.	https://ielc.libguides.com/sdzg/factsheets/plains_zebra/characteristics
 plains_zebra.field_a	field	*	Forked flank stripes	Two dark stripes meet in a fork on each flank. One branch curves toward the rump.	https://commons.wikimedia.org/wiki/File:Plains_Zebra_Equus_quagga.jpg
 plains_zebra.shiny	field	*	Spotted	White spots cover the dark flanks. Stripes still run down the legs.	https://www.smithsonianmag.com/smart-news/spotted-kenya-baby-zebra-polka-dots-180973180/
+platypus.field_a	field	base	Mottled lower bill	Look up at a swimming platypus. Light and dark gray patches break up the underside of the bill. The top stays dark.	https://platypus.asn.au/the-platypus-bill-push-rods-and-electroreception/
 ptarmigan.field_a	field	base	Dark mottling	In summer, look for broken buff bars on a dark brown back between white wings.	https://www.allaboutbirds.org/guide/Rock_Ptarmigan/id/
+pupfish.field_a	field	base	Broken bars	Short dark dashes run along the middle of each olive side. Look again when a blue male leaves his territory.	https://nrm.dfg.ca.gov/FileHandler.ashx?DocumentID=8556#page=11
 pyre_wisp.warm	lore	*	Cinder	Two red sparks flank the flame like embers lifted from a dying fire.	-
 pyre_wisp.pale	lore	*	Brimstone	A pale yellow flame marks a wisp born at a sulfur vent.	-
 pyre_wisp.shiny	lore	*	Ghost flame	A cold flame from a long-abandoned pyre moves without smoke.	-
@@ -201,6 +204,7 @@ superb_lyrebird.field_a	field	base	Broad bars	Wide amber bars cross the two curv
 tapir.shiny	field	*	Piebald	A ragged white patch stretches from the belly down the left hind leg.	https://www.scielo.br/j/bn/a/t3V7BRpzz74bCb46GhPy8sd/?lang=en
 texas_horned_lizard.warm	field	*	Red soil	The reddish brown crown matches the back, where dark patches flank a narrow pale stripe.	https://wildlifedepartment.com/wildlife/field-guide/reptiles/texas-horned-lizard
 texas_horned_lizard.pale	field	*	Gray	A thin pale line runs from neck to tail between blotches on a dusty gray back.	https://wildlifedepartment.com/wildlife/field-guide/reptiles/texas-horned-lizard
+thorny_devil.field_a	field	base	Split saddles	Narrow sandy lines split the dark patches on the back. A pale band dips along each side.	https://www.alicefieldnaturalists.org.au/24_11.pdf#page=9
 tiger.field_a	field	jungle	Split flank stripes	A dark stripe forks on the flank, leaving a narrow gap of orange fur between the branches.	https://www.catsg.org/living-species-tiger
 tiger.shiny	field	jungle	Pseudomelanistic	Broad black stripes join around islands of orange on the flanks.	https://pmc.ncbi.nlm.nih.gov/articles/PMC8488692/
 upside_down_jellyfish.warm	field	*	Blue appendages	Blue lobes shaped like leaves rise above the tan branches of the feeding arms.	https://www.frontiersin.org/journals/ecology-and-evolution/articles/10.3389/fevo.2024.1409379/full

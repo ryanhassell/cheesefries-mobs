@@ -10,11 +10,26 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.animal.fish.AbstractFish;
 
 /** A riverbed ambush. The lure gets attention, but the bite only reaches the space at the snout. */
-public final class Snapper extends PoolLife {
+public final class Snapper extends PoolLife implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        // Turtles saved before head markings were introduced retain their original skin.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     public static final int REST=0,LURE=1,STRIKE=2,PADDLE=3;
     private static final EntityDataAccessor<Integer> POSTURE=SynchedEntityData.defineId(Snapper.class,EntityDataSerializers.INT);
     public float open,openO,swim,swimO;

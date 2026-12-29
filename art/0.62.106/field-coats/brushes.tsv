@@ -1,3 +1,6 @@
+alligator_snapping_turtle.field_a	alligator_snapping_turtle.png:104,2	706d44,615b40,4f4934,3f392e,302b24,201f1d	.33...1/4553..2/566..45/44..566/...355./.22..3.
+alligator_snapping_turtle.field_a	alligator_snapping_turtle.png:98,8	706d44,615b40,4f4934,3f392e,302b24,201f1d	455/54.
+alligator_snapping_turtle.field_a	alligator_snapping_turtle.png:113,8	706d44,615b40,4f4934,3f392e,302b24,201f1d	3552/..54
 adelie_penguin	!chick:38,0	30201c,472f25,604031,78533e,89634a	233322/334433/344533/234433/223332/222322
 adelie_penguin	!chick:32,6	23191b,382621,50352a,6b4735	334332/34332./3322../22221./221112/111211
 adelie_penguin	!chick:38,6	261b1d,3e2b25,583a2b,714b37	233322/.2322./.2221./.2111./121112/112111
@@ -3243,6 +3246,8 @@ minecraft_bee.real_a	textures/entity/bee/bee_nectar.png:22,10	29140e,401f17,562f
 minecraft_bee.real_a	textures/entity/bee/bee_angry_nectar.png:10,2	29140e,401f17,562f21,6c3c2a,804c32,e4ac31,f4bb35,ffd04b,ffe46a	34455.4/4.55443/45544.4
 minecraft_bee.real_a	textures/entity/bee/bee_angry_nectar.png:2,10	29140e,401f17,562f21,6c3c2a,804c32,e4ac31,f4bb35,ffd04b,ffe46a	344/334/2.9/2.8/223/..2/1.2
 minecraft_bee.real_a	textures/entity/bee/bee_angry_nectar.png:22,10	29140e,401f17,562f21,6c3c2a,804c32,e4ac31,f4bb35,ffd04b,ffe46a	444/.33/973/8.2/322/2.1/2.1
+pupfish.field_a	desert_pupfish/dull.png:0,4	30291e,554631,776748,91855e,b09f71,c7b98b,e5dab3,f3eddb	5564/7162/8776
+pupfish.field_a	desert_pupfish/dull.png:6,4	30291e,554631,776748,91855e,b09f71,c7b98b,e5dab3,f3eddb	4655/2517/6788
 red_panda.field_a	textures/entity/red_panda.png:2,28	963d23,ae4a24,c25c2b,cb996c,d3ac86,dfbf9b,e9d0ac	..67/.337/1222/1126/.456
 red_panda.field_a	textures/entity/red_panda.png:16,28	7f3120,963d23,ae4a24,c25c2b,cd7037,d3ac86,dfbf9b,e9d0ac,f4dfbd	87../945./3443/8322/76.1
 minecraft_parrot.real_a	textures/entity/parrot/parrot_red_blue.png:19,13	139f52,32b649,64c933,a6d52c	..4/.32
@@ -3273,6 +3278,9 @@ minecraft_trader_llama.real_b	textures/entity/llama/llama_brown_baby.png:9,29	ff
 minecraft_trader_llama.real_b	textures/entity/llama/llama_brown_baby.png:0,29	ffeac3,f5dbac,e9ca9a,dbbb8c,cdaa7b,be9969,ae875b,9c744a	.../846/213/75.
 minecraft_trader_llama.real_b	textures/entity/llama/llama_brown_baby.png:21,28	ffeac3,f5dbac,e9ca9a,dbbb8c,cdaa7b,be9969,ae875b,9c744a	..../.25./3124/.68./....
 minecraft_trader_llama.real_b	textures/entity/llama/llama_brown_baby.png:31,29	ffeac3,f5dbac,e9ca9a,dbbb8c,cdaa7b,be9969,ae875b,9c744a	.4./317/.25/..8
+thorny_devil.field_a	thorny_devil.png:10,0	492019,642a1c,86391f,a64e25,bc682c,d48a37,ebac55,fac778,ffdf9d	..5.6./627216/728216/778667/622822/243932/637337/778677/634.25/.2..3.
+thorny_devil.field_a	thorny_devil.png:0,10	492019,642a1c,86391f,a64e25,bc682c,d48a37,ebac55,fac778,ffdf9d	.67722676./2578878822/.32488622.
+thorny_devil.field_a	thorny_devil.png:16,10	492019,642a1c,86391f,a64e25,bc682c,d48a37,ebac55,fac778,ffdf9d	.66712176./2377888763/.22487332.
 tiger.field_a	!taiga,!young:34,7	201913,362318,4c301f,694126,82502d,be6827,d67c30,e58b35,f09d45	.8199../.81198./.781887/.721187/.219227/.376636
 tiger.field_a	!taiga,!young:50,7	201913,362318,4c301f,694126,82502d,be6827,d67c30,e58b35,f09d45	.8119../.8818../7781887/7821788/7219277/.36736.
 tiger.field_a	!taiga,young:0,8	201913,362318,4c301f,694126,82502d,be6827,d67c30,e58b35,f09d45	..84888./.874488./.754957.
@@ -3519,3 +3527,5 @@ superb_lyrebird.field_a	superb_lyrebird.png:28,36	18171e,282631,373541,3e2b2a,73
 superb_lyrebird.field_a	superb_lyrebird.png:24,40	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	1178.8721
 superb_lyrebird.field_a	superb_lyrebird.png:38,36	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	11/12/77/87
 superb_lyrebird.field_a	superb_lyrebird.png:34,40	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	1278.8721
+platypus.field_a	platypus.png:10,30	b2afa6,a19f9a,908e91,7e7c83,6c6b74,5c5b66	21145/21.55/33.22/6..23
+platypus.field_a	platypus.png:1,35	b2afa6,a19f9a,908e91,7e7c83,6c6b74,5c5b66	11366..233245

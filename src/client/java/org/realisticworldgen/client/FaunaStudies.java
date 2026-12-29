@@ -345,7 +345,7 @@ final class FaunaStudies {
             case "ptarmigan" -> pose(new PtarmiganModel(PtarmiganModel.createBodyLayer().bakeRoot()), new PtarmiganRenderState());
             case "puddling_butterflies" -> single(new ButterflyModel(ButterflyModel.createBodyLayer().bakeRoot()), new FlockRenderState());
             case "pupfish" -> pose(new PupfishModel(PupfishModel.createBodyLayer().bakeRoot()), new PupfishRenderState(),
-                    s -> { s.isInWater = true; s.blue = true; });
+                    s -> { s.isInWater = true; s.blue = !"field_a".equals(form); });
             case "pyre_wisp" -> outer(OuterFaunaContent.Species.PYRE_WISP);
             case "quicksilver_lurker" -> pose(new LurkerModel(LurkerModel.createBodyLayer().bakeRoot()), new LurkerRenderer.State());
             case "raccoon" -> pose(new RaccoonModel(RaccoonModel.createBodyLayer().bakeRoot()), new RaccoonRenderState());

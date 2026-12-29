@@ -199,13 +199,15 @@ class JournalCoatTests {
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
                     || key.equals("bearded_vulture.field_a") || key.equals("bluegill.field_a")
+                    || key.equals("platypus.field_a") || key.equals("thorny_devil.field_a")
                     || key.equals("burrowing_owl.field_a")
                     || key.equals("red_deer.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
-                    || key.equals("ptarmigan.field_a")
+                    || key.equals("ptarmigan.field_a") || key.equals("pupfish.field_a")
                     || key.equals("sable.field_a")
                     || key.equals("hedgehog.field_a")
                     || key.equals("desert_tortoise.field_a")
+                    || key.equals("alligator_snapping_turtle.field_a")
                     || key.equals("superb_lyrebird.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
                     || key.equals("gemsbok.field_a") || key.equals("greater_roadrunner.field_a")
@@ -395,6 +397,66 @@ class JournalCoatTests {
             assertTrue(onFace, "Unexpected paint at " + x + "," + y);
         }
         for (int count : changed) assertTrue(count > 0, "Each neck and breast face needs ink");
+    }
+
+    @Test void platypusMottlingStopsAtTheLowerBillSeam() throws IOException {
+        var host = FaunaStudies.body("platypus", "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/platypus.png", host.toString());
+        assertEquals(host, FaunaStudies.body("platypus", "field_a").texture());
+        assertEquals("Mottled lower bill", WildlifeMorphs.label("platypus", "field_a"));
+        var ink = WildlifeMorphs.skinPalette("platypus", "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/platypus.png"), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/platypus.field_a/platypus.png", drawn.toString());
+        var plain = open(host);
+        var marked = open(drawn);
+        int changes = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            assertEquals(a >>> 24, b >>> 24);
+            // Preserve the dark tip, upper face and rim, throat, and hidden rear of the bill.
+            boolean bottom = x >= 10 && x <= 14 && y >= 30 && y <= 33
+                    && !(x == 12 && y >= 31 || x == 11 && y == 33);
+            boolean rim = y == 35 && x >= 1 && x <= 13 && x != 6 && x != 7;
+            if (bottom || rim) {
+                assertEquals(255, b >>> 24);
+                assertNotEquals(a, b);
+                changes++;
+            } else assertEquals(a, b);
+        }
+        assertEquals(27, changes);
+    }
+
+    @Test void brokenBarsUseOnlyTheOlivePupfishBodyInTheJournalAndTheWorld() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("pupfish", "field_a");
+        var olive = PupfishRenderer.texture(false);
+        var blue = PupfishRenderer.texture(true);
+        assertEquals(blue, FaunaStudies.body("pupfish", "base").texture());
+        assertEquals(olive, FaunaStudies.body("pupfish", "field_a").texture());
+        assertNull(MorphTextures.paintedId(blue, ink));
+        assertNull(MorphTextures.paintedId(olive.withPath("textures/entity/other/dull.png"), ink));
+        var drawing = MorphTextures.paintedId(olive, ink);
+        assertEquals("realistic_worldgen:textures/coat/pupfish.field_a/dull.png", drawing.toString());
+        var base = open(olive);
+        var marked = open(drawing);
+        int west = 0, east = 0;
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 32; x++) {
+            int old = base.getRGB(x, y), now = marked.getRGB(x, y);
+            if (old == now) continue;
+            assertEquals(255, old >>> 24);
+            assertEquals(255, now >>> 24);
+            assertTrue(y >= 4 && y <= 6);
+            if (x < 4) west++;
+            else if (x >= 6 && x < 10) east++;
+            else fail("Off flank at " + x + "," + y);
+        }
+        assertEquals(12, west);
+        assertEquals(12, east);
+        for (int x : new int[]{1, 8}) {
+            assertEquals(0xff30291e, marked.getRGB(x, 5));
+            assertEquals(0xffb09f71, marked.getRGB(x, 4));
+            assertTrue((marked.getRGB(x, 6) & 255) > 160);
+        }
     }
 
     @Test void bluegillFinRimsFollowBothSidesOfTheMovingFinsOnEachSex() throws IOException {
@@ -1218,6 +1280,38 @@ class JournalCoatTests {
         }
     }
 
+    @Test void thornyDevilSaddlesStayOnTheBackAndFlanksOfTheGuideAndWorldHost() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("thorny_devil", "field_a");
+        var host = ThornyDevilRenderer.STANDARD;
+        assertEquals("thorny_devil.field_a", ink.design());
+        assertEquals("realistic_worldgen:textures/entity/thorny_devil.png", host.toString());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("thorny_devil", form).texture());
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/thorny_devil.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/thorny_devil.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/texas_horned_lizard.png"), ink));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/thorny_devil.field_a/thorny_devil.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertEquals(64, marked.getWidth());
+        assertEquals(32, marked.getHeight());
+        int[] regions = new int[3];
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (x >= 10 && x < 16 && y < 10) regions[0]++;
+            else if (x < 10 && y >= 10 && y < 13) regions[1]++;
+            else if (x >= 16 && x < 26 && y >= 10 && y < 13) regions[2]++;
+            else fail("Outside thorny devil back or flank at " + x + "," + y);
+        }
+        assertTrue(regions[0] >= 38 && regions[1] >= 17 && regions[2] >= 17);
+        assertEquals(0xffffdf9d, marked.getRGB(13, 5));
+        assertEquals(0xff642a1c, marked.getRGB(11, 4));
+    }
+
     @Test void rustySnoutUsesOnlyTheGoldenAdultMarmotSheet() throws IOException {
         var host = MarmotRenderer.skin(false);
         var ink = WildlifeMorphs.skinPalette("marmot", "field_a");
@@ -1249,6 +1343,35 @@ class JournalCoatTests {
             else fail("Outside adult coat at "+x+","+y);
         }
         assertTrue(snout >= 6 && head >= 24 && back >= 36);
+    }
+
+    @Test void snapperBlotchesAreConfinedToCrownAndTemples() throws IOException {
+        String id = "alligator_snapping_turtle";
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/alligator_snapping_turtle.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        assertEquals("Dark head blotches", WildlifeMorphs.label(id, "field_a"));
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/" + id + ".png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", host.getPath()), ink));
+        var drawn = MorphTextures.paintedId(host, ink);
+        assertEquals("textures/coat/" + id + ".field_a/" + id + ".png", drawn.getPath());
+        var plain = open(host);
+        var marked = open(drawn);
+        int crown = 0, left = 0, right = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int a = plain.getRGB(x, y), b = marked.getRGB(x, y);
+            if (a == b) continue;
+            assertEquals(255, a >>> 24);
+            assertEquals(255, b >>> 24);
+            if (x >= 104 && x <= 110 && y >= 2 && y <= 7) crown++;
+            else if ((y == 8 || y == 9) && x >= 98 && x <= (y == 8 ? 100 : 99)) left++;
+            else if ((y == 8 || y == 9) && x >= (y == 8 ? 113 : 115) && x <= 116) right++;
+            else fail("Unexpected change to eye, jaw or other surface at " + x + "," + y);
+        }
+        assertEquals(24, crown);
+        assertEquals(5, left);
+        assertEquals(6, right);
     }
 
     @Test void narwhalShoulderMarksStayOnTheTwoSidesAndBackOfTheGuideHost() throws IOException {

@@ -1,0 +1,21 @@
+@art 1
+@name bill
+@kind flat
+@size 64x64
+@palette-limit 5-6
+[palette base]
+1 = b2afa6 bill.pearl
+2 = a19f9a bill.ash
+3 = 908e91 bill.slate
+4 = 7e7c83 bill.shadow
+5 = 6c6b74 bill.deep
+6 = 5c5b66 bill.tip
+
+[bill.lower 5x4 @ 10,30]
+21145
+21.55
+33.22
+6..23
+
+[bill.rim 13x1 @ 1,35]
+11366..233245

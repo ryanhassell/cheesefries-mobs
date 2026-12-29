@@ -48,6 +48,7 @@ import net.minecraft.world.phys.Vec3;
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import org.realisticworldgen.fabric.PlatypusContent;
 import org.realisticworldgen.fabric.RiverObservation;
 import org.realisticworldgen.fabric.WorldgenContent;
 import org.realisticworldgen.planet.season.SeasonCoat.Coat;
@@ -261,6 +262,49 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void platypusBillsEarnOnlyTheVisibleOrdinaryEntry(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var book = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = book.getCriterion("platypus.base");
+        var mottled = book.getCriterion("platypus.field_a");
+        var rare = registry.get(id("wildlife/rare_sightings_v2"));
+        h.assertTrue(base != null && mottled != null && !rare.value().criteria().containsKey("platypus"),
+                "two ordinary platypus entries");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        for (boolean hit : new boolean[]{true, false}) {
+            var animal = PlatypusContent.PLATYPUS.create(level, EntitySpawnReason.NATURAL);
+            animal.setUUID(new UUID(0x504c4154, hit ? 14000 : 1000));
+            animal.snapTo(origin.add(0, player.getEyeHeight() - .19, 3));
+            try {
+                h.assertTrue(level.addFreshEntity(animal), "admit platypus");
+                level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                h.assertTrue(!base.isDone() && mottled.isDone() == !hit, "no new bill sighting through stone");
+                level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                h.assertTrue(mottled.isDone() && base.isDone() == !hit, "only the visible bill earns credit");
+            } finally {
+                level.setBlockAndUpdate(wall, before);
+                animal.discard();
+            }
+        }
+        h.assertFalse(journal.getOrStartProgress(rare).hasProgress()
+                || journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone(),
+                "neither bill earns rare credit");
+        h.succeed();
+    }
+
+    @GameTest
     public void bluegillFinRimsCountOnlyOnASightedFishAfterRelease(GameTestHelper h) {
         var level = h.getLevel();
         var player = h.makeMockServerPlayerInLevel();
@@ -309,6 +353,49 @@ public class WildlifeJournalGameTests {
             if (!fish.isRemoved()) fish.discard();
             if (released != null) released.discard();
         }
+        h.succeed();
+    }
+
+    @GameTest
+    public void snapperHeadMarkingsEarnOnlyTheVisibleOrdinaryEntry(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var book = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = book.getCriterion("alligator_snapping_turtle.base");
+        var marked = book.getCriterion("alligator_snapping_turtle.field_a");
+        var rare = registry.get(id("wildlife/rare_sightings_v2"));
+        h.assertTrue(base != null && marked != null && !rare.value().criteria().containsKey("alligator_snapping_turtle"),
+                "two ordinary turtle entries");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        for (boolean hit : new boolean[]{true, false}) {
+            var animal = SnapperContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            animal.setUUID(new UUID(0x534e4150, hit ? 23000 : 1000));
+            animal.snapTo(origin.add(0, player.getEyeHeight() - .19, 3));
+            try {
+                h.assertTrue(level.addFreshEntity(animal), "admit snapping turtle");
+                level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                h.assertTrue(!base.isDone() && marked.isDone() == !hit, "no new head pattern sighting through stone");
+                level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                h.assertTrue(marked.isDone() && base.isDone() == !hit, "only the visible head pattern earns credit");
+            } finally {
+                level.setBlockAndUpdate(wall, before);
+                animal.discard();
+            }
+        }
+        h.assertFalse(journal.getOrStartProgress(rare).hasProgress()
+                || journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone(),
+                "neither head pattern earns rare credit");
         h.succeed();
     }
 

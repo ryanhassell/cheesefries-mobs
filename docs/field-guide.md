@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 604 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 608 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 548 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 552 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -118,7 +118,11 @@ Watch a Bearded Vulture from the front. The **Broken collar** slopes down from b
 
 Look just above the hind paws of a walking adult lion. **Retained spots** form small brown hooks there, with fainter marks along the belly. Both maned lions and lionesses can have them. Cubs reveal their adult pattern as they grow.
 
+Look down at an alligator snapping turtle. Some have **Dark head blotches** above and behind the eyes. The side patches stay visible as the turtle opens its jaws to lure fish. [Naturalis describes these darker patches](https://turtles.linnaeus.naturalis.nl/linnaeus_ng/app/views/species/taxon.php?id=7971). In the game, one in sixteen new turtles of this species gets the marking. Turtles already in your world keep their original appearance.
+
 Watch a Bluegill turn at the edge of a warm river or swamp pond. **Pale fin rims** trace the top fin and the two lobes of the tail on either sex. [Some coppernose bluegill have light fin margins](https://extension.rwfm.tamu.edu/wp-content/uploads/sites/8/2013/10/Species-Profiles-for-Stocking.pdf#page=1). In the game, one new bluegill in sixteen has them. The markings stay with the fish through nesting and bucket trips. Fish already in your world or in buckets keep their original fins.
+
+Watch a platypus swim past from below. The **Mottled lower bill** has uneven gray patches along the underside and lower edge. The [Australian Platypus Conservancy](https://platypus.asn.au/the-platypus-bill-push-rods-and-electroreception/) shows how the dark upper surface can conceal a mottled lower bill. The journal opens this entry from below. In the game, one in sixteen new platypuses receives this marking. Existing animals retain their plain bills.
 
 The black tail tip marks a [stoat](https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/stoat) in both coats. Winter ermine is more common on snowy ground and in places cold enough for snow. Look for a chestnut back and cream belly in milder taiga. Both are ordinary entries. Each stoat keeps its first coat when it moves or the weather changes.
 

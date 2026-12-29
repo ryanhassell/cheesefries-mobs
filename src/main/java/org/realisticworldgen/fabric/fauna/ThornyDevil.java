@@ -27,7 +27,20 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 
 /** Morning dew or damp sand at the water's edge starts a slow capillary drink. */
-public final class ThornyDevil extends PathfinderMob {
+public final class ThornyDevil extends PathfinderMob implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Integer> FLOW=SynchedEntityData.defineId(ThornyDevil.class,EntityDataSerializers.INT);
     private static final int SIP=66;
     public float flow,flowO;

@@ -182,6 +182,7 @@ pond_snail.shell_1	realistic_worldgen:textures/entity/snail/pond_ramshorn.png
 ptarmigan	realistic_worldgen:textures/entity/ptarmigan/ptarmigan.png
 puddling_butterflies	realistic_worldgen:textures/entity/puddling_butterflies.png
 pupfish	realistic_worldgen:textures/entity/desert_pupfish/blue.png
+pupfish.field_a	realistic_worldgen:textures/entity/desert_pupfish/dull.png
 pyre_wisp	realistic_worldgen:textures/entity/outer_fauna/pyre_wisp.png
 pyre_wisp.shiny	realistic_worldgen:textures/entity/outer_fauna/pyre_wisp.png
 quicksilver_lurker	realistic_worldgen:textures/entity/quicksilver_lurker.png
