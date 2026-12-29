@@ -5,6 +5,8 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.core.BlockPos;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.planet.Ecoregions;
 import org.realisticworldgen.planet.PlanetConfig;
 import org.realisticworldgen.planet.PlanetModel;
 import org.junit.jupiter.api.Test;
@@ -208,6 +210,172 @@ class BirthHabitatTests {
         assertFalse(BirthHabitat.wrenUpland(planet, new BlockPos(-3776, 110, -1344)));
         assertFalse(BirthHabitat.wrenUpland(planet, new BlockPos(3776, 150, -1344)));
         assertFalse(BirthHabitat.wrenUpland(planet, new BlockPos(-4400, 113, -576)));
+    }
+
+    @Test void blueStripesKeepAllPriorSlotsAndAllFourRareDraws() {
+        var forms = java.util.List.of("base", "warm", "pale", "shiny");
+        assertEquals(forms, WildlifeMorphs.forms().get("garter_snake"));
+        assertFalse(WildlifeMorphs.legacyRoll("garter_snake"));
+        for (byte slot = 0; slot < forms.size(); slot++) {
+            assertEquals(forms.get(slot), WildlifeMorphs.rolledForm("garter_snake", slot));
+            var key = "garter_snake." + forms.get(slot);
+            assertEquals(slot == 0 ? key : "v2:" + key, WildlifeMigration.locationKey(key));
+        }
+        for (int draw = 0; draw < 1000; draw++) {
+            var ordinary = new int[3];
+            for (int slot = 0; slot < 100; slot++) {
+                var id = new UUID(draw ^ slot, draw);
+                boolean extra = BirthHabitat.garterCandidate(id);
+                assertEquals(draw >= 4 && slot < 3, extra);
+                byte old = ExtraCoats.ordinary(id);
+                if (extra) assertEquals(0, old);
+                ordinary[extra ? 1 : old]++;
+            }
+            assertArrayEquals(draw < 4 ? new int[]{70, 15, 15} : new int[]{67, 18, 15}, ordinary);
+        }
+        // The upper UUID word can turn a would-be ordinary candidate into a rare draw.
+        assertFalse(BirthHabitat.garterCandidate(new UUID(5L << 32, 5)));
+    }
+
+    @Test void blueStripesNeedWarmNorthernCoastalPondBanks() {
+        for (var topology : PlanetConfig.Topology.values()) {
+            double north = topology == PlanetConfig.Topology.CUBE ? 1 : -1;
+            var on = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+            var off = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+            for (double edge : new double[]{28.0 / 90, 31.0 / 90}) {
+                assertTrue(BirthHabitat.garterRange(on, north * edge));
+                assertFalse(BirthHabitat.garterRange(on, -north * edge));
+                assertFalse(BirthHabitat.garterRange(off, north * edge));
+            }
+            assertFalse(BirthHabitat.garterRange(on, north * Math.nextDown(28.0 / 90)));
+            assertFalse(BirthHabitat.garterRange(on, north * Math.nextUp(31.0 / 90)));
+        }
+        assertFalse(BirthHabitat.garterBank(null, BlockPos.ZERO));
+        var config = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new PlanetModel(42, config);
+        var bank = new BlockPos(-528, 98, -2256);
+        assertTrue(FaunaTwoDomains.snakePondColumn(planet, bank.getX(), bank.getZ()));
+        assertTrue(BirthHabitat.garterBank(planet, bank));
+        assertFalse(BirthHabitat.garterBank(planet, bank.above(2)));
+        assertFalse(BirthHabitat.garterBank(planet, bank.below(2)));
+        assertFalse(BirthHabitat.garterBank(planet, new BlockPos(-516, 96, -2244))); // pond water
+        // Same latitude, warm pond bank just inland of the classified coast.
+        assertTrue(FaunaTwoDomains.snakePondColumn(planet, -776, -2080));
+        assertTrue(MobSpawns.thermal(planet, -776, -2080) > MobSpawns.WARM_BAND);
+        assertFalse(BirthHabitat.garterBank(planet, new BlockPos(-776, 98, -2080)));
+        var cooler = new PlanetModel(1701, config);
+        assertTrue(FaunaTwoDomains.snakePondColumn(cooler, -5040, -2128));
+        assertTrue(MobSpawns.thermal(cooler, -5040, -2128) <= MobSpawns.WARM_BAND);
+        assertFalse(BirthHabitat.garterBank(cooler, new BlockPos(-5040, 66, -2128)));
+    }
+
+    @Test void cinnamonTakesOneOfThirtyTwoFromEachOtherNativeCoat() {
+        var keys = java.util.List.of("buff_grey", "basalt", "cinnamon");
+        assertEquals(keys, WildlifeMorphs.forms().get("cave_woodrat"));
+        assertFalse(WildlifeMorphs.legacyRoll("cave_woodrat"));
+        int[] counts = new int[3];
+        for (var coat : CaveWoodratVariant.values()) {
+            assertEquals(coat, CaveWoodratVariant.byName(coat.name()));
+            assertEquals(coat.file(), keys.get(coat.id()));
+            String key = "cave_woodrat." + coat.file();
+            assertEquals(key, WildlifeMigration.locationKey(key));
+            for (int slot = 0; slot < 32; slot++) {
+                var id = new UUID(0x53, 0x53 ^ slot);
+                boolean change = BirthHabitat.cinnamonCandidate(id, coat);
+                assertEquals(slot == 0 && coat != CaveWoodratVariant.CINNAMON, change);
+                var result = change ? CaveWoodratVariant.CINNAMON : coat;
+                assertEquals(result, CaveWoodratVariant.byId(result.id()));
+                assertFalse(BirthHabitat.cinnamonCandidate(id, result));
+                counts[result.id()]++;
+            }
+        }
+        assertArrayEquals(new int[]{31, 31, 34}, counts);
+    }
+
+    @Test void cinnamonPreferenceNeedsNorthernVolcanicCavesOnALatitudePlanet() {
+        var small = PlanetConfig.Size.SMALL.config();
+        var grid = new org.realisticworldgen.planet.PlanetGrid(small);
+        double latitude = grid.latitude(grid.cellAt(-5891, -4128));
+        assertFalse(BirthHabitat.woodratHabitat(small, latitude, null));
+        assertFalse(BirthHabitat.woodratHabitat(small, latitude, Biomes.LUSH_CAVES));
+        for (String path : java.util.List.of("lava_tubes", "volcanic_depths")) {
+            assertTrue(BiomeResidents.includes(path, "cave_woodrat"));
+            var cave = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen", path));
+            var foreign = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("other", path));
+            assertTrue(BirthHabitat.woodratHabitat(small, latitude, cave));
+            assertFalse(BirthHabitat.woodratHabitat(small, latitude, foreign));
+            for (var topology : PlanetConfig.Topology.values()) {
+                double north = topology == PlanetConfig.Topology.CUBE ? 1 : -1;
+                var on = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+                var off = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+                for (double edge : new double[]{45.0 / 90, 49.0 / 90}) {
+                    assertTrue(BirthHabitat.woodratHabitat(on, north * edge, cave));
+                    assertFalse(BirthHabitat.woodratHabitat(on, -north * edge, cave));
+                    assertFalse(BirthHabitat.woodratHabitat(off, north * edge, cave));
+                }
+                assertFalse(BirthHabitat.woodratHabitat(on, north * Math.nextDown(45.0 / 90), cave));
+                assertFalse(BirthHabitat.woodratHabitat(on, north * Math.nextUp(49.0 / 90), cave));
+            }
+        }
+    }
+
+    @Test void grayRumpsTakeOnlyTwoWhiteBucketsAndPreserveTheKeysAndRareWindow() {
+        String species = "rock_dove";
+        assertEquals(java.util.List.of("base", "warm"), WildlifeMorphs.forms().get(species));
+        assertFalse(WildlifeMorphs.legacyRoll(species));
+        assertEquals("rock_dove.base", WildlifeMigration.locationKey("rock_dove.base"));
+        assertEquals("v2:rock_dove.warm", WildlifeMigration.locationKey("rock_dove.warm"));
+        int moved = 0;
+        for (int draw = 0; draw < 1000; draw++) for (int slot = 0; slot < 100; slot++) {
+            var id = new UUID(draw ^ slot, draw);
+            boolean gray = BirthHabitat.doveCandidate(id);
+            assertEquals((slot == 70 || slot == 71) && draw >= 4, gray);
+            byte old = ShinyCharm.natural(id, false);
+            if (gray) {
+                assertEquals(1, old);
+                moved++;
+            }
+            String next = WildlifeMorphs.rolledForm(species, gray ? (byte) 0 : old);
+            assertEquals(draw != 0 && slot >= (draw >= 4 ? 72 : 70) && slot < 85 ? "warm" : "base", next);
+        }
+        assertEquals(1992, moved);
+        assertTrue(BirthHabitat.doveCandidate(new UUID(Integer.toUnsignedLong(-26) ^ 5, 5)));
+        assertFalse(BirthHabitat.doveCandidate(new UUID((5L << 32) | 70, 5))); // mixed roll zero
+    }
+
+    @Test void grayRumpsNeedDryNorthernBadlandsOnALatitudePlanet() {
+        for (var topology : PlanetConfig.Topology.values()) {
+            double north = topology == PlanetConfig.Topology.CUBE ? 1 : -1;
+            var on = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+            var off = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+            for (double edge : new double[]{16.0 / 90, 23.0 / 90}) {
+                assertTrue(BirthHabitat.doveRange(on, north * edge));
+                assertFalse(BirthHabitat.doveRange(on, -north * edge));
+                assertFalse(BirthHabitat.doveRange(off, north * edge));
+            }
+            assertFalse(BirthHabitat.doveRange(on, north * Math.nextDown(16.0 / 90)));
+            assertFalse(BirthHabitat.doveRange(on, north * Math.nextUp(23.0 / 90)));
+        }
+        assertFalse(BirthHabitat.doveBadlands(null, BlockPos.ZERO, Biomes.BADLANDS));
+        double warm = Math.nextUp(MobSpawns.WARM_BAND), dry = Ecoregions.positionEdge(1);
+        assertTrue(BirthHabitat.doveClimate(warm, dry));
+        assertFalse(BirthHabitat.doveClimate(MobSpawns.WARM_BAND, dry));
+        assertFalse(BirthHabitat.doveClimate(warm, Math.nextUp(dry)));
+        var config = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new PlanetModel(847, config);
+        var pos = new BlockPos(-896, 108, -1216); // near the surface at 19.69° N
+        assertTrue(BiomeResidents.includes("badlands", "rock_dove"));
+        assertTrue(BiomeResidents.includes("eroded_badlands", "rock_dove"));
+        assertTrue(BirthHabitat.doveBadlands(planet, pos, Biomes.BADLANDS));
+        assertTrue(BirthHabitat.doveBadlands(planet, pos, Biomes.ERODED_BADLANDS));
+        assertFalse(BirthHabitat.doveBadlands(planet, pos, null));
+        assertFalse(BirthHabitat.doveBadlands(planet, pos, Biomes.DESERT));
+        assertFalse(BirthHabitat.doveBadlands(planet, pos, Biomes.WOODED_BADLANDS));
+        assertFalse(BirthHabitat.doveBadlands(planet, pos.above(2), Biomes.BADLANDS));
+        assertFalse(BirthHabitat.doveBadlands(planet, pos.below(2), Biomes.BADLANDS));
+        assertFalse(BirthHabitat.doveBadlands(planet, new BlockPos(-3776, 115, -1344), Biomes.BADLANDS));
     }
 
     @Test void yucatanIsNorthernAndPreservesBothExistingRegionalDraws() {

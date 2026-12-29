@@ -86,4 +86,17 @@ class WildlifeRecordTests {
         assertNull(WildlifeRecord.forEntry(entry("minecraft_cow", "temperate", true)));
         assertNull(WildlifeRecord.forEntry(entry("geode_mimic", "shiny", true)));
     }
+
+    @Test void onlyTheirOwnRareEntriesRevealTheZooCalfAndThePacificWalrus() {
+        for (var species : java.util.List.of("walrus", "giraffe")) {
+            assertNull(WildlifeRecord.forEntry(entry(species, "shiny", false)));
+            assertNull(WildlifeRecord.forEntry(entry(species, "base", true)));
+            var record = WildlifeRecord.forEntry(entry(species, "shiny", true));
+            assertEquals("sighting", record.kind());
+            if (species.equals("giraffe")) {
+                assertTrue(record.account().contains("Kipekee") && record.account().contains("Brights Zoo"));
+                assertNull(WildlifeRecord.forEntry(entry(species, "warm", true)));
+            } else assertTrue(record.account().contains("Pacific walrus") && record.account().contains("Figure 94"));
+        }
+    }
 }

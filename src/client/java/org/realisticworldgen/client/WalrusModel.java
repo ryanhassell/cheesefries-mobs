@@ -15,6 +15,7 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
     public static final float STRIDE=2.4F;
     private static final float SCALE=1.6F;
     private final ModelPart body,neck,head,pad,rear,armL,armR,finL,finR;
+    private final ModelPart toothL,toothR,backToothL,backToothR;
     private final PoseStack ground=new PoseStack();
 
     public WalrusModel(ModelPart root) {
@@ -23,6 +24,11 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
         neck=body.getChild("neck");
         head=neck.getChild("head");
         pad=head.getChild("pad");
+        toothL=pad.getChild("toothL");
+        toothR=pad.getChild("toothR");
+        backToothL=pad.getChild("backToothL");
+        backToothR=pad.getChild("backToothR");
+        backToothL.visible=backToothR.visible=false;
         rear=body.getChild("rear");
         armL=body.getChild("armL");
         armR=body.getChild("armR");
@@ -47,6 +53,11 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
                 .texOffs(22,99).addBox(-1.32F,-1F,-1F,2F,7F,2F),PartPose.offsetAndRotation(2.5F,2F,-3F,0.139626F,0F,-0.0523599F));
         pad.addOrReplaceChild("toothR",CubeListBuilder.create()
                 .texOffs(30,99).addBox(-0.68F,-1F,-1F,2F,7F,2F),PartPose.offsetAndRotation(-2.5F,2F,-3F,0.139626F,0F,0.0523599F));
+        // The extra pair shares the ivory panels and follows the same muzzle as the front pair.
+        pad.addOrReplaceChild("backToothL",CubeListBuilder.create()
+                .texOffs(22,99).addBox(-1.32F,-1F,-1F,2F,7F,2F),PartPose.offsetAndRotation(2.45F,2F,-1.95F,0F,0F,-0.02618F));
+        pad.addOrReplaceChild("backToothR",CubeListBuilder.create()
+                .texOffs(30,99).addBox(-0.68F,-1F,-1F,2F,7F,2F),PartPose.offsetAndRotation(-2.45F,2F,-1.95F,0F,0F,0.02618F));
         body.addOrReplaceChild("armL",CubeListBuilder.create()
                 .texOffs(30,66).addBox(-1F,-0.18F,-7.5F,4F,2F,8F)
                 .texOffs(24,80).addBox(-2F,-4F,-5.8F,4F,5F,5F),PartPose.offsetAndRotation(5F,3F,-5F,0F,-0.401426F,0F));
@@ -118,10 +129,20 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
         finL.zRot=.29F*swim*follow;
         finR.zRot=-finL.zRot;
 
+        backToothL.visible=backToothR.visible=s.pairedExtraTusks;
+        if(s.pairedExtraTusks) {
+            // Make room along the five-pixel pad, preserving the left and right sockets.
+            toothL.z=toothR.z=-4.13F;
+            toothL.xRot=toothR.xRot=.025F;
+            toothL.zScale=toothR.zScale=.74F;
+            backToothL.zScale=backToothR.zScale=.68F;
+            backToothL.xScale=backToothR.xScale=.88F;
+        }
         if(s.isBaby) {
-            // Short, emerging tusks remain attached at the original roots.
-            shorten(pad.getChild("toothL"));
-            shorten(pad.getChild("toothR"));
+            shorten(toothL);
+            shorten(toothR);
+            shorten(backToothL);
+            shorten(backToothR);
         }
         if(s.shelter!=0) settle(s,breath);
 
@@ -133,7 +154,8 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
 
     private static void shorten(ModelPart tooth) {
         tooth.yScale=.22F;
-        tooth.xScale=tooth.zScale=.6F;
+        tooth.xScale*=.6F;
+        tooth.zScale*=.6F;
     }
 
     // Mother shifts her weight toward the calf, keeping her tusks forward.
@@ -154,11 +176,14 @@ public final class WalrusModel extends EntityModel<WalrusRenderState> {
 
     /** Furthest corner along world down, in model units. */
     private float lowest;
-    private final ModelPart.Visitor contact=(pose,path,index,box)->{
+    private final ModelPart.Visitor contact=this::measureContact;
+    private void measureContact(PoseStack.Pose pose,String path,int index,ModelPart.Cube box) {
+        // ModelPart.visit also walks hidden parts.
+        if(!backToothL.visible&&(path.endsWith("/backToothL")||path.endsWith("/backToothR"))) return;
         var m=pose.pose();
         float h=16*m.m31()+Math.max(m.m01()*box.minX,m.m01()*box.maxX)
                 +Math.max(m.m11()*box.minY,m.m11()*box.maxY)
                 +Math.max(m.m21()*box.minZ,m.m21()*box.maxZ);
         lowest=Math.max(lowest,h);
-    };
+    }
 }

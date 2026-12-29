@@ -11,6 +11,8 @@ public final class WalrusRenderState extends LivingEntityRenderState {
     public float phase;
     public float dive,root,threat;
     public boolean bull;
+    /** A second upper canine behind each front tooth. Calves show both pairs emerging. */
+    public boolean pairedExtraTusks;
     /** How far it is out of the water and settled, eased over about a second: coming ashore is a haul, not a snap. */
     public float hauled;
     /** How far it is into one heave of the tusks, 1 at the moment the front end goes up. */

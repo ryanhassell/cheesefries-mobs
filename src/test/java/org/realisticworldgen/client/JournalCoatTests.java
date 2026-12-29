@@ -159,6 +159,21 @@ class JournalCoatTests {
         assertTrue(designs.add("starfish"));
         assertEquals(16, open(star).getWidth());
 
+        // These five complete skins also have their own source files outside the overlay table.
+        for (var pair : rareMammalSources().entrySet()) {
+            String species = pair.getKey();
+            var rare = WildlifeMorphs.skinPalette(species, "shiny");
+            assertTrue(designs.add(species));
+            for (var nativeSkin : pair.getValue()) {
+                var painted = MorphTextures.paintedId(nativeSkin, rare);
+                assertTrue(sheets.add(painted), nativeSkin::toString);
+                var body = open(nativeSkin);
+                var drawing = open(painted);
+                assertEquals(body.getWidth(), drawing.getWidth());
+                assertEquals(body.getHeight(), drawing.getHeight());
+            }
+        }
+
         var unbanded = sheets.stream().map(Identifier::getPath)
                 .filter(p -> p.startsWith("textures/coat/seahorse.field_a/")).toList();
         assertEquals(Set.of("textures/coat/seahorse.field_a/yellow.png",
@@ -2895,5 +2910,71 @@ class JournalCoatTests {
         assertEquals(0xff211f29, striped.getRGB(58, 3)); // rump
         assertEquals(0xff211f29, striped.getRGB(14, 19)); // tail tip
         assertEquals(0xff32323f, striped.getRGB(21, 19)); // membrane edge
+    }
+
+    private static Map<String, java.util.List<Identifier>> rareMammalSources() {
+        return Map.of("walrus", java.util.List.of(WalrusRenderer.TEXTURE, WalrusRenderer.BULL),
+                "giraffe", java.util.List.of(GiraffeRenderer.COW, GiraffeRenderer.BULL, GiraffeRenderer.CALF));
+    }
+
+    @Test void theFiveNewRareSkinsOnlyAcceptTheCorrespondingOriginalSources() {
+        var sources = rareMammalSources();
+        for (var pair : sources.entrySet()) {
+            String species = pair.getKey();
+            var rare = WildlifeMorphs.skinPalette(species, "shiny");
+            assertEquals(species, rare.design());
+            assertEquals(pair.getValue().getFirst(), FaunaStudies.body(species, "shiny").texture());
+            assertEquals(pair.getValue().getFirst(), FaunaStudies.body(species, "base").texture());
+            for (var source : pair.getValue()) {
+                String filename = source.getPath().substring(source.getPath().lastIndexOf('/') + 1);
+                var painted = MorphTextures.paintedId(source, rare);
+                assertEquals(Identifier.parse("realistic_worldgen:textures/coat/" + species + "/" + filename), painted);
+                assertNull(MorphTextures.paintedId(source.withPath("textures/entity/other/" + filename), rare));
+                assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace(source.getPath()), rare));
+                assertNull(MorphTextures.paintedId(painted, rare));
+                if (species.equals("giraffe"))
+                    assertNull(MorphTextures.paintedId(MorphTextures.paintedId(source,
+                            WildlifeMorphs.skinPalette("giraffe", "warm")), rare));
+            }
+            for (var source : sources.get(species.equals("walrus") ? "giraffe" : "walrus"))
+                assertNull(MorphTextures.paintedId(source, rare));
+        }
+    }
+
+    @Test void releaseSkinsForTwoTuskedWalrusesAndBothSpottedGiraffesRemainIntact() throws Exception {
+        // Preexisting resources from r163, including the three independent netted-leg drawings.
+        var original = Map.of(
+                "entity/walrus.png", "65fd20dd171cd1c4b12759a1fead1b9f36a5eb7d154183ff1a1cdf9f5e8bb0d5",
+                "entity/walrus_bull.png", "a6cc20b3d04798afa49933082e10dd47f33e6eb9dbc0d5eab8c12e3757832a81",
+                "entity/giraffe/giraffe.png", "3d331193277e0c37f24a126a152a82df375138ac36edc451168b45d0e7b4dbe2",
+                "entity/giraffe/giraffe_bull.png", "2498f7a3cd47d5be75b54406be6c00302030b28a269df98213e75a93255b7e2a",
+                "entity/giraffe/giraffe_young.png", "1e8dddfaa5f569ff5a9e477c01ca7d183706d35d376428bad54c409ec3f6ec26",
+                "coat/giraffe.warm/giraffe.png", "c6f6fcb6d812d3d483ba12d250bd0d2789f1c7616cc6e3044d4f3e6de2442bbf",
+                "coat/giraffe.warm/giraffe_bull.png", "c44df735165dc339473f391972a34910393ebf1ff1d47f7026485e35906653fc",
+                "coat/giraffe.warm/giraffe_young.png", "6e1a45c2d0e29902b1c6ce350a946ff8dc23b7a83b524fbb2f10caf349bd999c");
+        var digest = java.security.MessageDigest.getInstance("SHA-256");
+        for (var pair : original.entrySet()) {
+            String path = "/assets/realistic_worldgen/textures/" + pair.getKey();
+            try (var in = getClass().getResourceAsStream(path)) {
+                assertNotNull(in, path);
+                assertEquals(pair.getValue(), java.util.HexFormat.of().formatHex(digest.digest(in.readAllBytes())), path);
+            }
+        }
+    }
+
+    @Test void newRareSkinsHaveTheirOwnVisibleInkOnEachNativeBody() throws IOException {
+        for (var pair : rareMammalSources().entrySet()) for (var nativeSkin : pair.getValue()) {
+            var source = open(nativeSkin);
+            var drawing = open(MorphTextures.paintedId(nativeSkin, WildlifeMorphs.skinPalette(pair.getKey(), "shiny")));
+            var ordinary = pair.getKey().equals("giraffe")
+                    ? open(MorphTextures.paintedId(nativeSkin, WildlifeMorphs.skinPalette("giraffe", "warm"))) : source;
+            boolean different = false;
+            for (int y = 0; y < source.getHeight(); y++) for (int x = 0; x < source.getWidth(); x++) {
+                int rgb = drawing.getRGB(x, y);
+                if ((rgb >>> 24) != 255 || (source.getRGB(x, y) >>> 24) != 255) continue;
+                if (rgb != source.getRGB(x, y) && rgb != ordinary.getRGB(x, y)) different = true;
+            }
+            assertTrue(different, nativeSkin::toString);
+        }
     }
 }

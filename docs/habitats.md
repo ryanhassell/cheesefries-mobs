@@ -8,7 +8,9 @@ The Nether and End use their own fantasy rosters. These creatures spawn individu
 
 See the [field guide](field-guide.md) for observations and the [feeding guide](feeding.md) for breeding.
 
-## Two places to look
+## Three places to look
+
+**Stony Shore.** With default spawning, leave more than 24 blocks between you and a shallow pool while you wait for starfish. Then step up to the lip. In an earlier Small world (seed 847, structures off), four appeared at Y 62–63. From the basalt at X 6190, Z 6883, look seven blocks west and three south at the submerged blackstone.
 
 **Crystal Caves.** Check both the limestone floor and the dark space above it. In one ten-minute observation on a Small planet with seed 847 and structures off, all five residents appeared between Y 48 and 59 near X 2644, Z −1226. Leave the chamber dark and stand back. Nearby animals can fill Minecraft’s spawn limit before anything arrives.
 

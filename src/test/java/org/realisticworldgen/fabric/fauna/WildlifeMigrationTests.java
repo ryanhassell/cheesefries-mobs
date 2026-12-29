@@ -1048,4 +1048,48 @@ class WildlifeMigrationTests {
         checkFreshEntry("sugar_glider");
         checkRetiredSlots("sugar_glider");
     }
+
+    @Test void theRetiredWalrusAndGiraffeHaveSeparateOrdinaryAndNewRareHistory() throws Exception {
+        var catalog = WildlifeMorphs.forms();
+        var past = loaded("rare_sightings", "walrus", FIRST, "giraffe", LATER);
+        var pins = Locations.EMPTY.first("walrus.shiny", HOME).first("giraffe.shiny", FAR)
+                .first("giraffe.warm", FAR).first("v2:giraffe.warm", HOME);
+        var onlyRare = WildlifeMigration.plan(loaded("field_guide"), past, catalog, pins,
+                WildlifeMigration.WITHHELD_RARE);
+        // The sole ordinary walrus kept species credit under the previous migration.
+        // An old giraffe rare never identified which of its two ordinary coats was seen.
+        assertEquals(Set.of("walrus.base"), onlyRare.ordinary());
+        assertTrue(onlyRare.rare().isEmpty());
+        assertEquals(HOME, onlyRare.places().positions().get("walrus.base"));
+        var old = loaded("field_guide", "giraffe.warm", FIRST, "walrus.pale", LATER);
+        var plan = WildlifeMigration.plan(old, past, catalog, pins, WildlifeMigration.WITHHELD_RARE);
+        assertEquals(Set.of("giraffe.base", "walrus.base"), plan.ordinary());
+        assertTrue(plan.rare().isEmpty());
+        assertEquals(FAR, plan.places().positions().get("giraffe.base"));
+        assertEquals(HOME, plan.places().positions().get(WildlifeMigration.locationKey("giraffe.warm")));
+
+        var active = loaded("rare_sightings_v2", "starfish", FIRST, "narwhal", LATER);
+        var common = loaded("field_guide_v2", "giraffe.warm", FIRST, "walrus.base", LATER);
+        assertTrue(active.getCriterion("starfish").isDone() && active.getCriterion("narwhal").isDone());
+        assertTrue(common.getCriterion("giraffe.warm").isDone() && common.getCriterion("walrus.base").isDone());
+        var found = plan.places();
+        for (String id : List.of("walrus", "giraffe")) {
+            String key = id + ".shiny";
+            String actual = WildlifeMigration.locationKey(key);
+            assertEquals("v2:" + key, actual);
+            assertTrue(past.getCriterion(id).isDone());
+            assertFalse(active.getCriterion(id).isDone());
+            assertEquals("", found.row(key, true).dimension());
+            assertTrue(active.grantProgress(id));
+            Place retired = id.equals("walrus") ? HOME : FAR;
+            Place fresh = id.equals("walrus") ? FAR : HOME;
+            found = found.first(actual, fresh).first(actual, retired);
+            var saved = Locations.CODEC.encodeStart(JsonOps.INSTANCE, found).getOrThrow();
+            found = Locations.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+            assertEquals(retired, found.positions().get(key));
+            assertEquals(new WildlifePages.Row(key, true, fresh.dimension().toString(), fresh.x(), fresh.z()),
+                    found.row(key, true));
+            assertEquals("", found.row(key, false).dimension());
+        }
+    }
 }

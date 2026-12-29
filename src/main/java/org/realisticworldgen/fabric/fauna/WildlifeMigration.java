@@ -29,11 +29,11 @@ final class WildlifeMigration {
     static final Set<String> WITHHELD_RARE = Set.of(
             "adelie_penguin", "anaconda", "andean_condor", "astral_bell", "atlantic_puffin", "badger",
             "basalt_sentinel", "brook_trout", "brown_bear", "catfish", "chorus_oracle", "crayfish",
-            "dart_frog", "emperor_penguin", "furnace_maw", "garter_snake", "geode_mimic", "giant_anteater",
+            "dart_frog", "emperor_penguin", "furnace_maw", "garter_snake", "geode_mimic", "giant_anteater", "giraffe",
             "heron", "hippo", "lynx", "manta_ray", "minecraft_bat", "minecraft_camel", "minecraft_cat", "minecraft_cow",
             "minecraft_dolphin", "minecraft_fox", "minecraft_ocelot", "moose", "narwhal", "orca", "pike", "pyre_wisp",
             "raccoon", "red_deer", "reef_shark", "rift_bound", "ring_tailed_lemur", "river_otter", "robin",
-            "sable", "sidewinder", "soul_lantern", "squirrel", "star_weaver", "starfish", "tiger", "veilwing", "whale",
+            "sable", "sidewinder", "soul_lantern", "squirrel", "star_weaver", "starfish", "tiger", "veilwing", "walrus", "whale",
             "woodpecker");
 
     // These r121 synthetic keys do not identify later field marks.
@@ -241,6 +241,8 @@ final class WildlifeMigration {
     // The previous journal recognized only one base for these species. New independent
     // marks cannot invalidate that credit or tell us which mark was seen.
     private static boolean singleFieldBase(String species, List<String> forms) {
+        // A retired walrus skin qualified for the sole ordinary entry before the new tusks.
+        if (species.equals("walrus")) return forms.equals(List.of("base", "shiny"));
         return WildlifeMorphs.hasBaseMarking(species)
                 && forms.stream().allMatch(form -> switch (form) {
             case "base", "field_a", "warm", "pale" -> true;

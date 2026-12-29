@@ -1313,4 +1313,59 @@ class ShinyCharmTests {
             assertEquals(hit ? "field_a" : "base", WildlifeMorphs.rolledForm("crab", value));
         }
     }
+
+    @Test void pairedTusksAndAnUnspottedCoatHaveIndependentStoredValues() {
+        for (String species : java.util.List.of("walrus", "giraffe")) {
+            boolean walrus = species.equals("walrus");
+            assertEquals(walrus ? java.util.List.of("base", "shiny") : java.util.List.of("base", "warm", "shiny"),
+                    WildlifeMorphs.forms().get(species));
+            assertFalse(WildlifeMorphs.legacyRoll(species));
+            var note = FieldMarks.get(species, "shiny");
+            assertFalse(note.lore());
+            assertEquals(walrus ? "base" : "*", note.host());
+            assertEquals(walrus ? "Paired extra tusks" : "Unspotted", note.label());
+            assertEquals(species, WildlifeMorphs.skinPalette(species, "shiny").design());
+            assertTrue(note.reference().endsWith(walrus ? "nafa.74.0001.pdf#page=140" : "rare-patternless-giraffe/"));
+        }
+        assertEquals("Netted lower legs", WildlifeMorphs.label("giraffe", "warm"));
+        assertEquals(0, ShinyCharm.walrusCoat(null));
+        for (int draw : new int[]{0, 4, 70, 84, 85}) {
+            UUID id = new UUID(0, draw);
+            boolean netted = draw == 70 || draw == 84;
+            assertEquals(netted ? 1 : 0, ShinyCharm.giraffeCoat(null, id));
+            for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++) {
+                assertEquals(raw == 17 ? ShinyCharm.SHINY : 0, ShinyCharm.walrusCoat((byte) raw));
+                boolean oldNetted = raw >= 0 && raw <= 3 ? raw == 1 : netted;
+                assertEquals(raw == 18 ? ShinyCharm.SHINY : oldNetted ? 1 : 0,
+                        ShinyCharm.giraffeCoat((byte) raw, id), "stored " + raw + " draw " + draw);
+            }
+        }
+    }
+
+    @Test void naturalAndCharmedDrawsWorkForEitherWalrusSexAndPreserveOrdinaryGiraffes() {
+        for (int parity = 0; parity < 2; parity++) {
+            int natural = 0, charmed = 0, netted = 0;
+            for (int draw = 0; draw < 1000; draw++) {
+                // Adult walruses use the low bit for sex. Vary the independent high word.
+                int high = (draw & 1) ^ parity;
+                var id = new UUID((long) high << 32, draw ^ high);
+                assertEquals(parity, id.getLeastSignificantBits() & 1);
+                long residue = ShinyCharm.roll(id, false);
+                assertEquals(draw, residue);
+                byte walrus = ShinyCharm.generatedChoice("walrus", id, true);
+                byte giraffe = ShinyCharm.generatedChoice("giraffe", id, true);
+                assertEquals(draw == 0 ? 3 : 0, walrus);
+                assertEquals(draw == 0 ? 3 : draw % 100 >= 70 && draw % 100 < 85 ? 1 : 0, giraffe);
+                if (giraffe == 1) netted++;
+                if (walrus == ShinyCharm.SHINY) natural++;
+                if (walrus == ShinyCharm.SHINY || ShinyCharm.bonusCandidate(residue)) charmed++;
+            }
+            assertEquals(1, natural);
+            assertEquals(4, charmed);
+            assertEquals(150, netted);
+        }
+        // Old UUID-only animals that used the retired third slot still display base.
+        assertEquals(0, ShinyCharm.giraffeCoat(null, new UUID(75, 0)));
+        assertEquals(1, ShinyCharm.giraffeCoat(null, new UUID(75, 1)));
+    }
 }

@@ -42,6 +42,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.fauna.RareCoat;
 import org.realisticworldgen.fabric.fauna.MotherLink;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.mob.CallGoal;
@@ -87,7 +88,16 @@ import org.realisticworldgen.fabric.season.Seasons;
  *  the shells of what was eaten (the sea otter's own {@link SeaShellsBlock}). The tusks lever it out of the water and
  *  argue; they are not a drop. */
 public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehaviour.Activity,FleeToRefugeGoal.Herd,
-        SparGoal.Sparrer {
+        SparGoal.Sparrer,org.realisticworldgen.fabric.fauna.ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    public boolean pairedExtraTusks() {return RareCoat.present(this);}
+
     /** The whole of the animal. New values go on the END: it is synced as an ordinal. */
     public enum Work {HAUL,SHOVE,SWIM,DIVE,ROOT,LEVER,THREAT,BELLOW,SPAR,FLEE}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Walrus.class,EntityDataSerializers.BYTE);
@@ -553,6 +563,7 @@ public final class Walrus extends Animal implements MobBehaviour.Keeps,MobBehavi
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        freshCoat=false;
         fed=input.getIntOr("Fed",FED/2);
         foraging=input.getBooleanOr("Foraging",false);
         charging=0;levering=0;grumbleIn=random.nextInt(GRUMBLE_EVERY);

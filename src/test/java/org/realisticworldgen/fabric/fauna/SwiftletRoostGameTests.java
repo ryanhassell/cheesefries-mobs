@@ -11,6 +11,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.bird.BirdContent;
@@ -143,6 +145,9 @@ public class SwiftletRoostGameTests {
             h.assertTrue(level.getBlockState(cup)==single&&player.getInventory().countItem(BirdContent.BIRD_EGG)==1
                     &&egg.is(BirdContent.BIRD_EGG)&&BirdEggs.speciesOf(egg)==BirdEggs.Species.CAVE_SWIFTLET,
                     "one swiftlet egg in hand and one still in the cup");
+            h.assertTrue(flock.nests().contains(cup)&&leavesSiteBehind(flock,level.getServer().getLevel(Level.NETHER)),
+                    "transfer kept the flock but left its ceiling and cups in the original level");
+            h.assertTrue(flock.roostClaimsHeld(home)&&NestClaims.claimed(level,cup),"copying did not release the original claims");
         } finally {
             for(var p:flock.nests()) {
                 NestClaims.release(level,p,flock.getUUID(),null);
@@ -151,6 +156,16 @@ public class SwiftletRoostGameTests {
             flock.discard();
             player.getInventory().clearContent();
         }
+    }
+
+    // Exercise the engine's transfer copy without inserting another entity or loading a destination chunk.
+    static boolean leavesSiteBehind(SwiftletFlock flock,ServerLevel away) {
+        if(away==null) return false;
+        var moved=SwiftletContent.CAVE_SWIFTLET.create(away,EntitySpawnReason.DIMENSION_TRAVEL);
+        if(moved==null) return false;
+        moved.restoreFrom(flock);
+        return moved.getUUID().equals(flock.getUUID())&&moved.kind()==flock.kind()&&moved.count()==flock.count()
+                &&moved.mode()==BirdFlock.Mode.WHEEL&&moved.roostCell()==null&&moved.nests().isEmpty()&&!moved.planned();
     }
 
     private static void advance(SwiftletFlock flock,int steps) {

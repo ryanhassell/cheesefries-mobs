@@ -187,6 +187,12 @@ public final class SwiftletPlan {
     /** A roost and its way: of {@code from}'s roost cells those with a way out, one by a soft pick on headroom and nearness, never one
      *  {@code free} refuses (a cell another flock holds). Null when there is none. */
     public static Way pickRoost(World w,BlockPos from,RandomSource random,Predicate<BlockPos> free) {
+        return pickRoost(w,from,random,free,way->way);
+    }
+    /** Keep the original soft pick. If its path cannot fit the flock, only retry other
+     * free candidates in their original near-first order. Do not expand the search. */
+    static <T> T pickRoost(World w,BlockPos from,RandomSource random,Predicate<BlockPos> free,
+                         java.util.function.Function<Way,T> fit) {
         var ways=new ArrayList<Way>();
         for(var cell:roosts(w,from,random,12)) {
             var way=way(w,cell,random);
@@ -197,7 +203,15 @@ public final class SwiftletPlan {
         for(var way:ways) cells.add(way.roost());
         var got=Spots.pick(random,cells,c->headroom(w,c)*.25-Math.hypot(c.getX()-from.getX(),c.getZ()-from.getZ())/8.0,1.5,free);
         if(got==null) return null;
-        for(var way:ways) if(way.roost().equals(got)) return way;
+        for(var way:ways) if(way.roost().equals(got)) {
+            T route=fit.apply(way);
+            if(route!=null) return route;
+            break;
+        }
+        for(var way:ways) if(!way.roost().equals(got)&&(free==null||free.test(way.roost()))) {
+            T route=fit.apply(way);
+            if(route!=null) return route;
+        }
         return null;
     }
 

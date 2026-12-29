@@ -76,7 +76,7 @@ gerenuk	base,warm	-	ink	-	-
 gharial	base,field_a	-	ink	-	-
 giant_anteater	base,warm,pale	shiny	ink	ink	standard
 giant_isopod	base	-	-	-	-
-giraffe	base,warm	-	ink	-	-
+giraffe	base,warm	shiny	ink	-	standard
 glass_frog	base,field_a	-	ink	-	-
 gorilla	base,field_a	-	ink	-	-
 grass_mouse	base	-	-	-	-
@@ -246,7 +246,7 @@ tiger	taiga,jungle,field_a	shiny	ink	-	standard
 upside_down_jellyfish	base,warm	-	ink	-	-
 veilwing	base,warm,pale	shiny	indigo	sea_glass	legacy
 vicuna	base,warm	-	ink	-	-
-walrus	base	-	-	-	-
+walrus	base	shiny	-	-	standard
 wandering_albatross	base,field_a	-	ink	-	-
 whale	base,warm	shiny	ink	-	standard
 whale_shark	base,warm	-	ink	-	-

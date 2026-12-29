@@ -1,10 +1,12 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
+import net.minecraft.world.phys.AABB;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -118,6 +120,18 @@ class StarfishExposureTests {
 
         StarfishExposure check(StarfishExposure prior,boolean wall) {
             return prior.sample(level,cell,wall,p->level.getFluidState(p).is(Fluids.WATER));
+        }
+    }
+
+    @Test void wallStarsClearTheBedBeforeNaturalAdmission() {
+        for(int y:new int[]{62,63,64,-33}) for(var face:Direction.Plane.HORIZONTAL) {
+            var cell=new BlockPos(-1,y,16);
+            var box=FlatSprite.wallBox(Starfish.wallCentre(cell,face),face,Starfish.SIZE);
+            // A full support block is checked by exact AABB intersection during natural placement.
+            assertEquals((double)y,box.minY,face+" at "+y);
+            assertFalse(box.intersects(new AABB(cell.below())));
+            assertFalse(box.intersects(new AABB(cell.relative(face.getOpposite()))));
+            assertTrue(box.intersects(new AABB(cell)));
         }
     }
 

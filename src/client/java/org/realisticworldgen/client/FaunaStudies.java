@@ -428,7 +428,7 @@ final class FaunaStudies {
             case "veilwing" -> outer(OuterFaunaContent.Species.VEILWING);
             case "vicuna" -> pose(new VicunaModel(VicunaModel.createBodyLayer().bakeRoot(), false), new VicunaRenderState());
             case "walrus" -> pose(new WalrusModel(WalrusModel.createBodyLayer().bakeRoot()), new WalrusRenderState(),
-                    s -> s.isInWater = true);
+                    s -> { s.isInWater = true; s.pairedExtraTusks = "shiny".equals(form); });
             case "wandering_albatross" -> pose(new AlbatrossRenderer.Model(AlbatrossRenderer.Model.layer().bakeRoot()), new AlbatrossRenderer.State(),
                     s -> s.grounded = true);
             case "whale" -> pose(new WhaleModel(WhaleModel.createBodyLayer().bakeRoot()), new WhaleRenderState(),

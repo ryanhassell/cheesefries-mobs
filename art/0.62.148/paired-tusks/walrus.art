@@ -1,0 +1,667 @@
+@art 1
+@name walrus
+@kind model
+@size 64x128
+@model walrus.model.json
+@palette-limit 10-16
+@style chunky, minecrafty, readable at true size
+
+# Orientation (no flips): right rows top>bottom cols rear>front | front top>bottom right>left |
+# left top>bottom front>rear | back top>bottom left>right | top and bottom rows rear>front cols right>left.
+# Palette lines: SYM = RRGGBB ramp.step  (ramps listed light to dark). Replace every ? with a typed symbol.
+
+[palette base]
+H = ab8977  hide.sun
+h = 99796b  hide.high
+m = 88685e  hide.middle
+c = 775851  hide.low
+s = 674b47  hide.shadow
+d = 573e3f  seal.fold
+u = 483236  seal.under
+b = 37272c  seal.valley
+e = 21181c  eye
+k = 140f13  nose
+w = c19c73  brush.straw
+o = b18965  brush.root
+t = f9eed5  tusk.sheen
+i = ecdbbb  tusk.cream
+v = dfc9a4  tusk.wax
+a = d0b88e  tusk.wear
+
+[body.0.top 12x14 @ 14,0]
+mmmhmmmhhmmm
+mmhhhhhmmmcm
+mhhhHHhhmmcm
+mhmhhHHhhmmm
+mmmhhhmhhhhm
+mmhhmmmmmhhm
+mhhmmhhmmmmm
+hhhmhhHhhmmm
+hhmhhHHhhmhh
+mmhhhhhmmhhh
+mmmhhmmcmhhm
+cmhmmmccmmhm
+cmmmcmmmmmhm
+mmmmmhhmmmmm
+
+[body.0.bottom 12x14 @ 26,0]
+uuudduuuuddu
+udddduuudddd
+uddssddddddu
+uudsssddduuu
+uuuddddddudu
+dduddduudddd
+dduuudduuuud
+udduudddduuu
+uuddddssdddu
+buuddddsdduu
+bbuudddddubb
+ubuuuddduubb
+ubuuduuuuubu
+uuudduudduuu
+
+[body.0.right 14x11 @ 0,14]
+mmmhmmmhhmmmcm
+mmmmmmmhhhmmcm
+cmmhhhmhhmmccm
+ccmmmhhhmmccmm
+cccccmmmmcscmm
+scmmccccsscmcc
+sscmmmmcccmmsc
+dssccmmmccssds
+ddssscssdduddd
+udddssddduuuud
+uudddduuuubbuu
+
+[body.0.front 12x11 @ 14,14]
+mmcmmmmmmmcm
+hhmmccmmcmhh
+mhmmccccmmmh
+mmccsscccmcc
+cccsssscccsc
+ssddsscssdss
+sddusccsddds
+uddsssssduuu
+uuddsssddduu
+buudddssdduu
+uuudduudduuu
+
+[body.0.left 14x11 @ 26,14]
+mmhhmmmmmhmmmm
+mmhhmmmmmhhmmm
+mhhmmmcmmmhhmm
+mmccmhhhhmmmcc
+mccsmmmmmcccmm
+ccssdccccmmmmm
+sscdssmmmmcccs
+dddssccmcccsss
+udddsssssdddds
+uudddssddduddd
+uubuuuduudduuu
+
+[body.0.back 12x11 @ 40,14]
+mmmhmmmhhmmm
+mccmmmmmcccm
+cccsccmcccsc
+scssscccccss
+sscddsssccss
+dsccssddsssd
+dsscssssddsd
+ddsdssdddsdd
+uddddduudddd
+uuudddduuddu
+uudduuuudduu
+
+[rear.0.top 10x11 @ 11,46]
+cmhhmmmmcc
+mmhhhhmmmc
+mhmmhhhmcm
+hhmhhHHhmm
+mmmhHHhhmm
+mhhhhhmmmh
+mhmmmcmhhm
+mmmmccmmhm
+cmmmmmccmm
+cmhhmmcccm
+mmmmmhhmmm
+
+[rear.0.bottom 10x11 @ 21,46]
+ubuuddubbu
+ubbuuuuubu
+ubbuuduuuu
+uuuddduddu
+duuddssddd
+duddssdddu
+dddddduuuu
+uudduuuudd
+uuuddduddu
+udddsdduuu
+ddudddduud
+
+[rear.0.right 11x9 @ 0,57]
+cmhhmmmmmcm
+cmmhhmmccmm
+cmcmhmmcmhm
+sccmmmmmccc
+ssccmmccscc
+dsscccsssss
+ddsssssddds
+uuddsddduud
+uubudduuddu
+
+[rear.0.front 10x9 @ 11,57]
+mmcmmhhmmc
+cmmmccmmmc
+cmmccccscc
+scsccmcccs
+ssdccmmcss
+sddssccssd
+dsdddddddd
+ddssdduddu
+duudddduuu
+
+[rear.0.left 11x9 @ 21,57]
+mmmmhhmmmcc
+cmmmmmhmmmm
+cmccmmhhmcm
+mccccmmmcsc
+ccmmcccmccs
+scccscssssd
+dsssssdssdd
+udsddddduuu
+uuudduuudbu
+
+[rear.0.back 10x9 @ 32,57]
+ccmmmmmhmc
+smccmmcmmc
+scccscccsc
+dscsccsscs
+dssssccssd
+dddsccsddd
+uudsssdddu
+uuuddduubu
+ubbuudduuu
+
+[neck.0.top 10x8 @ 8,25]
+mmhhmhhmmm
+mhhhhhmmmh
+mhhHHhmmhh
+mmhhhmchhm
+hmmmmmccmm
+hhmhhmmccm
+mhhhmccmmm
+mmmmmcmhhm
+
+[neck.0.bottom 10x8 @ 18,25]
+uuuddddduu
+uddsssdddu
+dddsssssdd
+udddssdddu
+uudddduuuu
+uuuduuuddu
+budddssduu
+uuddduuddu
+
+[neck.0.right 8x13 @ 0,33]
+mmhmhhmm
+mmhhmhmm
+cmhmmcmm
+cmcccscm
+mmccsscc
+mmmhmmcc
+cmmhmmcs
+ccmmccss
+mccscssc
+mmcssccc
+cccscmcc
+ssddscsc
+dduudsss
+
+[neck.0.front 10x13 @ 8,33]
+mmmmmcmhmm
+mcmhhmcccm
+mmcmhmmccm
+mcccmmcccc
+csccsscscc
+ccssddsscc
+sddduuudds
+ssddduudss
+ccscsssscc
+cmccmmmccc
+ccmmhhmmcc
+scmmcccmcs
+ssccssccss
+
+[neck.0.left 8x13 @ 18,33]
+mmhmmhmm
+mmmhmmmh
+cmmmcmhh
+cccmccmm
+cmmscccm
+ccsccmmm
+ssssmmhm
+ccsccmmm
+mccsscmm
+cccssccm
+ccmmccss
+scmcsssd
+sssssduu
+
+[neck.0.back 10x13 @ 26,33]
+mmcmhhmhmm
+mccmhhhmmm
+cccmhmcccm
+scmmmcscsc
+sccccssccc
+dccscssccs
+scccssddsc
+cssssccccc
+cccscccscs
+sscsccssss
+dsccsssdds
+ddssssdudd
+uudddduuud
+
+[head.0.top 8x7 @ 7,66]
+mmhhmmmm
+mmhhhmcm
+hmhhHHhm
+mmhhhHHh
+chhmmhhh
+cmhhmhmm
+smmhhhcs
+
+[head.0.bottom 8x7 @ 15,66]
+sddsssdd
+ssdddsdd
+uddsdddu
+duuuuddu
+dduubbuu
+udduuudd
+ssdddssd
+
+[head.0.right 7x7 @ 0,73]
+mmhhmcs
+mmhmcue
+cmmccds
+cccmmms
+mcchhmc
+sccmmcc
+ssdduud
+
+[head.0.front 8x7 @ 7,73]
+ssmhhmcs
+eucmmcue
+ddccccdd
+mccssccm
+ccssddsc
+ssduubud
+dddsuudd
+
+[head.0.left 7x7 @ 15,73]
+scmhmmh
+euccmmh
+sdcmhmm
+cmmmccm
+cmhmmsc
+sccsssc
+ddduuds
+
+[head.0.back 8x7 @ 22,73]
+mmmhhmmm
+mchhhmcm
+mcmhmcmm
+cmmscccm
+cccscscc
+ssccsssd
+ddsddduu
+
+[pad.0.top 7x5 @ 5,90]
+mmccccc
+mccsscc
+ccsddsc
+sduubud
+sdbkkbd
+
+[pad.0.bottom 7x5 @ 12,90]
+duubbbd
+duubbbd
+sdduudd
+mcsddsc
+omcscmo
+
+[pad.0.right 5x4 @ 0,95]
+ccssd
+cmmsc
+cmhho
+smoow
+
+[pad.0.front 7x4 @ 5,95]
+sduubud
+mcsuusc
+oomscmo
+wwocmow
+
+[pad.0.left 5x4 @ 12,95]
+dsscm
+ccmhm
+ohhmm
+woomc
+
+[pad.0.back 7x4 @ 17,95]
+mccccmm
+ccssccm
+scssddc
+ddduudd
+
+[toothL.0.top 2x2 @ 24,99]
+aa
+av
+
+[toothL.0.bottom 2x2 @ 26,99]
+aa
+vv
+
+[toothL.0.right 2x7 @ 22,101]
+aa
+av
+vi
+vi
+ii
+vv
+av
+
+[toothL.0.front 2x7 @ 24,101]
+av
+vv
+ii
+ti
+ti
+iv
+vv
+
+[toothL.0.left 2x7 @ 26,101]
+aa
+va
+vv
+iv
+iv
+vv
+va
+
+[toothL.0.back 2x7 @ 28,101]
+aa
+aa
+va
+vv
+vv
+av
+aa
+
+[toothR.0.top 2x2 @ 32,99]
+va
+aa
+
+[toothR.0.bottom 2x2 @ 34,99]
+va
+aa
+
+[toothR.0.right 2x7 @ 30,101]
+aa
+av
+vv
+vv
+vi
+vv
+aa
+
+[toothR.0.front 2x7 @ 32,101]
+va
+vv
+it
+it
+ii
+vi
+av
+
+[toothR.0.left 2x7 @ 34,101]
+aa
+va
+vv
+iv
+ii
+iv
+vv
+
+[toothR.0.back 2x7 @ 36,101]
+aa
+av
+av
+vv
+vv
+va
+aa
+
+[armL.0.top 4x8 @ 38,66]
+sddu
+ssdu
+csdu
+scsd
+dccs
+dscc
+dsms
+udcs
+
+[armL.0.bottom 4x8 @ 42,66]
+ubbb
+uubb
+ddub
+uddu
+uudu
+budu
+buud
+uudd
+
+[armL.0.right 8x2 @ 30,74]
+ssccdddu
+dduuuubu
+
+[armL.0.front 4x2 @ 38,74]
+udcs
+uuud
+
+[armL.0.left 8x2 @ 42,74]
+sscsdduu
+ddduubbb
+
+[armL.0.back 4x2 @ 50,74]
+uuds
+bbud
+
+[armL.1.top 4x5 @ 29,80]
+mccs
+mhmc
+mhhm
+hmmm
+mmcm
+
+[armL.1.bottom 4x5 @ 33,80]
+sduu
+ddbu
+udub
+duub
+uudb
+
+[armL.1.right 5x5 @ 24,85]
+mmhmm
+cmhhm
+scmmc
+ssccs
+ddssd
+
+[armL.1.front 4x5 @ 29,85]
+mmcm
+hhmm
+mhmc
+sccc
+dssd
+
+[armL.1.left 5x5 @ 33,85]
+mmccc
+mmccc
+ccsss
+sssdd
+duudd
+
+[armL.1.back 4x5 @ 38,85]
+sccm
+sscc
+dscc
+ddss
+uudd
+
+[armR.0.top 4x8 @ 8,80]
+uudd
+udss
+udsc
+dscc
+ccsd
+ccsd
+smcs
+ssdu
+
+[armR.0.bottom 4x8 @ 12,80]
+bbuu
+buud
+budu
+uudu
+uddu
+udub
+dduu
+dduu
+
+[armR.0.right 8x2 @ 0,88]
+uuddcssc
+bbuuuddd
+
+[armR.0.front 4x2 @ 8,88]
+csdu
+duuu
+
+[armR.0.left 8x2 @ 12,88]
+usddccsc
+uuduuudd
+
+[armR.0.back 4x2 @ 20,88]
+sduu
+dubb
+
+[armR.1.top 4x5 @ 47,80]
+sccm
+cmmm
+mmhm
+mhhh
+mmhm
+
+[armR.1.bottom 4x5 @ 51,80]
+buud
+budd
+uuds
+duud
+buud
+
+[armR.1.right 5x5 @ 42,85]
+scmmm
+sccmm
+ssccc
+ddssc
+uddds
+
+[armR.1.front 4x5 @ 47,85]
+mmhm
+chhm
+cmcc
+sssc
+udds
+
+[armR.1.left 5x5 @ 51,85]
+mhhmm
+mmhmc
+cmmcc
+ccssc
+ssdds
+
+[armR.1.back 4x5 @ 56,85]
+mccc
+mmcs
+ccss
+dsss
+dddu
+
+[finL.0.top 4x7 @ 31,90]
+dcsd
+scds
+scdc
+ccsc
+csdd
+dssu
+dduu
+
+[finL.0.bottom 4x7 @ 35,90]
+uudd
+uddu
+uduu
+ddub
+duub
+uubb
+ubbu
+
+[finL.0.right 7x2 @ 24,97]
+dsccsdd
+uuddduu
+
+[finL.0.front 4x2 @ 31,97]
+dduu
+uubb
+
+[finL.0.left 7x2 @ 35,97]
+udcccsd
+uuddddu
+
+[finL.0.back 4x2 @ 42,97]
+dscd
+uddu
+
+[finR.0.top 4x7 @ 7,99]
+dsdc
+scsc
+scsc
+dccc
+ddsc
+usss
+uudd
+
+[finR.0.bottom 4x7 @ 11,99]
+uddu
+udud
+uudd
+buud
+budd
+bbuu
+uubu
+
+[finR.0.right 7x2 @ 0,106]
+cssdduu
+uddduub
+
+[finR.0.front 4x2 @ 7,106]
+uudd
+bbuu
+
+[finR.0.left 7x2 @ 11,106]
+ddscssd
+uuudddu
+
+[finR.0.back 4x2 @ 18,106]
+csdd
+dduu

@@ -10,8 +10,10 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.DifficultyInstance;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.SpawnGroupData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
@@ -60,13 +62,15 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
     public static final int ROOST_CLAIM_TTL=24000*2;
 
     private SwiftletPlan.Kind kind=SwiftletPlan.Kind.DAY;
-    private boolean planned;
+    private boolean planned,arrivalAttempted;
     private int nextPlan;
     private static final int PLAN_RETRY=100;
     // Allow a full sky approach, the offset mouth and room to wheel. Never trace a route across a teleport.
     private static final int MAX_RETURN=3*SwiftletPlan.OUT_FAR;
     private BlockPos roost;
-    private SwiftletPlan.Way way;
+    private SwiftletFlight flight;
+    private int firstExact,lastExact;
+    private final SwiftletFlight.Progress progress=new SwiftletFlight.Progress();
     private int nextClick,nextTwitter,nextDuty,turn;
     private final List<BlockPos> cups=new ArrayList<>();
 
@@ -118,7 +122,7 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
     /** Sets the kind (a flock born of a hatch is a day flock; a test sets it as finalizeSpawn would from the clock). */
     public void setKind(SwiftletPlan.Kind kind) {this.kind=kind;}
     public BlockPos roostCell() {return roost;}
-    public SwiftletPlan.Way way() {return way;}
+    public SwiftletPlan.Way way() {return flight==null?null:flight.way();}
     public boolean planned() {return planned;}
     /** Whether a roost cell is held by some flock (the claim lives until the holder is removed). */
     public boolean roostClaimsHeld(BlockPos cell) {return roostClaims().held(cell,ROOST_CLAIM,gameTime());}
@@ -129,36 +133,82 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
         var out=super.finalizeSpawn(level,difficulty,reason,group);
         kind=SwiftletPlan.kindAt(level.getLevel().getDefaultClockTime());
         setCount(SwiftletPlan.rollCount(random,kind));
+        // Give an incoming flock its sky origin before insertion. No claim until the
+        // entity is accepted. A loaded or already tracked flock must fly from where it is.
+        if(reason==EntitySpawnReason.NATURAL&&level==level()&&level().getEntity(getUUID())==null) prepareArrival();
         return out;
     }
 
-    /** Takes the first step after birth: find the roost and go there. Public so a test starts a flock without a server. */
+    private AABB body() {return getBoundingBox().move(position().scale(-1));}
+    private SwiftletFlight choose() {
+        var box=body();
+        var check=SwiftletFlight.bounded(b->SwiftletFlight.clear(this,b));
+        return SwiftletPlan.pickRoost(world(),blockPosition(),random,
+                cell->roostClaims().free(cell,ROOST_CLAIM,getUUID(),1,gameTime()),
+                path->SwiftletFlight.find(path,box,check));
+    }
+    // NaturalSpawner tests the cave floor before finalizeSpawn. Its player and
+    // spawn-point limits must still hold where the incoming flock actually appears.
+    private boolean entryClear(AABB box,Vec3 at) {
+        if(!loaded(at)||!SwiftletFlight.clear(this,box.move(at))) return false;
+        if(stocked()||!(level() instanceof ServerLevel server)) return true;
+        var player=server.getNearestPlayer(at.x,at.y,at.z,-1,false);
+        if(player==null) return true;
+        var spawn=server.getRespawnData();
+        return naturalEntry(at,player.position(),spawn.dimension()==server.dimension()?spawn.pos():null);
+    }
+    static boolean naturalEntry(Vec3 at,Vec3 viewer,BlockPos spawn) {
+        double d=at.distanceToSqr(viewer);
+        int far=MobCategory.AMBIENT.getDespawnDistance();
+        if(d<=24*24||d>far*far) return false;
+        return spawn==null||!spawn.closerToCenterThan(Vec3.atBottomCenterOf(BlockPos.containing(at)),24);
+    }
+    private void prepareArrival() {
+        if(!SwiftletPlan.streamsIn(kind,clock())) return;
+        arrivalAttempted=true;
+        var chosen=choose();
+        if(chosen==null) return;
+        var box=body();
+        var w=world();
+        var from=SwiftletPlan.skyStart(w,chosen.way(),random,p->entryClear(box,p));
+        // skyStart's last resort is straight above the rim. Check it too.
+        if(!entryClear(box,from)||!w.sky(Mth.floor(from.x),Mth.floor(from.y),Mth.floor(from.z))) return;
+        flight=chosen;
+        setPos(from.x,from.y,from.z);
+    }
+
+    /** Find a stone-backed perch and a reversible path between its full body and the shaft. */
     public void plan() {
         if(planned||tickCount<nextPlan) return;
-        if(roost!=null) {
-            // The flock may have loaded before its cave or the opening may be temporarily blocked.
-            way=retainRoost()?SwiftletPlan.way(world(),roost,random):null;
-            planned=way!=null;
-            if(!planned) nextPlan=tickCount+PLAN_RETRY;
-            return;
+        boolean saved=roost!=null;
+        if(saved) {
+            if(!canReachRoost()) {miss(true);return;}
+            var path=SwiftletPlan.way(world(),roost,random);
+            flight=path==null?null:SwiftletFlight.find(path,body(),SwiftletFlight.bounded(b->SwiftletFlight.clear(this,b)));
         }
+        // A rejected dusk route has already exhausted this entrance. Do not
+        // search a second time on insertion or turn it into a ground arrival.
+        if(!saved&&!arrivalAttempted) flight=choose();
+        if(flight==null) {miss(saved);return;}
+        roost=way().roost();
+        if(!retainRoost()) {miss(false);return;}
         planned=true;
-        var w=world();
-        long clock=clock();
-        var chosen=SwiftletPlan.pickRoost(w,blockPosition(),random,cell->roostClaims().free(cell,ROOST_CLAIM,getUUID(),1,gameTime()));
-        if(chosen==null) {
-            // Nowhere to roost: put down by an egg or a command it just wheels; a stocked one goes.
-            if(stocked()) discard(); else startWheel(getX()+1,getZ());
-            return;
+        // Saved streams resume on the wing. The wheel will approach the shaft.
+        if(saved&&mode()==Mode.WHEEL) return;
+        if(!saved&&arrivalAttempted) {
+            stream(SwiftletPlan.arrival(world(),way(),position(),SwiftletPlan.rollWheel(random)),End.ROOST);
+        } else if(atRest()) {
+            roost(roost,Direction.UP);
+        } else {
+            // A legacy rest may already intersect a wall. Only walk out to an adjacent
+            // clear edge of the same support, with actual collision-resolved movement.
+            boolean edge=saved&&mode()==Mode.ROOST&&position().equals(Vec3.atBottomCenterOf(roost));
+            var steps=edge?List.of(flight.feet()):SwiftletFlight.link(body(),position(),flight.feet(),b->SwiftletFlight.clear(this,b));
+            if(steps==null) {miss(false);return;}
+            precise(steps,End.ROOST);
         }
-        roostClaims().claim(chosen.roost(),ROOST_CLAIM,getUUID(),1,gameTime());
-        roost=chosen.roost();way=chosen;
-        if(SwiftletPlan.streamsIn(kind,clock)) {
-            var from=SwiftletPlan.skyStart(w,way,random,this::loaded);
-            setPos(from.x,from.y,from.z);
-            stream(SwiftletPlan.arrival(w,way,from,SwiftletPlan.rollWheel(random)),End.ROOST);
-        } else roost(roost,Direction.UP);
     }
+
     private boolean canReachRoost() {
         return Math.hypot(getX()-roost.getX()-.5,getZ()-roost.getZ()-.5)<=MAX_RETURN&&level().hasChunkAt(roost);
     }
@@ -170,36 +220,114 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
                 &&claims.claim(at,ROOST_CLAIM,self,1,now);
     }
     private boolean retainRoost() {
-        if(!canReachRoost()) return false;
-        if(holdHome(world(),roost,roostClaims(),getUUID(),gameTime())) return true;
-        if(mode()==Mode.ROOST) super.startWheel(getX()+1,getZ());
-        return false;
+        return flight!=null&&canReachRoost()&&SwiftletFlight.clear(this,body().move(flight.feet()))
+                &&holdHome(world(),roost,roostClaims(),getUUID(),gameTime());
+    }
+    private boolean atRest() {
+        return flight!=null&&position().distanceToSqr(flight.feet())<1e-12;
     }
     @Override public void roost(BlockPos pos,Direction face) {
-        if(mode()==Mode.STREAM&&roost!=null&&!validatePlan()) {
-            super.startWheel(getX()+1,getZ());
-            return;
-        }
-        super.roost(pos,face);
+        if(!pos.equals(roost)||!atRest()||!retainRoost()) {miss(false);return;}
+        hang(face);
     }
-    /** A route can go stale between planning and the next landing, alarm or nest visit. */
+
+    private void releaseHome() {
+        if(roost!=null) roostClaims().release(roost,ROOST_CLAIM,getUUID());
+        for(var cup:cups) NestClaims.release(level(),cup,getUUID(),null);
+    }
+    /** No remote repositioning and no reservation while the cave cannot be used. */
+    private void miss(boolean retry) {
+        var prior=roost;
+        releaseHome();
+        flight=null;
+        if(!retry) {roost=null;cups.clear();}
+        planned=!retry;
+        nextPlan=tickCount+PLAN_RETRY;
+        if(stocked()&&!SmallFaunaStock.persistent(this)) {discard();return;}
+        // On disk a stream resumes as a wheel. Old departures can still be
+        // caught at the edge of the same cell when the ceiling no longer fits.
+        boolean trapped=mode()==Mode.ROOST||retry&&mode()==Mode.WHEEL;
+        var release=trapped?SwiftletFlight.release(this,prior):null;
+        if(release!=null) precise(release,End.WHEEL);
+        else super.startWheel(getX()+1,getZ());
+    }
     private boolean validatePlan() {
         if(!planned) return false;
-        if(roost==null||retainRoost()) return true;
-        way=null;
-        planned=false;
-        nextPlan=tickCount+PLAN_RETRY;
+        if(roost==null||(mode()!=Mode.ROOST||atRest())&&retainRoost()) return true;
+        miss(!level().hasChunkAt(roost));
         return false;
     }
     private void stream(List<Vec3> route,End end) {
         beginStream(new Stream(route,end,roost,Direction.UP));
+    }
+    private void precise(List<Vec3> route,End end) {
+        progress.reset();
+        super.beginStream(new Stream(route,end,roost,Direction.UP));
+        firstExact=0;
+        lastExact=route.size()-1;
+    }
+    @Override public void beginStream(Stream s) {
+        var route=s.route();
+        firstExact=0;
+        lastExact=-1;
+        if(flight!=null&&roost!=null&&roost.equals(s.roostAt())&&!route.isEmpty()) {
+            boolean out=s.end()==End.DISCARD;
+            if((out&&route.getFirst().equals(Vec3.atBottomCenterOf(roost)))||s.end()==End.ROOST) {
+                var joined=flight.join(route,out);
+                if(joined!=route) {
+                    firstExact=out?0:joined.size()-flight.out().size();
+                    lastExact=firstExact+flight.out().size()-1;
+                    s=new Stream(joined,s.end(),roost,s.roostFace());
+                } else if(!out) firstExact=lastExact=route.size()-1;
+            }
+        }
+        progress.reset();
+        super.beginStream(s);
+    }
+    private boolean exact() {return waypoint()>=firstExact&&waypoint()<=lastExact;}
+    @Override boolean reachedWaypoint(Vec3 to) {
+        return exact()?to.lengthSqr()<1e-12:super.reachedWaypoint(to);
+    }
+    @Override void liftAboveSurface(double floor) {
+        // A heightmap can describe a roof. Climb through actual air with the wheel instead.
+    }
+    private boolean escaping() {
+        return mode()==Mode.STREAM&&stream()!=null&&stream().end()==End.WHEEL;
+    }
+    @Override void flyBy(Vec3 velocity) {
+        if(mode()==Mode.STREAM) {
+            var delta=stream().route().get(waypoint()).subtract(position());
+            double remaining=delta.length();
+            if(!progress.advances(waypoint(),remaining)) {miss(false);return;}
+            if(exact()) velocity=remaining<=STREAM_SPEED?delta:delta.scale(STREAM_SPEED/remaining);
+        }
+        var sweep=getBoundingBox().expandTowards(velocity);
+        boolean loaded=SwiftletFlight.loaded(level(),sweep);
+        if(!loaded||!SwiftletFlight.dry(level(),sweep,escaping()?getBoundingBox():null)) {
+            // A wheel just below a flooded rest should still be able to fly out sideways.
+            if(loaded&&mode()==Mode.WHEEL&&velocity.y!=0) {
+                var flat=velocity.with(Direction.Axis.Y,0);
+                if(SwiftletFlight.dry(level(),getBoundingBox().expandTowards(flat),null)) {
+                    super.flyBy(flat);
+                    return;
+                }
+            }
+            setDeltaMovement(Vec3.ZERO);
+            if(mode()==Mode.STREAM) miss(false);
+            return;
+        }
+        super.flyBy(velocity);
     }
 
     // ---------------------------------------------------------------- the step
 
     @Override public void serverStep() {
         if(!planned) plan();
+        if(isRemoved()) return;
+        boolean travelling=mode()==Mode.STREAM;
         super.serverStep();
+        if(isRemoved()) return;
+        if(travelling&&mode()==Mode.WHEEL&&flight!=null) miss(!level().hasChunkAt(roost));
         if(tickCount%20==Math.floorMod(getUUID().hashCode(),20)) upkeep();
         if(tickCount>=nextDuty&&mode()==Mode.ROOST&&validatePlan()) {
             nextDuty=tickCount+SwiftletCups.EVERY;
@@ -209,39 +337,47 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
     }
     /** Dawn: a night flock goes out; a flock in the sky past its time is sent the same way. */
     private void upkeep() {
-        if(roost==null||way==null) return;
-        if(mode()==Mode.ROOST&&SwiftletPlan.leaves(kind,clock())&&validatePlan()) leave();
+        if(roost==null||flight==null) return;
+        if(mode()==Mode.ROOST&&validatePlan()&&SwiftletPlan.leaves(kind,clock())) leave();
     }
     private void leave() {
-        stream(SwiftletPlan.departure(world(),way,random.nextDouble()*Math.PI*2),End.DISCARD);
+        stream(SwiftletPlan.departure(world(),way(),random.nextDouble()*Math.PI*2),End.DISCARD);
     }
     /** After a wheel: home to the roost, or out when it is past its time. A flock with no roost wheels on. */
     @Override protected void onWheelEnd() {
         if(!validatePlan()) return;
-        if(roost==null||way==null) {
-            if(stocked()) discard();
+        if(roost==null||flight==null) {
+            if(stocked()&&!SmallFaunaStock.persistent(this)) discard();
             return;
         }
         if(SwiftletPlan.leaves(kind,clock())) {
             // it wheeled out of the cave past dawn: out to the sky from where it is
-            beginStream(new Stream(SwiftletPlan.exit(world(),way,position(),random.nextDouble()*Math.PI*2),End.DISCARD,roost,Direction.UP));
+            beginStream(new Stream(SwiftletPlan.exit(world(),way(),position(),random.nextDouble()*Math.PI*2),End.DISCARD,roost,Direction.UP));
             return;
         }
-        stream(SwiftletPlan.arrival(world(),way,position(),0),End.ROOST);
+        stream(SwiftletPlan.arrival(world(),way(),position(),0),End.ROOST);
     }
     /** In the cave a hit or a flush startles the flock round its roost; in the open it wheels as any flock does. */
     @Override public void startWheel(double fromX,double fromZ) {
-        if(roost!=null&&way!=null&&mode()!=Mode.WHEEL&&validatePlan()&&!inOpen()) {
-            boolean atRest=mode()==Mode.ROOST&&position().equals(Vec3.atBottomCenterOf(roost));
-            stream(SwiftletPlan.startle(world(),roost,100+random.nextInt(101),atRest),End.ROOST);
-            return;
+        // An alarm must not cancel a movement out of a newly blocked seat.
+        if(escaping()) return;
+        if(roost==null||flight==null||mode()==Mode.WHEEL) {super.startWheel(fromX,fromZ);return;}
+        if(!validatePlan()) return;
+        if(inOpen()) {
+            super.startWheel(fromX,fromZ);
+        } else if(mode()!=Mode.ROOST||!atRest()) {
+            var path=SwiftletFlight.link(body(),position(),flight.feet(),b->SwiftletFlight.clear(this,b));
+            if(path!=null) precise(path,End.ROOST); else super.startWheel(fromX,fromZ);
+        } else if(!flight.feet().equals(Vec3.atBottomCenterOf(roost))) {
+            precise(flight.startle(),End.ROOST);
+        } else {
+            stream(SwiftletPlan.startle(world(),roost,100+random.nextInt(101),true),End.ROOST);
         }
-        super.startWheel(fromX,fromZ);
     }
     @Override protected boolean canForage() {return false;}
     /** Whether the flock is under the open sky (not in the cave). */
     protected boolean inOpen() {
-        var at=blockPosition();
+        var at=mode()==Mode.ROOST&&atRest()?roost:blockPosition();
         return world().sky(at.getX(),at.getY(),at.getZ());
     }
 
@@ -250,7 +386,7 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
     /** A saved list alone does not prove attendance. Use the live holder and the same dry
      *  approach as nest duty without renewing the claim or changing the flock's plan. */
     @Override public boolean tendsCup(BlockPos pos) {
-        if(mode()!=Mode.ROOST||!planned||roost==null||!roost.equals(blockPosition())||!cups.contains(pos)) return false;
+        if(mode()!=Mode.ROOST||!planned||roost==null||!atRest()||!cups.contains(pos)) return false;
         var level=level();
         if(!level.hasChunkAt(pos)||!NestClaims.claimed(level,pos)||!NestClaims.free(level,pos,getUUID(),null)) return false;
         var state=level.getBlockState(pos);
@@ -336,9 +472,21 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
 
     // ---------------------------------------------------------------- saved
 
-    @Override public void remove(RemovalReason reason) {
-        if(roost!=null&&!level().isClientSide()) roostClaims().release(roost,ROOST_CLAIM,getUUID());
-        super.remove(reason);
+    @Override public void restoreFrom(Entity old) {
+        super.restoreFrom(old);
+        // The transfer copy is made before the old flock releases its claims.
+        // Coordinates belong to that level. Plan at the actual arrival point.
+        if(old.level()!=level()) {
+            roost=null;
+            cups.clear();
+            if(mode()==Mode.ROOST) setMode(Mode.WHEEL);
+        }
+    }
+
+    // Chunk unload calls setRemoved directly. Both that and discard reach onRemoval.
+    @Override public void onRemoval(RemovalReason reason) {
+        if(!level().isClientSide()) releaseHome();
+        super.onRemoval(reason);
     }
     @Override protected void addAdditionalSaveData(ValueOutput output) {
         super.addAdditionalSaveData(output);
@@ -353,7 +501,8 @@ public class SwiftletFlock extends BirdFlock implements LevelClock.WallCupParent
         super.readAdditionalSaveData(input);
         try {kind=SwiftletPlan.Kind.valueOf(input.getStringOr("Kind","DAY"));} catch(IllegalArgumentException e) {kind=SwiftletPlan.Kind.DAY;}
         planned=false;
-        way=null;
+        arrivalAttempted=false;
+        flight=null;
         nextPlan=0;
         var r=parse(input.getStringOr("Roost",""));
         roost=r;

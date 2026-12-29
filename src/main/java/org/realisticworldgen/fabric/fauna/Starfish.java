@@ -110,7 +110,8 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
     /** Where a wall starfish's picture is centred: on the wall plane, half a block toward the rock from the cell's centre, a half
      *  quad above the cell's floor so it stands on the bed it climbs from. {@code face} is the direction it looks out. Pure. */
     public static Vec3 wallCentre(BlockPos cell,Direction face) {
-        return new Vec3(cell.getX()+.5-face.getStepX()*.5,cell.getY()+SIZE/2,cell.getZ()+.5-face.getStepZ()*.5);
+        // Adding in float puts the wall box just inside the solid bed at sea level.
+        return new Vec3(cell.getX()+.5-face.getStepX()*.5,cell.getY()+SIZE/2.0,cell.getZ()+.5-face.getStepZ()*.5);
     }
 
     /** The check: it stays while wet (including the brief ebb allowance), what it lies on is still there, and (past {@link #MAX_AGE}) someone is near. */

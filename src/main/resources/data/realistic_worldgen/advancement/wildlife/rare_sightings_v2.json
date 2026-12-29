@@ -33,6 +33,7 @@
     "garter_snake": {"trigger": "minecraft:impossible"},
     "geode_mimic": {"trigger": "minecraft:impossible"},
     "giant_anteater": {"trigger": "minecraft:impossible"},
+    "giraffe": {"trigger": "minecraft:impossible"},
     "heron": {"trigger": "minecraft:impossible"},
     "hippo": {"trigger": "minecraft:impossible"},
     "jaguar": {"trigger": "minecraft:impossible"},
@@ -69,6 +70,7 @@
     "tapir": {"trigger": "minecraft:impossible"},
     "tiger": {"trigger": "minecraft:impossible"},
     "veilwing": {"trigger": "minecraft:impossible"},
+    "walrus": {"trigger": "minecraft:impossible"},
     "whale": {"trigger": "minecraft:impossible"},
     "woodpecker": {"trigger": "minecraft:impossible"},
     "yak": {"trigger": "minecraft:impossible"}

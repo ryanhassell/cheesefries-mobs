@@ -196,6 +196,12 @@ public final class WildlifeMorphs {
                     default -> false;
                 };
                 String host = FieldMarks.register(row[0], all, generated);
+                if (row[0].equals("giraffe") && (!"*".equals(host) || !eligible || legacy
+                        || !ordinary.equals(List.of("base", "warm")) || !"ink".equals(row[3])))
+                    throw new IllegalStateException("Unspotted giraffes share the native skins with netted lower legs");
+                if (row[0].equals("walrus") && (!"base".equals(host) || !eligible || legacy
+                        || !ordinary.equals(List.of("base"))))
+                    throw new IllegalStateException("Paired extra tusks require the native walrus");
                 if (row[0].equals("starfish") && (!"ochre_purple".equals(host) || !eligible || legacy
                         || !ordinary.equals(List.of("red", "blue", "ochre_orange", "ochre_purple"))))
                     throw new IllegalStateException("Seven arms require a purple ochre star and the four native colours");

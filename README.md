@@ -1,10 +1,20 @@
-# Cheesefries’ Mobs 0.62.147
+# Cheesefries’ Mobs 0.62.148
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Look at a Pacific walrus from the side. A rare adult can have two more tusks tucked behind the front pair. Reticulated giraffes can also be born without spots. This coat is based on [Kipekee at Brights Zoo](https://brightszoo.com/rare-patternless-giraffe/). Cows, bulls and calves have their own paintings.
+
+Each newly spawned walrus or giraffe has a 1 in 1,000 chance of its rare form, or 1 in 250 with a qualifying Shiny Charm nearby. Existing animals keep their appearance. Fauna Minecraftia now tracks 644 forms across 259 species.
+
+With latitude enabled, look for blue-striped garter snakes at warm coastal ponds (28–31° N), gray-rumped rock doves in dry badlands (16–23° N) and cinnamon woodrats on ledges in volcanic caves (45–49° N). These are small local preferences. All the ordinary coats can still appear.
+
+Swiftlets check that the flock fits under a cave ceiling before landing. They let go of blocked routes and free their roosts and nest cups on unload. Flocks entering a cave at dusk check that the start of their flight is far enough from players. After a dimension change they look for a new perch. Sea stars can settle on suitable underwater walls beside the seabed.
+
+## Earlier changes in r163
 
 A purple ochre sea star can now have seven arms. Look closely when the tips curl in a draining pool. A newly settled purple star has a 1 in 1,000 chance, or 1 in 250 with a Shiny Charm nearby. Find one to record it in Fauna Minecraftia.
 
@@ -420,9 +430,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.146 and World Generator 0.15.147. Biomes 0.6.147 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.147 and World Generator 0.15.148. Biomes 0.6.148 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.147.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.148.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -494,7 +504,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.146 · World Generator 0.15.147 · Biomes 0.6.147 · Mobs 0.62.147 · Weather & Effects 0.1.147
+Core 0.14.147 · World Generator 0.15.148 · Biomes 0.6.148 · Mobs 0.62.148 · Weather & Effects 0.1.148
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

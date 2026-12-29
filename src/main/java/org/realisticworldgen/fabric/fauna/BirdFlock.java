@@ -302,7 +302,7 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
         else if(settleAt==null) {
             // the floor: never below CLEARANCE over the ground the last read found
             double floor=groundY+CLEARANCE;
-            if(getY()<floor) setPos(getX(),floor,getZ());
+            if(getY()<floor) liftAboveSurface(floor);
         }
     }
     /** What the flock does when its wheel is over: look for a patch and settle on it; with none in reach, wheel on. */
@@ -315,7 +315,8 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
     public Vec3 settleAt() {return settleAt;}
     public int wheelLeft() {return wheelLeft;}
 
-    private void flyBy(Vec3 v) {
+    void liftAboveSurface(double floor) {setPos(getX(),floor,getZ());}
+    void flyBy(Vec3 v) {
         setDeltaMovement(v);
         move(MoverType.SELF,v);
         float yaw=yawOf(v.x,v.z);
@@ -394,6 +395,9 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
      *  a horizontal side: a wall). */
     public void roost(BlockPos pos,Direction face) {
         setPos(pos.getX()+.5,pos.getY(),pos.getZ()+.5);
+        hang(face);
+    }
+    final void hang(Direction face) {
         setDeltaMovement(Vec3.ZERO);
         setNoGravity(true);
         entityData.set(FACE,(byte)face.get3DDataValue());
@@ -410,11 +414,12 @@ public abstract class BirdFlock extends PathfinderMob implements SmallFauna {
     }
     public Stream stream() {return stream;}
     public int waypoint() {return waypoint;}
+    boolean reachedWaypoint(Vec3 to) {return to.length()<WAYPOINT_REACH;}
     private void streamStep() {
         if(stream==null) {startWheel(getX()+1,getZ());return;} // a stream lost over a reload becomes a wheel
         var target=stream.route().get(waypoint);
         var to=target.subtract(position());
-        if(to.length()<WAYPOINT_REACH) {
+        if(reachedWaypoint(to)) {
             if(++waypoint>=stream.route().size()) {finishStream();return;}
             target=stream.route().get(waypoint);
             to=target.subtract(position());

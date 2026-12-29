@@ -140,6 +140,10 @@ public final class MorphTextures {
         String key = palette.design();
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
         if (key.equals("hippo") && !HippoRenderer.ADULT.equals(source) && !HippoRenderer.CALF.equals(source)) return null;
+        if (key.equals("walrus") && !WalrusRenderer.TEXTURE.equals(source) && !WalrusRenderer.BULL.equals(source))
+            return null;
+        if (key.equals("giraffe") && !GiraffeRenderer.COW.equals(source) && !GiraffeRenderer.BULL.equals(source)
+                && !GiraffeRenderer.CALF.equals(source)) return null;
         if (key.equals("starfish") && !source.getPath().equals("textures/entity/starfish/starfish_ochre_purple.png"))
             return null;
         if (key.equals("platypus.field_a") && !source.getPath().equals("textures/entity/platypus.png")) return null;

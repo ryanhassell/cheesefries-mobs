@@ -78,6 +78,7 @@ giant_anteater.warm	field	*	Broad wrist bands	Wide black bands mark both wrists,
 giant_anteater.pale	field	*	Open shoulder stripe	The pale borders of the shoulder stripe stay apart at the rear, and the wrist bands are thin.	https://cobra2.ic.ufmt.br/wp-content/uploads/2026/01/2018-4-Mocklingho%EF%AC%80_etal_non-invasive_photo-id_2018_compressed.pdf#page=9
 giant_anteater.shiny	field	*	Flecked shoulder	White hairs stand out inside the black wedge on the shoulder.	https://cobra2.ic.ufmt.br/wp-content/uploads/2026/01/2018-4-Mocklingho%EF%AC%80_etal_non-invasive_photo-id_2018_compressed.pdf#page=9
 giraffe.warm	field	*	Netted lower legs	A cream network surrounds angular orange-brown patches all the way down the shins.	https://giraffeconservation.org/wp-content/uploads/2016/03/GCF-Spot-Pattern-Poster-2022-LR.pdf#page=1
+giraffe.shiny	field	*	Unspotted	Follow the warm brown coat from the neck to the legs. No cream lines divide it into spots.	https://brightszoo.com/rare-patternless-giraffe/
 glass_frog.field_a	field	base	Gold eyespots	Look down at the green back. Dark flecks curl around bright yellow spots.	https://www.mdpi.com/1424-2818/12/6/222
 gorilla.field_a	field	base	Double nose fold	Look down at the broad nose. Two short creases cross the skin just above the nostrils.	https://igcp.org/updates/fingerprints-are-to-humans-as-nose-prints-are-to-gorillas/
 greater_roadrunner.field_a	field	base	Streaked breast	Dark streaks run down the pale throat and upper breast, fading into a buff belly.	https://www.allaboutbirds.org/guide/Greater_Roadrunner/id/
@@ -243,6 +244,7 @@ upside_down_jellyfish.warm	field	*	Blue appendages	Blue lobes shaped like leaves
 veilwing.warm	lore	*	Gloaming	A veil of indigo disguises the wings against the dark between islands.	-
 veilwing.pale	lore	*	Sea mist	Pale green wings shimmer like ripples on water long gone from the End.	-
 veilwing.shiny	lore	*	Dusk halo	The sunset halo above this veilwing echoes the smaller rings on its wings.	-
+walrus.shiny	field	base	Paired extra tusks	Watch an adult turn its head. A second tusk sits behind each front tusk, making four in all.	https://digital.library.unt.edu/ark%3A/67531/metadc700960/m2/1/high_res_d/nafa.74.0001.pdf#page=140
 vicuna.warm	field	*	Southern	Pale fur reaches halfway up the ribs and over the hip beneath a strip of beige.	https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2019.00445/full
 wandering_albatross.field_a	field	base	White wing wedges	White wedges reach the front edges of the inner wings. A few dark feather tips break up the points.	https://www.nzbirdsonline.org.nz/assets/95597/1691727741-052_wandering-20albatross.pdf
 whale.warm	field	*	Dark-centered flukes	Beneath the tail, dark patches flank the central notch and leave the outer flukes pale.	https://www.marinemammal.org.au/news/humpback

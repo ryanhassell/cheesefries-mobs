@@ -24,6 +24,7 @@ import net.minecraft.world.level.chunk.status.ChunkStatus;
 import org.realisticworldgen.fabric.Crab;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.Squirrel;
+import org.realisticworldgen.planet.Coasts;
 import org.realisticworldgen.planet.Ecoregions;
 import org.realisticworldgen.planet.PlanetConfig;
 import org.realisticworldgen.planet.PlanetModel;
@@ -35,6 +36,8 @@ final class BirthHabitat {
     private static final Identifier HEATHER_MOOR = Identifier.fromNamespaceAndPath("realistic_worldgen", "heather_moor");
     private static final Identifier RAINBOW_MOUNTAINS = Identifier.fromNamespaceAndPath("realistic_worldgen", "rainbow_mountains");
     private static final Identifier PAHOEHOE = Identifier.fromNamespaceAndPath("realistic_worldgen", "pahoehoe_basalt");
+    private static final Identifier LAVA_TUBES = Identifier.fromNamespaceAndPath("realistic_worldgen", "lava_tubes");
+    private static final Identifier VOLCANIC_DEPTHS = Identifier.fromNamespaceAndPath("realistic_worldgen", "volcanic_depths");
     private BirthHabitat() {}
 
     // Extra percentage points come only from the ordinary base slot. The rare draw ran first.
@@ -214,6 +217,58 @@ final class BirthHabitat {
         return Integer.remainderUnsigned(id.hashCode(), 100) < 3 && ShinyCharm.standardFieldCandidate(id);
     }
 
+    // Approximate the Gulf coast from Hernando to Wakulla. Blue stripes can occur elsewhere.
+    static boolean garterRange(PlanetConfig config, double latitude) {
+        return config.latitude() && Math.abs(latitude) >= 28.0 / 90 && Math.abs(latitude) <= 31.0 / 90
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.NORTH;
+    }
+
+    static boolean garterBank(PlanetModel planet, BlockPos pos) {
+        if (planet == null) return false;
+        int x = pos.getX(), z = pos.getZ(), cell = planet.grid.cellAt(x, z);
+        if (!garterRange(planet.config, planet.grid.latitude(cell)) || planet.coasts.kind(cell) == Coasts.Kind.NONE)
+            return false;
+        // Stay near natural ground. Use the snake's own freshwater model without reading live chunks.
+        var bank = planet.column(x, z);
+        int sea = planet.config.seaLevel();
+        return MobSpawns.dryLand(bank, sea) && Math.abs(pos.getY() - bank.top(sea) - 1) <= 1
+                && MobSpawns.thermal(planet, x, z) > MobSpawns.WARM_BAND && MobSpawns.snakePondColumn(planet, x, z);
+    }
+
+    static boolean garterCandidate(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 3 && ShinyCharm.standardFieldCandidate(id);
+    }
+
+    // Approximate the southern Sahara with warm, dry badlands at Ennedi and Hoggar latitudes.
+    static boolean doveRange(PlanetConfig config, double latitude) {
+        return config.latitude() && Math.abs(latitude) >= 16.0 / 90 && Math.abs(latitude) <= 23.0 / 90
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.NORTH;
+    }
+
+    static boolean doveClimate(double thermal, double wetness) {
+        return thermal > MobSpawns.WARM_BAND && wetness <= Ecoregions.positionEdge(1);
+    }
+
+    static boolean doveBadlands(PlanetModel planet, BlockPos pos, ResourceKey<Biome> habitat) {
+        if (planet == null || habitat != Biomes.BADLANDS && habitat != Biomes.ERODED_BADLANDS) return false;
+        int x = pos.getX(), z = pos.getZ(), sea = planet.config.seaLevel();
+        if (!doveRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))) return false;
+        var ground = planet.column(x, z);
+        return MobSpawns.dryLand(ground, sea) && Math.abs(pos.getY() - ground.top(sea) - 1) <= 1
+                && doveClimate(MobSpawns.thermal(planet, x, z), MobSpawns.wetness(planet, x, z));
+    }
+
+    static boolean doveBadlands(ServerLevel level, BlockPos pos) {
+        var planet = MobSpawns.planet(level);
+        return planet != null && doveBadlands(planet, pos, birthBiome(level, null, pos));
+    }
+
+    // The first two white-rump buckets can keep the original gray rump instead.
+    static boolean doveCandidate(UUID id) {
+        int slot = Integer.remainderUnsigned(id.hashCode(), 100);
+        return slot >= 70 && slot < 72 && ShinyCharm.standardFieldCandidate(id);
+    }
+
     // Approximate Yucatán woodland by latitude within the spider monkey's existing jungle range.
     static boolean yucatanRange(PlanetConfig config, double latitude) {
         return config.latitude() && Math.abs(latitude) >= 16.0 / 90 && Math.abs(latitude) <= 22.0 / 90
@@ -243,6 +298,30 @@ final class BirthHabitat {
         var chunk = local(world instanceof ServerLevel level ? level : null, generated, pos);
         if (chunk == null || !chunk.getPos().contains(pos) || !chunk.getPersistedStatus().isOrAfter(ChunkStatus.BIOMES)) return null;
         return biome(chunk, pos).unwrapKey().orElse(null);
+    }
+
+    // Washington woodrats with cinnamon backs occur across the Columbia Plateau.
+    // Use northern volcanic caves as a loose geographic proxy for the lava beds.
+    static boolean woodratHabitat(PlanetConfig config, double latitude, ResourceKey<Biome> habitat) {
+        return config.latitude() && Math.abs(latitude) >= 45.0 / 90 && Math.abs(latitude) <= 49.0 / 90
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.NORTH
+                && habitat != null && (LAVA_TUBES.equals(habitat.identifier()) || VOLCANIC_DEPTHS.equals(habitat.identifier()));
+    }
+
+    // Keep the native three-way draw. One UUID bucket in 32 of each other coat can take Cinnamon.
+    static boolean cinnamonCandidate(UUID id, CaveWoodratVariant coat) {
+        return (id.hashCode() & 31) == 0 && (coat == CaveWoodratVariant.BUFF_GREY || coat == CaveWoodratVariant.BASALT);
+    }
+
+    static boolean cinnamonWoodrat(ServerLevel level, CaveWoodrat rat) {
+        if (!cinnamonCandidate(rat.getUUID(), rat.variant()) || level.dimension() != Level.OVERWORLD
+                || rat.hasCustomName() || rat.mayBeLeashed() || rat.isVehicle() || rat.isPassenger()
+                || rat.isNoAi() || rat.carrying() || SmallFaunaStock.persistent(rat) || WildCompanions.bonded(rat)) return false;
+        var planet = MobSpawns.planet(level);
+        if (planet == null || !planet.config.latitude()) return false;
+        var pos = rat.blockPosition();
+        double latitude = planet.grid.latitude(planet.grid.cellAt(pos.getX(), pos.getZ()));
+        return woodratHabitat(planet.config, latitude, birthBiome(level, null, pos));
     }
 
     // Coppernose bluegill can have pale fin edges. Favor that existing marking

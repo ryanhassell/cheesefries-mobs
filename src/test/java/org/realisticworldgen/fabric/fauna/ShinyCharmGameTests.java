@@ -456,6 +456,29 @@ public class ShinyCharmGameTests {
             b.getInventory().setItem(3, (mask & 2) != 0 ? charm.copy() : ItemStack.EMPTY);
             checkZebraPair(h, pos, mask);
             checkOpossumPair(h, pos, a, mask, charm);
+            // The same four carrier masks cover both calf and adult admission. Low values
+            // 1..4 would otherwise give netted lower legs, and 16 is an ordinary base.
+            for (boolean walrus : new boolean[]{true, false}) for (int low : new int[]{0, 1, 2, 3, 4, 16}) {
+                var type = walrus ? org.realisticworldgen.fabric.PackIceLife.WALRUS : GiraffeContent.GIRAFFE;
+                var animal = type.create(level, EntitySpawnReason.NATURAL);
+                animal.setUUID(new UUID(74, low));
+                animal.snapTo(pos);
+                animal.setBaby((low & 1) != 0);
+                boolean rare = low == 0 || mask != 0 && low < 4;
+                boolean netted = !walrus && !rare && low < 16;
+                int expected = rare ? (walrus ? 17 : 18) : netted ? 1 : 0;
+                String form = rare ? "shiny" : netted ? "warm" : "base";
+                var resident = FormLifecycleGameTests.reload(h, animal);
+                ShinyCharm.onSpawn(level, resident);
+                FormLifecycleGameTests.checkWalrusOrGiraffe(h, resident, -1,
+                        !walrus && low != 0 && low < 16 ? "warm" : "base");
+                ShinyCharm.onSpawn(level, animal);
+                FormLifecycleGameTests.checkWalrusOrGiraffe(h, animal, expected, form);
+                animal.setUUID(new UUID(0, rare ? 4 : 0));
+                animal.setAge(0);
+                ShinyCharm.onSpawn(level, animal);
+                FormLifecycleGameTests.checkWalrusOrGiraffe(h, FormLifecycleGameTests.reload(h, animal), expected, form);
+            }
             // Each band has the same standard residues and a different native colour.
             for (int band : new int[]{0, 66000, 132000, 197000}) for (int roll = 0; roll < 5; roll++) {
                 var star = StarfishContent.STARFISH.create(level, EntitySpawnReason.NATURAL);

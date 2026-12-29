@@ -59,6 +59,7 @@ import net.minecraft.world.item.component.TypedEntityData;
 import org.realisticworldgen.fabric.Crab;
 import org.realisticworldgen.fabric.MuskOx;
 import org.realisticworldgen.fabric.Narwhal;
+import org.realisticworldgen.fabric.Walrus;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 
@@ -100,6 +101,19 @@ public final class ShinyCharm {
     private static final byte SEVEN_ARMS = 16;
     static byte starfishCoat(Byte value) {
         return value != null && value == SEVEN_ARMS ? SHINY : 0;
+    }
+
+    private static final byte PAIRED_EXTRA_TUSKS = 17, UNSPOTTED = 18;
+    static byte walrusCoat(Byte value) {
+        return value != null && value == PAIRED_EXTRA_TUSKS ? SHINY : 0;
+    }
+
+    static byte giraffeCoat(Byte value, UUID id) {
+        if (value != null && value == UNSPOTTED) return SHINY;
+        // Old slot 1 still means netted lower legs. Unknown bytes and absent data
+        // used the original UUID calculation, whose retired 3 displayed the base.
+        byte old = value != null && value >= 0 && value <= SHINY ? value : natural(id, false);
+        return old == 1 ? (byte) 1 : 0;
     }
 
     static final String COAT_KEY = "realistic_worldgen:wildlife_coat";
@@ -208,6 +222,8 @@ public final class ShinyCharm {
         if (entity instanceof Hippo) return hippoCoat(value);
         if (entity instanceof Narwhal) return narwhalCoat(value);
         if (entity instanceof Starfish) return starfishCoat(value);
+        if (entity instanceof Walrus) return walrusCoat(value);
+        if (entity instanceof Giraffe) return giraffeCoat(value, entity.getUUID());
         if (entity instanceof TropicalFish) return Clownfish.host(entity) ? Clownfish.decode(value) : 0;
         if (WildlifeMorphs.minecraft(entity)) return atAge(entity, wire(entity).decode(value));
         if (value != null && freshField(entity)) {
@@ -262,6 +278,8 @@ public final class ShinyCharm {
         if (entity instanceof Hippo && choice == SHINY) return FRECKLED_HIPPO;
         if (entity instanceof Narwhal && choice == SHINY) return TWO_TUSKS;
         if (entity instanceof Starfish && choice == SHINY) return SEVEN_ARMS;
+        if (entity instanceof Walrus && choice == SHINY) return PAIRED_EXTRA_TUSKS;
+        if (entity instanceof Giraffe && choice == SHINY) return UNSPOTTED;
         return WildlifeMorphs.minecraft(entity) ? wire(entity).encode(choice) : choice;
     }
 
@@ -433,6 +451,10 @@ public final class ShinyCharm {
     }
 
     private static byte freshFieldChoice(Entity animal, ServerLevelAccessor world, ChunkAccess generated) {
+        // Live admission already tested the rare and charm. On the generation
+        // worker the same natural draw belongs solely to the new proto record.
+        if (animal instanceof Walrus || animal instanceof Giraffe)
+            return generatedChoice(WildlifeMorphs.species(animal), animal.getUUID(), generated != null);
         if (animal instanceof Bluegill fish) return bluegillChoice(fish.getUUID(), fish.finOrigin(),
                 () -> BirthHabitat.coppernosePond(fish, world, generated));
         if (animal instanceof BurrowingOwl owl) return regionalFieldChoice(owl.getUUID(),
@@ -569,7 +591,10 @@ public final class ShinyCharm {
     }
 
     static byte generatedChoice(String species, UUID id, boolean rareEnabled) {
-        return rareEnabled && roll(id, false) == 0 ? SHINY : fieldOrdinary(species, id);
+        if (rareEnabled && roll(id, false) == 0) return SHINY;
+        if (species.equals("walrus")) return 0;
+        if (species.equals("giraffe")) return giraffeCoat(null, id);
+        return fieldOrdinary(species, id);
     }
 
     // At tree placement the new adult has no UUID. Use the existing timer, position and
@@ -626,6 +651,24 @@ public final class ShinyCharm {
                 || bird.hasCustomName() || bird.mayBeLeashed() || bird.isVehicle() || bird.isPassenger()
                 || bird.isNoAi() || SmallFaunaStock.persistent(bird) || WildCompanions.bonded(bird)) return;
         if (BirthHabitat.wrenUpland(MobSpawns.planet(level), bird.blockPosition())) remember(bird, (byte) 1);
+    }
+
+    // Legacy snakes can have only their UUID. Only a new wild insertion may record a local override.
+    static void naturalGarter(ServerLevel level, GarterSnake snake) {
+        if (saved == null || !BirthHabitat.garterCandidate(snake.getUUID()) || level.dimension() != Level.OVERWORLD
+                || stored(snake) != null || !WildlifeMorphs.canRoll(snake)
+                || snake.hasCustomName() || snake.mayBeLeashed() || snake.isVehicle() || snake.isPassenger()
+                || snake.isNoAi() || SmallFaunaStock.persistent(snake) || WildCompanions.bonded(snake)) return;
+        if (BirthHabitat.garterBank(MobSpawns.planet(level), snake.blockPosition())) remember(snake, (byte) 1);
+    }
+
+    // One saved choice covers the flock. Fledging also creates NATURAL birds, outside these two insertion sites.
+    static void naturalDove(ServerLevel level, RockDoveFlock flock) {
+        if (saved == null || !BirthHabitat.doveCandidate(flock.getUUID()) || level.dimension() != Level.OVERWORLD
+                || stored(flock) != null || !WildlifeMorphs.canRoll(flock)
+                || flock.hasCustomName() || flock.mayBeLeashed() || flock.isVehicle() || flock.isPassenger()
+                || flock.isNoAi() || SmallFaunaStock.persistent(flock) || WildCompanions.bonded(flock)) return;
+        if (BirthHabitat.doveBadlands(level, flock.blockPosition())) remember(flock, (byte) 0);
     }
 
     public static void onSpawn(ServerLevel level, Entity animal) {

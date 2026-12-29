@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 642 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 644 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -24,7 +24,7 @@ Use the following commands in chat. You can only see your own progress.
 
 * **One in a Thousand** unlocks on your first rare sighting.
 * **The Complete Field Guide** requires 583 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
-* **Against All Odds** requires all 59 rare forms. Of these, 48 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
+* **Against All Odds** requires all 61 rare forms. Of these, 50 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
 
@@ -42,9 +42,17 @@ The short description points out what to look for. Enlarge a discovered animal a
 
 [Browse the online field records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) for photographs and studies. The [appearance list](../src/main/resources/data/realistic_worldgen/wildlife_appearances.tsv) gives the sources for individual markings. The [field accounts](../src/main/resources/data/realistic_worldgen/wildlife_records.tsv) put them in context.
 
+**Walrus with paired extra tusks.** Watch an adult from the side as it turns its head. A second tusk sits behind each front tusk. The front pair can hide both rear tusks when the animal faces you. Calves have shorter tusks.
+
+[Francis Fay’s 1982 study, figure 94](https://digital.library.unt.edu/ark%3A/67531/metadc700960/m2/1/high_res_d/nafa.74.0001.pdf#page=140) shows an adult female Pacific walrus with an extra tusk on each side. The frequency of this particular arrangement in the wild is unknown.
+
+**Unspotted giraffe.** Follow the coat down the neck, across the flanks and down the legs. The rare coat is warm brown throughout, with no cream network. A giraffe with **Netted lower legs** still has spots.
+
+[Brights Zoo](https://brightszoo.com/rare-patternless-giraffe/) recorded Kipekee’s unspotted coat from birth. [National Geographic](https://www.nationalgeographic.com/animals/article/spotless-giraffe-found-in-the-wild-for-the-first-time) identifies her as a reticulated giraffe. This record comes from a zoo in Tennessee.
+
 **Seven-armed purple ochre star.** Look down into cool tide pools and along submerged rock walls. Trace the edge of one purple star and count its tips. The ordinary purple ochre star has five arms. The rare form has seven and fills its own entry. [Walla Walla University’s field guide](https://inverts.wallawalla.edu/Echinodermata/Class%20Asteroidea/Pisaster_ochraceus.html) describes variation in both arm count and color.
 
-Only a newly settled purple ochre star gets this rare roll. Red, blue and orange stars keep their usual appearance. A star may curl an arm at low tide. Watch it open again when the water returns.
+Only a newly settled purple ochre star can have seven arms. On Cheesefries planets, warm water produces red or blue stars. Check rock faces from the water side. Aim at the center of the star without hitting it. If a pool drains, a star can tuck in an arm for a few seconds. It opens again if the water returns in time.
 
 **Two-tusked narwhal.** Watch a pod surface at an opening in the ice. Look for two spirals growing from one upper jaw. If two narwhals cross tusks, wait for them to turn apart. The pair stays together on a two-tusked whale. The ordinary **Pale shoulder spot** sits just behind the head.
 
@@ -253,11 +261,14 @@ For some animals, the [habitat](https://fauna-minecraftia.reliableion7.chatgpt.s
 - In Windswept Forest, look for Tian Shan wild boars with pale faces and dark forelegs. This coat is a little more common there, though all three coats can occur together. The wooded slopes echo the [Tian Shan range of this regional form](https://www.iucn-wpsg.org/eurasian-wild-boar-detailed).
 - On planets with latitude, look for Yucatán spider monkeys in tropical forests between 16° and 22° N. Watch for silvery cheeks and brown hips. This game range draws on [the regional coat](https://treatment.plazi.org/GgServer/xhtml/313A88142A1DF338FF80FE73622DFAB5/10) and [forest groups at Punta Laguna](https://doi.org/10.1371/journal.pone.0062813).
 - On planets with latitude, look for **Mexican plateau** canyon wrens on high cliffs between 18° and 23° N. Watch for a deep brown crown over a white throat. Both looks can occur together. The game favors ground at least 48 blocks above sea level, drawing on [Oberholser’s specimen comparison](https://repository.si.edu/server/api/core/bitstreams/e0c4a478-731b-42f7-b7c4-279f0a4ba3e1/content#page=1) and [the uplands around Real del Monte](https://www.inegi.org.mx/contenidos/app/mexicocifras/datos_geograficos/13/13039.pdf#page=2).
+- With latitude on, watch the banks of warm coastal ponds at 28–31° N by day. **Blue-striped** garter snakes turn up a little more often there. Look for a blue line down the back and one on each side. All patterns can still occur together. This game region draws on the [Florida Museum’s Gulf Coast range](https://www.floridamuseum.ufl.edu/florida-snake-id/snake/common-gartersnake/) and [Florida’s park records](https://floridadep.gov/sites/default/files/Species%20Matrix_0.pdf#page=135).
 - Check Taiga and Old Growth Spruce Taiga for Alpine black squirrels.
 - Look on red sand for the Texas Horned Lizard’s Red soil markings and the Sidewinder’s Pink sand markings. On gravel or gray terracotta, look for Gray and Gray sand respectively.
 - The Fynbos pattern turns up twice as often on new Cape Dwarf Chameleons in the Fynbos biome. Their colors can change with their mood, but the markings stay the same.
+- With latitude on, look for Cave Woodrats in Lava Tubes and Volcanic Depths at 45–49° N. Cinnamon backs are a little more common there. All three coats can still turn up. This in-game region draws on [Dalquest’s Washington specimens](https://www.gutenberg.org/files/53582/53582-h/53582-h.htm#Page_336) and [Merriam’s account of the western woodrat’s range across lava beds](https://upload.wikimedia.org/wikipedia/commons/a/a9/A_new_subfamily_of_murine_rodents%2C_the_Neotominae_-_with_description_of_a_new_genus_and_species_and_a_synopsis_of_the_known_forms_%28IA_101745625.nlm.nih.gov%29.pdf#page=27).
 - Search basalt flows for the Lava-field pika and badlands or slot canyons for the Slate desert bighorn.
 - Stoats usually have a white coat on snow or where it snows. The Chestnut coat is more common elsewhere.
+- With latitude on, watch Rock Dove flocks turn over warm, dry Badlands and Eroded Badlands at 16–23° N. A gray rump just above the tail is a little more common here. White rumps still occur. This follows [Niethammer’s cliff observations in Ennedi](https://www.zobodat.at/pdf/Bonner-Zoologische-Beitraege_6_0029-0080.pdf#page=19) and [the Sahara Rock Dove from Hoggar in figure 7](https://boc-online.org/bulletins/downloads/BBOC1453-PDFa.pdf#page=134).
 - On planets with latitude, try tundra from 70° N northward for White-faced muskoxen. Look for a cream forehead and a pale saddle. This game range draws on [herds in the Canadian Arctic islands and Greenland](https://scholarworks.alaska.edu/bitstream/11122/9423/1/Groves_P_1995.pdf#page=23). The amount of white varies between animals. Both coats can turn up elsewhere.
 - On planets with latitude, watch open, dry Plains between 25° and 30° N for adult Burrowing Owls with bright white spots on their backs and wings. Warm grassland here gives the spots a small boost. Both patterns occur throughout the range. This game region draws on the [whiter spotting of Florida Burrowing Owls](https://www.fnai.org/PDFs/FieldGuides/Athene_cunicularia_floridana.pdf) and their use of [open prairie and pasture](https://myfwc.com/wildlifehabitats/profiles/birds/owls/burrowing-owl/).
 - Watch cool, damp meadows at dusk for barn owls with russet breasts. On worlds without planet climate data, try Meadow or Heather Moor. [Barn owl research](https://doi.org/10.1111/geb.12870) links darker underparts to wetter, cooler climates.

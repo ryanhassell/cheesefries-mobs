@@ -32,6 +32,7 @@ public final class WalrusRenderer extends MobRenderer<Walrus,WalrusRenderState,W
         state.work=entity.working();
         state.phase=entity.phase();
         state.bull=entity.bull();
+        state.pairedExtraTusks=entity.pairedExtraTusks();
         state.root=Mth.lerp(partialTicks,entity.rootPoseO,entity.rootPose);
         state.dive=Mth.lerp(partialTicks,entity.divePoseO,entity.divePose);
         state.threat=Mth.lerp(partialTicks,entity.threatPoseO,entity.threatPose);

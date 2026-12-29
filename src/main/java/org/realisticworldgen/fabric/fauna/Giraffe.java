@@ -58,7 +58,14 @@ import org.realisticworldgen.fabric.mob.Tell;
  *  THE RENDER CONTRACT: {@link Work}, {@link #male()}, {@link #stooping()}, {@link #kickValue()}, {@link #individual()}; the client half is
  *  {@code GiraffeRenderState}. */
 public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,SentinelGoal.Sentry,SparGoal.Sparrer,
-        BrowseHighGoal.Browser,FollowLeaderGoal.Follower {
+        BrowseHighGoal.Browser,FollowLeaderGoal.Follower,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     /** The states of giraffe.md 9. New values go on the END (the value is synced as an ordinal). */
     public enum Work {IDLE,WALK,GALLOP,BROWSE_HIGH,DRINK_SPLAY,LOOKOUT,STOOP,NECK,KICK,SLEEP}
     public enum Voice {SNORT,HUM,CALF_BLEAT,NECK_THUD}
@@ -341,6 +348,7 @@ public final class Giraffe extends Animal implements Herd,Mind.Holder,MobBehavio
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
         super.readAdditionalSaveData(input);
+        freshCoat=false;
         entityData.set(MALE,input.getBooleanOr("Male",false));
         mind().load(input);
         alarm=0;browsing=false;necking=false;provoker=null;challenger=null;

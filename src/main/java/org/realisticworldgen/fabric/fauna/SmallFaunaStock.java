@@ -815,6 +815,8 @@ public final class SmallFaunaStock {
                 }
                 // The stock command also finalizes with NATURAL. Only automated stock gets a local draw.
                 if(forced==null&&entity instanceof CanyonWren wren)ShinyCharm.naturalWren(level,wren);
+                if(forced==null&&entity instanceof GarterSnake snake)ShinyCharm.naturalGarter(level,snake);
+                if(forced==null&&entity instanceof RockDoveFlock flock)ShinyCharm.naturalDove(level,flock);
                 if(!level.addFreshEntity(entity))continue;
                 STOCK.add(level,player.getUUID(),entity);
                 put++;

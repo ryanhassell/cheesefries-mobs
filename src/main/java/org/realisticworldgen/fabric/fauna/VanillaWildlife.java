@@ -731,5 +731,8 @@ public final class VanillaWildlife {
                 &&bird instanceof SmallFauna small&&!small.stocked()&&bird.getAge()==0&&!custom(level))
             bird.setWildAmbient(true);
         if(mob instanceof CanyonWren wren&&!wren.stocked())ShinyCharm.naturalWren(level,wren);
+        if(mob instanceof GarterSnake snake&&!snake.stocked())ShinyCharm.naturalGarter(level,snake);
+        if(mob instanceof RockDoveFlock flock&&!flock.stocked())ShinyCharm.naturalDove(level,flock);
+        if(mob instanceof CaveWoodrat rat&&BirthHabitat.cinnamonWoodrat(level,rat))rat.setVariant(CaveWoodratVariant.CINNAMON);
     }
 }

@@ -133,7 +133,7 @@ public class WildlifeJournalGameTests {
         helper.assertTrue(roster.containsAll(VanillaHabitats.ids())&&roster.containsAll(OuterFaunaContent.ids()),
                 "every original species is still in the book");
         helper.assertTrue(roster.size()==259&&WildlifeMigration.matches(WildlifeMorphs.forms(),common.keySet(),rare.keySet()),"full register");
-        for(String species:List.of("beaver","river_otter","plains_zebra","minecraft_fox","minecraft_cow","narwhal","starfish")) {
+        for(String species:List.of("beaver","river_otter","plains_zebra","minecraft_fox","minecraft_cow","narwhal","starfish","walrus","giraffe")) {
             helper.assertTrue(rare.containsKey(species),"missing approved rare "+species);
         }
         for(String species:List.of("bee","sheep","copper_golem","iron_golem","snow_golem","allay",
@@ -1742,5 +1742,62 @@ public class WildlifeJournalGameTests {
     public void gorillaNoseFoldsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "gorilla", GorillaContent.TYPE, .84,
                 new UUID(0x474f5249, 23000), new UUID(0x474f5249, 2000));
+    }
+
+    @GameTest
+    public void aClearViewRecordsEachNewRareWithoutGivingOrdinaryCredit(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var common = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var rareId = id("wildlife/rare_sightings_v2");
+        var rare = journal.getOrStartProgress(registry.get(rareId));
+        var first = journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        try {
+            for (String species : List.of("walrus", "giraffe")) {
+                boolean walrus = species.equals("walrus");
+                var type = walrus ? org.realisticworldgen.fabric.PackIceLife.WALRUS : GiraffeContent.GIRAFFE;
+                var target = rare.getCriterion(species);
+                for (int low : walrus ? new int[]{0, 16} : new int[]{0, 16, 4}) {
+                    var animal = type.create(level, EntitySpawnReason.NATURAL);
+                    animal.setUUID(new UUID(walrus ? 77 : 74, low));
+                    animal.snapTo(origin.add(0, player.getEyeHeight() - animal.getBbHeight() * .5, 3));
+                    h.assertTrue(level.addFreshEntity(animal), "new " + species);
+                    try {
+                        String expected = low == 0 ? "shiny" : low == 4 ? "warm" : "base";
+                        h.assertTrue(WildlifeJournal.form(species, animal).equals(expected), "visible " + expected);
+                        if (low == 0) {
+                            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                            WildlifeJournal.observe(level, player);
+                            h.assertTrue(!target.isDone() && first.isDone() == !walrus
+                                    && WildlifeChecklist.missing(player, rareId).contains(species),
+                                    "blocked view cannot reveal " + species);
+                            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                        }
+                        WildlifeJournal.observe(level, player);
+                        h.assertTrue(target.isDone() && first.isDone()
+                                && !WildlifeChecklist.missing(player, rareId).contains(species), "clear view " + species);
+                        h.assertTrue(common.getCriterion(species + ".base").isDone() == (low != 0)
+                                && common.getCriterion("giraffe.warm").isDone() == (low == 4),
+                                "only observed forms count " + species + "." + expected);
+                        if (walrus) h.assertFalse(rare.getCriterion("giraffe").isDone(), "independent rare records");
+                    } finally {
+                        animal.discard();
+                    }
+                }
+            }
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+        }
+        h.succeed();
     }
 }

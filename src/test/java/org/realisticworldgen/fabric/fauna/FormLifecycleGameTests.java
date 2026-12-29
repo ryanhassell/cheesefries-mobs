@@ -3173,6 +3173,30 @@ public class FormLifecycleGameTests {
             ShinyCharm.onSpawn(level, restored);
             checkNarwhalCoat(h, (Narwhal) reload(h, restored), expected, false);
         }
+        // These rare decisions use species-specific bytes. A worker writes only the new
+        // record, never a live attachment or a nearby player's inventory.
+        for (boolean walrus : new boolean[]{true, false}) for (int low : new int[]{0, 1, 2, 3, 4, 16}) {
+            var type = walrus ? PackIceLife.WALRUS : GiraffeContent.GIRAFFE;
+            var animal = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            animal.setUUID(new UUID(74, low));
+            animal.snapTo(Vec3.atBottomCenterOf(pos));
+            animal.setBaby(true);
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, animal, () -> region.addFreshEntityWithPassengers(animal));
+            int expected = low == 0 ? (walrus ? 17 : 18) : !walrus && low < 16 ? 1 : 0;
+            h.assertTrue(rows.size() == index + 1 && rows.get(index).getCompoundOrEmpty(key)
+                    .getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == expected && savedFieldCoat(h, animal) == -1,
+                    "generated rare decision belongs to the proto row " + animal.getType() + " " + low);
+            var restored = type.create(level, EntitySpawnReason.LOAD);
+            restored.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            String visible = low == 0 ? "shiny" : expected == 1 ? "warm" : "base";
+            h.assertTrue(restored.isBaby(), "generated calf");
+            checkWalrusOrGiraffe(h, restored, expected, visible);
+            restored.setAge(0);
+            restored.setUUID(new UUID(0, low == 0 ? 4 : 0));
+            ShinyCharm.onSpawn(level, restored);
+            checkWalrusOrGiraffe(h, reload(h, restored), expected, visible);
+        }
         // World generation has no carrier. Only residue zero can displace Pink feet here.
         for (int low : new int[]{0, 83001, 50002, 5003, 4}) {
             var hippo = HippoContent.HIPPO.create(level, EntitySpawnReason.CHUNK_GENERATION);
@@ -6442,5 +6466,61 @@ public class FormLifecycleGameTests {
             h.assertTrue(restored.male() == released.male(), "released sex persists through reload");
             checkFieldMark(h, "canary", restored, stored, stored == 9);
         } finally { released.discard(); }
+    }
+
+    static void checkWalrusOrGiraffe(GameTestHelper h, Entity animal, int raw, String visible) {
+        String species = animal instanceof Giraffe ? "giraffe" : "walrus";
+        boolean rare = visible.equals("shiny");
+        h.assertTrue(WildlifeMorphs.eligible(animal) && savedFieldCoat(h, animal) == raw
+                && RareCoat.present(animal) == rare && visible.equals(WildlifeJournal.form(species, animal))
+                && java.util.Objects.equals(WildlifeMorphs.skinPalette(species, visible), WildlifeMorphs.skinPalette(animal)),
+                species + " " + animal.getUUID() + " stored=" + raw + " expected=" + visible);
+        if (animal instanceof org.realisticworldgen.fabric.Walrus seal)
+            h.assertTrue(seal.pairedExtraTusks() == rare && seal.bull() == (!seal.isBaby()
+                    && (seal.getUUID().getLeastSignificantBits() & 1) == 0), "tusk state independent of sex");
+    }
+
+    @GameTest
+    public void walrusAndGiraffeBirthsKeepTheirOwnRareDrawThroughGrowthAndReload(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean walrus : new boolean[]{true, false}) for (boolean calf : new boolean[]{false, true}) {
+            var type = walrus ? PackIceLife.WALRUS : GiraffeContent.GIRAFFE;
+            var dam = type.create(level, EntitySpawnReason.NATURAL);
+            var sire = type.create(level, EntitySpawnReason.NATURAL);
+            var animal = calf ? dam.getBreedOffspring(level, sire) : dam;
+            // Both sexes are possible on the natural winning residue.
+            animal.setUUID(calf ? new UUID((1L << 32) | 75, 1) : new UUID(75, 0));
+            animal.setBaby(calf);
+            animal.snapTo(center(h));
+            checkWalrusOrGiraffe(h, animal, -1, "base");
+            for (int raw : new int[]{-1, 0, 1, 2, 3, 8, 9, 14, 15, 16, walrus ? 18 : 17}) {
+                var old = withOldCoat(h, animal, raw);
+                String prior = !walrus && raw == 1 ? "warm" : "base";
+                ShinyCharm.onSpawn(level, old);
+                checkWalrusOrGiraffe(h, old, raw, prior);
+                checkWalrusOrGiraffe(h, reload(h, old), raw, prior);
+            }
+            h.assertTrue(level.addFreshEntity(animal), "admit new " + animal.getType());
+            try {
+                int award = walrus ? 17 : 18;
+                checkWalrusOrGiraffe(h, animal, award, "shiny");
+                var restored = (net.minecraft.world.entity.AgeableMob) reload(h, animal);
+                h.assertTrue(restored.isBaby() == calf, "the first decision keeps its age");
+                checkWalrusOrGiraffe(h, restored, award, "shiny");
+                restored.setUUID(new UUID(0, 4));
+                restored.setAge(0);
+                ShinyCharm.onSpawn(level, restored);
+                checkWalrusOrGiraffe(h, reload(h, restored), award, "shiny");
+            } finally {
+                animal.discard();
+            }
+        }
+        var netted = GiraffeContent.GIRAFFE.create(level, EntitySpawnReason.NATURAL);
+        netted.setUUID(new UUID(74, 1));
+        netted.snapTo(center(h));
+        var old = withOldCoat(h, netted, -1);
+        ShinyCharm.onSpawn(level, old);
+        checkWalrusOrGiraffe(h, reload(h, old), -1, "warm");
+        h.succeed();
     }
 }
