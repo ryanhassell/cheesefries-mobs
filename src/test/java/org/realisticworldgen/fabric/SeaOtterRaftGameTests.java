@@ -64,6 +64,37 @@ public class SeaOtterRaftGameTests {
     }
 
     @GameTest
+    public void seaOtterAbandonsAnIcedLanding(GameTestHelper helper) {
+        try(var pool=new Pool(helper,45)) {
+            var o=pool.add(0,0);
+            var bank=pool.at.east();
+            var old=pool.level.getBlockState(bank.below());
+            var goal=new HaulOutGoal(o,1,4,900,1) {
+                @Override protected boolean wantsToHaulOut() {return true;}
+            };
+            try {
+                pool.level.setBlock(bank.below(),Blocks.STONE.defaultBlockState(),18);
+                pool.level.setBlock(bank,Blocks.AIR.defaultBlockState(),18);
+                helper.assertTrue(goal.canUse(),"open haul-out beside the pool");
+                goal.start();
+                goal.tick();
+                var move=o.getMoveControl();
+                helper.assertTrue(move.hasWanted()&&bank.equals(BlockPos.containing(move.getWantedX(),move.getWantedY(),move.getWantedZ())),
+                        "steering to the bank");
+                helper.assertTrue(goal.canContinueToUse(),"shore still clear");
+                pool.level.setBlock(bank,Blocks.ICE.defaultBlockState(),18);
+                helper.assertFalse(goal.canContinueToUse(),"ice closed the landing");
+                goal.stop();
+                helper.assertFalse(move.hasWanted(),"stale swim order cleared");
+            } finally {
+                goal.stop();
+                pool.level.setBlock(bank.below(),old,18);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void pupKeepsMooringThroughSplashdownAndBoardsOnReturn(GameTestHelper helper) {
         try(var pool=new Pool(helper,75)) {
             var mother=pool.add(0,0);

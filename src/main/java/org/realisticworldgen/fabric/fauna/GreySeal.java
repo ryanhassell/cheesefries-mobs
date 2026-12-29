@@ -252,7 +252,9 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
      *  holds (the {@link BreathGoal} brings it up). Gated: it looks at most every 40 ticks. */
     static final class DiveGoal extends Goal {
         private final GreySeal seal;
+        private static final double DIVE_SPEED=.9;
         private Vec3 to;
+        private boolean ordered;
         private int look,going;
         DiveGoal(GreySeal seal) {this.seal=seal;setFlags(EnumSet.of(Flag.MOVE));}
         @Override public boolean canUse() {
@@ -264,18 +266,36 @@ public final class GreySeal extends Animal implements Mind.Holder,MobBehaviour.B
             double top=SwimControl.surfaceAbove(seal,6);
             double surface=Double.isNaN(top)?seal.getY()+1:top;
             double y=surface-3-r.nextInt(4);
-            var cell=BlockPos.containing(x,y,z);
-            if(!seal.level().getFluidState(cell).is(net.minecraft.tags.FluidTags.WATER)) return false;
-            to=new Vec3(x,y,z);
+            var target=new Vec3(x,y,z);
+            if(!open(target)) return false;
+            to=target;
             return true;
         }
-        @Override public boolean canContinueToUse() {return to!=null&&going<200&&seal.isInWater()&&!seal.breathing&&seal.hungry();}
+        private boolean open(Vec3 target) {
+            // A waterlogged obstacle or the underside of the ice can still intersect the seal.
+            var level=seal.level();
+            var box=seal.getBoundingBox().move(target.subtract(seal.position()));
+            return level.hasChunksAt(BlockPos.containing(box.getMinPosition()),BlockPos.containing(box.getMaxPosition()))
+                    &&level.getFluidState(BlockPos.containing(target)).is(net.minecraft.tags.FluidTags.WATER)
+                    &&level.noBlockCollision(seal,box);
+        }
+        @Override public boolean canContinueToUse() {
+            return to!=null&&going<200&&seal.isInWater()&&!seal.breathing&&seal.hungry()&&open(to);
+        }
         @Override public void start() {going=0;}
         @Override public void tick() {
             going++;
-            SwimControl.steer(seal,to.x,to.y,to.z,.9);
+            SwimControl.steer(seal,to.x,to.y,to.z,DIVE_SPEED);
+            ordered=true;
         }
-        @Override public void stop() {to=null;}
+        @Override public void stop() {
+            // The amphibious control retains its destination, including across a change to land.
+            var move=seal.getMoveControl();
+            if(ordered&&move.hasWanted()&&move.getSpeedModifier()==DIVE_SPEED
+                    &&move.getWantedX()==to.x&&move.getWantedY()==to.y&&move.getWantedZ()==to.z) move.setWait();
+            ordered=false;
+            to=null;
+        }
     }
 
     // ---------------------------------------------------------------- the family and the alarm

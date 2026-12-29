@@ -443,7 +443,8 @@ public final class ShinyCharm {
         boolean barn = animal instanceof HuntingOwl owl && !owl.snowy();
         if (level instanceof WorldGenRegion region && saved != null && !(animal instanceof TropicalFish)
                 && (WildlifeMorphs.minecraft(animal) || fieldHost || barn || animal instanceof MuskOx
-                    || animal instanceof WildBoar || animal instanceof DwarfChameleon
+                    || animal instanceof WildBoar || animal instanceof Wildebeest || animal instanceof SpiderMonkey
+                    || animal instanceof DwarfChameleon
                     || animal instanceof LocalHost host && !host.restoredLocalCoat())
                 && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && !restoredMount(animal)
                 && WildlifeMorphs.canRoll(animal)
@@ -454,6 +455,18 @@ public final class ShinyCharm {
             if (animal instanceof LocalHost) choice = localChoice(animal, null, chunk);
             else if (animal instanceof MuskOx ox) {
                 if (!whiteFace(ox, MobSpawns.planet(region))) {
+                    insert.run();
+                    return;
+                }
+                choice = 1;
+            } else if (animal instanceof SpiderMonkey monkey) {
+                if (!BirthHabitat.yucatan(monkey, MobSpawns.planet(region))) {
+                    insert.run();
+                    return;
+                }
+                choice = 1;
+            } else if (animal instanceof Wildebeest gnu) {
+                if (!BirthHabitat.blackBeard(gnu, MobSpawns.planet(region))) {
                     insert.run();
                     return;
                 }
@@ -571,6 +584,14 @@ public final class ShinyCharm {
         }
         if (animal instanceof MuskOx ox) {
             if (WildlifeMorphs.canRoll(ox) && whiteFace(ox, MobSpawns.planet(level))) remember(ox, (byte) 1);
+            return;
+        }
+        if (animal instanceof SpiderMonkey monkey) {
+            if (WildlifeMorphs.canRoll(monkey) && BirthHabitat.yucatan(monkey, MobSpawns.planet(level))) remember(monkey, (byte) 1);
+            return;
+        }
+        if (animal instanceof Wildebeest gnu) {
+            if (WildlifeMorphs.canRoll(gnu) && BirthHabitat.blackBeard(gnu, MobSpawns.planet(level))) remember(gnu, (byte) 1);
             return;
         }
         if (animal instanceof WildBoar boar) {

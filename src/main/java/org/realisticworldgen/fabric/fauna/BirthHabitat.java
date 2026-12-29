@@ -147,9 +147,40 @@ final class BirthHabitat {
     static boolean southernSavanna(PlanetModel planet, BlockPos pos) {
         if (planet == null) return false;
         int x = pos.getX(), z = pos.getZ();
-        // Reuse the zebra stock rule. Only the generator model is read, even in proto chunks.
+        // Zebra and wildebeest share this stock rule. Read only the generator model, even in proto chunks.
         return southernZebraRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
                 && MobSpawns.hotSavannaColumn(planet, x, z);
+    }
+
+    // Southern African blue wildebeest commonly have black beards. Move four
+    // native buckets, preserving both older coat draws and the reserved residues.
+    static boolean wildebeestCandidate(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 4 && ShinyCharm.standardFieldCandidate(id);
+    }
+
+    static boolean blackBeard(Wildebeest animal, PlanetModel planet) {
+        return animal.claimFreshCoat() && wildebeestCandidate(animal.getUUID())
+                && animal.level().dimension() == Level.OVERWORLD && !WildCompanions.bonded(animal)
+                && southernSavanna(planet, animal.blockPosition());
+    }
+
+    // Approximate Yucatán woodland by latitude within the spider monkey's existing jungle range.
+    static boolean yucatanRange(PlanetConfig config, double latitude) {
+        return config.latitude() && Math.abs(latitude) >= 16.0 / 90 && Math.abs(latitude) <= 22.0 / 90
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.NORTH;
+    }
+
+    static boolean yucatanCandidate(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 3 && ShinyCharm.standardFieldCandidate(id);
+    }
+
+    static boolean yucatan(SpiderMonkey monkey, PlanetModel planet) {
+        if (!monkey.claimFreshCoat() || planet == null || !yucatanCandidate(monkey.getUUID())
+                || monkey.level().dimension() != Level.OVERWORLD || WildCompanions.bonded(monkey)) return false;
+        var pos = monkey.blockPosition();
+        int x = pos.getX(), z = pos.getZ();
+        return yucatanRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
+                && SpiderMonkeyContent.range(planet, x, z);
     }
 
     // Approximate the High Arctic range of white-faced muskoxen. Latitude alone

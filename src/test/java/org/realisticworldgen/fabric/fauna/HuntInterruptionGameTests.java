@@ -20,6 +20,48 @@ import org.realisticworldgen.fabric.mob.OrcaSealChaseGoal;
 
 /** Exercise interruptions in the full suite as well as in the focused scenario runner. */
 public class HuntInterruptionGameTests {
+    @GameTest public void greySealReleasesAnObstructedDive(GameTestHelper h) {
+        var level=h.getLevel();
+        var at=h.absolutePos(new BlockPos(2,4,3));
+        var target=at.east(2).below(3);
+        var pool=BlockPos.betweenClosedStream(at.offset(-1,-3,-1),at.offset(3,1,1)).map(BlockPos::immutable).toList();
+        var saved=pool.stream().map(level::getBlockState).toList();
+        var seal=GreySealContent.GREY_SEAL.create(level,EntitySpawnReason.COMMAND);
+        try {
+            for(var p:pool) level.setBlock(p,(p.getY()>at.getY()?Blocks.AIR:Blocks.WATER).defaultBlockState(),18);
+            seal.setNoAi(true);
+            seal.snapTo(Vec3.atBottomCenterOf(at));
+            seal.tick();
+            seal.setNoAi(false);
+            seal.snapTo(Vec3.atBottomCenterOf(at));
+            h.assertTrue(seal.isInWater(),"submerged adult");
+            var tag=new CompoundTag();
+            var mind=new CompoundTag();
+            mind.putFloat("Hunger",1);
+            tag.put("Mind",mind);
+            seal.mind().load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),tag));
+            var dive=seal.goal(GreySeal.DiveGoal.class);
+            var move=seal.getMoveControl();
+            seal.getRandom().setSeed(1539L); // Two blocks east, three down from the waterline.
+            h.assertTrue(dive.canUse(),"open water dive");
+            dive.start();
+            dive.tick();
+            move.tick();
+            h.assertTrue(move.hasWanted()&&target.equals(BlockPos.containing(move.getWantedX(),move.getWantedY(),move.getWantedZ()))
+                    &&seal.getSpeed()>0,"swimming toward the test cell");
+            level.setBlock(target,Blocks.MANGROVE_ROOTS.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.WATERLOGGED,true),18);
+            h.assertFalse(dive.canContinueToUse(),"solid roots block a dive even though they contain water");
+            dive.stop();
+            move.tick();
+            h.assertTrue(!move.hasWanted()&&seal.getSpeed()==0,"the cancelled dive stopped steering");
+        } finally {
+            seal.discard();
+            for(int i=0;i<pool.size();i++) level.setBlock(pool.get(i),saved.get(i),18);
+        }
+        h.succeed();
+    }
+
     @GameTest public void orcaReleasesOnlyItsOwnIntercept(GameTestHelper h) {
         var level=h.getLevel();
         var at=h.absolutePos(new BlockPos(2,3,3));

@@ -60,7 +60,8 @@ final class FaunaMinecraftiaScreen extends Screen {
     private float startYaw;
     // NaN keeps each variant's opening view. A manual angle belongs to this animal, across coats.
     private float pitch = Float.NaN, startPitch;
-    private int left, top, scale, mx, my;
+    private int left, top, mx, my;
+    private float scale;
 
     FaunaMinecraftiaScreen() { this(ItemStack.EMPTY); }
     FaunaMinecraftiaScreen(ItemStack book) {
@@ -77,10 +78,18 @@ final class FaunaMinecraftiaScreen extends Screen {
         return minecraft.level == null ? "" : minecraft.level.dimension().identifier().toString();
     }
 
+    static float bookScale(int width, int height) {
+        // Force Unicode Font can round the GUI scale up, leaving less than one full spread.
+        if (width < 304 || height < 232) return Math.max(.5f, Math.min(width / 320f, height / 240f));
+        return Math.max(1, Math.min(width / 320, height / 240));
+    }
+
+    private int pixels(int units) { return Math.round(units * scale); }
+
     @Override protected void init() {
-        scale = Math.max(1, Math.min(width / 320, height / 240));
-        left = (width - 304 * scale) / 2;
-        top = (height - 232 * scale) / 2;
+        scale = bookScale(width,height);
+        left = (width - pixels(304)) / 2;
+        top = (height - pixels(232)) / 2;
         layout=null;
         tick();
     }
@@ -119,8 +128,8 @@ final class FaunaMinecraftiaScreen extends Screen {
     @Override public void extractBackground(GuiGraphicsExtractor g) { g.fill(0,0,width,height,0xb5191410); }
 
     @Override public void extractRenderState(GuiGraphicsExtractor g) {
-        mx = Math.floorDiv(g.mouseX()-left,scale);
-        my = Math.floorDiv(g.mouseY()-top,scale);
+        mx = (int)Math.floor((g.mouseX()-left)/scale);
+        my = (int)Math.floor((g.mouseY()-top)/scale);
         var pose = g.pose();
         pose.pushMatrix();
         pose.translate(left,top);
@@ -150,14 +159,14 @@ final class FaunaMinecraftiaScreen extends Screen {
         for (int i=0; i<FaunaIndex.PAGE && first+i<index.size(); i++) {
             if (faces[i]==null) continue;
             var box=cell(i);
-            portraits.draw(g,i,index.at(first+i).species(),faces[i],left+(box.x+2)*scale,
-                    top+(box.y+2)*scale,19*scale);
+            portraits.draw(g,i,index.at(first+i).species(),faces[i],left+pixels(box.x+2),
+                    top+pixels(box.y+2),pixels(19));
         }
         String form = shownForm();
         if (form != null) {
             var view = viewport();
-            study.draw(g,index.animal().species(),form,left+view.x*scale,top+view.y*scale,
-                    view.w*scale,view.h*scale,yaw,pitch);
+            study.draw(g,index.animal().species(),form,left+pixels(view.x),top+pixels(view.y),
+                    pixels(view.x+view.w)-pixels(view.x),pixels(view.y+view.h)-pixels(view.y),yaw,pitch);
         }
     }
 
@@ -241,10 +250,24 @@ final class FaunaMinecraftiaScreen extends Screen {
         }
     }
 
+    record NameSlot(int center, int limit) {}
+    private static final NameSlot FULL_NAME = new NameSlot(219,105);
+    private static final int AFTER_HEART = HEART.x + HEART.w + 2;
+    private static final NameSlot BESIDE_HEART = new NameSlot((AFTER_HEART + TOGGLE.x) / 2, TOGGLE.x - AFTER_HEART - 1);
+
+    static NameSlot profileName(Entry entry, int width) {
+        // Leave short names centered. A long one must clear the whole click target, including its padding.
+        if (FULL_NAME.center - (width + 1) / 2 < AFTER_HEART && entry.seen() && !FaunaNotes.treats(entry.species()).isEmpty())
+            return BESIDE_HEART;
+        return FULL_NAME;
+    }
+
     private void profile(GuiGraphicsExtractor g) {
         var animal = index.animal();
         var current = index.entry();
-        center(g,name(animal),219,13,MOSS,105);
+        String heading = name(animal);
+        var slot = profileName(current, font.width(ink(heading)));
+        center(g,heading,slot.center,13,MOSS,slot.limit);
         String count = animal.seen()+" / "+animal.forms().size();
         // Keep the full name width in both views. The count line has room above the model.
         if (!LocalMarkings.hint(current).isEmpty()) {
@@ -306,9 +329,13 @@ final class FaunaMinecraftiaScreen extends Screen {
         location(g,index.entry());
     }
 
-    // Vanilla switches sides only when the text would cross the edge. Reserve the frame as well.
-    static final ClientTooltipPositioner FIELD_NOTE_POSITION = (width, height, x, y, w, h) ->
-            DefaultTooltipPositioner.INSTANCE.positionTooltip(width - 4, height - 1, x, y, w, h);
+    // Allow for the four-pixel frame and vanilla's twelve-pixel cursor offset.
+    static final ClientTooltipPositioner FIELD_NOTE_POSITION = (width, height, x, y, w, h) -> {
+        // On a compact spread neither side may fit. Keep the note away from the hovered control.
+        if (x < w + 16 && width - x < w + 16)
+            return new org.joml.Vector2i((width - w) / 2, y < height / 2 ? height - h - 4 : 4);
+        return DefaultTooltipPositioner.INSTANCE.positionTooltip(width - 4, height - 1, x, Math.max(y, 16), w, h);
+    };
 
     private void fieldNote(GuiGraphicsExtractor g, Entry entry) {
         var lines = fieldNoteLines(font, entry, g.mouseX(), enlarged);
@@ -332,8 +359,12 @@ final class FaunaMinecraftiaScreen extends Screen {
         if (evidence != null && closeUp) {
             text.append(Component.literal("\n" + evidence.account()).withStyle(net.minecraft.ChatFormatting.GRAY));
         }
-        // Both hover targets are on the right page. Leave room left of the cursor for the tooltip inset.
-        return font.split(text, Math.clamp(mouseX - 20, 1, 220));
+        return font.split(text, noteWidth(mouseX, 220));
+    }
+
+    static int noteWidth(int mouseX, int limit) {
+        // On a compact spread, use both pages before wrapping a clue taller than the screen.
+        return Math.clamp(mouseX - 20, 148, limit);
     }
 
     private static String variantName(Entry e) {
@@ -422,7 +453,8 @@ final class FaunaMinecraftiaScreen extends Screen {
         tip.append(Component.literal("\n"+foods+"\n"+tr("read")).withStyle(net.minecraft.ChatFormatting.WHITE));
         if(org.realisticworldgen.fabric.fauna.CompanionShoulder.supports(species))
             tip.append(Component.literal("\n"+tr("shoulder")).withStyle(net.minecraft.ChatFormatting.YELLOW));
-        g.setTooltipForNextFrame(font.split(tip,Math.max(1,Math.min(195,g.mouseX()-20))),g.mouseX(),g.mouseY());
+        var lines = font.split(tip,noteWidth(g.mouseX(),195));
+        g.setTooltipForNextFrame(font,lines,FIELD_NOTE_POSITION,g.mouseX(),g.mouseY(),false);
     }
 
     private static void star(GuiGraphicsExtractor g, int x, int y) {

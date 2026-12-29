@@ -111,6 +111,14 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
     private Work lastDip=Work.IDLE;
     private float dip,dipO;
 
+    // Moving with the herd never changes the beard. Old UUID-only saves also close this gate.
+    private boolean freshCoat=true;
+    boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     public Wildebeest(EntityType<? extends Wildebeest> type,Level level) {
         super(type,level);
     }
@@ -394,6 +402,7 @@ public final class Wildebeest extends Animal implements Herd,Mind.Holder,MobBeha
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         family.load(input);
         mind().load(input);

@@ -1,7 +1,6 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
 import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.phys.Vec3;
@@ -43,15 +42,6 @@ public class HaulOutGoal extends Goal {
      *  place is something else (the river otter's is its slide chute) gives a keeper of its own, or null for none. */
     protected MobBehaviour.Keeps keeper() {return mob instanceof MobBehaviour.Keeps keeps?keeps:null;}
 
-    private boolean haulOut(BlockPos pos) {
-        var level=mob.level();
-        if(!level.getBlockState(pos).isAir()||!level.getBlockState(pos.below()).isSolidRender()) return false;
-        if(!level.getFluidState(pos).isEmpty()) return false;
-        for(var side:Direction.Plane.HORIZONTAL)
-            if(!level.getFluidState(pos.relative(side)).isEmpty()) return true;
-        return false;
-    }
-
     @Override public boolean canUse() {
         if(!mob.isInWater()||mob.getTarget()!=null||!wantsToHaulOut()) return false;
         if(mob.getRandom().nextInt(chance)!=0) return false;
@@ -59,21 +49,23 @@ public class HaulOutGoal extends Goal {
         var level=mob.level();
         var claims=Spots.Claims.of(level);
         long now=level.getGameTime();
+        var shore=new ShoreEntry(level,mob.blockPosition());
         // A kept place is an AREA: the animal goes back to the shore it uses, to a free cell of it, not to the same block.
         if(keeps!=null&&keeps.kept()!=null&&keeps.kept().closerThan(mob.blockPosition(),reach*2)) {
             var again=LooseSpots.inArea(claims,LooseSpots.HAUL_OUT,LooseSpots.HAUL_CAPACITY,mob.getUUID(),keeps.kept(),3,mob.getRandom(),
-                    this::haulOut,now);
+                    shore::landing,now);
             if(again!=null) {spot=again;return true;}
         }
         if(search>0) {search--;return false;}
         search=MobBehaviour.SEARCH_EVERY*2;
-        spot=LooseSpots.haulOut(new Spots.LevelEnv(level),this::haulOut,claims,mob.getUUID(),mob.blockPosition(),reach,mob.getRandom(),now);
+        spot=LooseSpots.haulOut(shore,shore::landing,claims,mob.getUUID(),mob.blockPosition(),reach,mob.getRandom(),now);
         if(spot==null) return false;
         if(keeps!=null) keeps.keep(spot);
         return true;
     }
     @Override public boolean canContinueToUse() {
-        return spot!=null&&(resting>0||approach!=null&&approach.state()==Spots.State.MOVING);
+        return spot!=null&&(resting>0||approach!=null&&approach.state()==Spots.State.MOVING
+                &&new ShoreEntry(mob.level(),spot).landing(spot));
     }
     @Override public void start() {
         resting=0;
@@ -95,6 +87,11 @@ public class HaulOutGoal extends Goal {
     /** Lets go of the beach cell (the claim) and ends the stay. */
     private void leave() {
         if(spot!=null) Spots.Claims.of(mob.level()).release(spot,LooseSpots.HAUL_OUT,mob.getUUID());
+        // Direct steering on the final stretch survives a navigation stop. Leave a newer order alone.
+        var move=mob.getMoveControl();
+        if(point!=null&&move.hasWanted()&&move.getSpeedModifier()==speed
+                &&move.getWantedX()==point.x&&move.getWantedY()==point.y&&move.getWantedZ()==point.z) move.setWait();
+        point=null;
         spot=null;
     }
     @Override public void stop() {

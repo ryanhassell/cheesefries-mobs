@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.mob;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockGetter;
@@ -18,7 +19,7 @@ final class ShoreEntry implements Spots.Env {
     private final BlockGetter[] chunks=new BlockGetter[9];
     private int checked;
 
-    private ShoreEntry(Level level,BlockPos from) {
+    ShoreEntry(Level level,BlockPos from) {
         this.level=level;
         env=new Spots.LevelEnv(level);
         cx=from.getX()>>4;
@@ -44,6 +45,18 @@ final class ShoreEntry implements Spots.Env {
     @Override public boolean loaded(BlockPos p) {return column(p)!=null;}
     @Override public double topY(BlockPos p) {return env.topY(p);}
     @Override public boolean openAt(double x,double y,double z) {return env.openAt(x,y,z);}
+
+    // The reverse trip needs a dry landing next to at least one accessible water cell.
+    boolean landing(BlockPos p) {
+        var bank=column(p);
+        if(bank==null||!level.isInValidBounds(p)||!bank.getBlockState(p).isAir()
+                ||!bank.getBlockState(p.below()).isSolidRender()||!bank.getFluidState(p).isEmpty()) return false;
+        for(var side:Direction.Plane.HORIZONTAL) {
+            var edge=p.relative(side);
+            if(open(level,column(edge),edge)) return true;
+        }
+        return false;
+    }
 
     static boolean open(Level level,BlockPos p) {
         return p!=null&&open(level,ready(level,p.getX()>>4,p.getZ()>>4),p);

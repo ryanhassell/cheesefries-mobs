@@ -14,7 +14,7 @@ astral_bell	Open End islands	Place an end rod nearby and watch for a response.
 atlantic_puffin	Stony shores and snowy beaches	Scan coastal ledges above the surf.
 australian_lungfish	Swamps and slow rivers	Watch for a fish rising to breathe.
 badger	Forests and heather moors	Look for a dark sett entrance in the grass.
-barn_owl	Plains, meadows and gale steppe	Hold food near a perch. Give three treats, one at a time.	Raw chicken or rabbit
+barn_owl	Open plains, meadows and gale steppe	Look from dusk to dawn. Show food to a perched owl. Give three treats, one at a time.	Raw chicken, raw rabbit
 basalt_sentinel	Nether basalt deltas and wastes	Check tall chambers near polished basalt or blackstone.
 bat_colony	Dripstone and crystal caves	Check the ceiling before crossing a chamber.
 bearded_vulture	Rocky peaks and caldera rims	Watch for a circling shape high over rock.
@@ -220,7 +220,7 @@ snow_bunting	Snowy plains and ice shelves	Scan open patches of snow for small bi
 snow_leopard	Snowy crags and mountain groves	Check high ledges before climbing.
 snow_monkey	Snowy forests and hot springs	Look beside warm pools in cold country.
 snowshoe_hare	Taiga, groves and heather moors	Approach without sprinting. Give three treats.	Carrot or dandelion
-snowy_owl	Tundra and glaciers	Offer three treats. Leave a clear landing spot nearby.	Raw chicken or rabbit
+snowy_owl	Tundra, glaciers, snowy plains and snowy slopes	Give three treats. Leave room to land. For a shoulder ride, stand on dry ground.	Raw chicken, raw rabbit
 soul_lantern	Nether soul sand valleys	Look above soul soil for a hovering light.
 southern_cassowary	Jungle and bamboo jungle	Check the forest floor beneath thick foliage.
 spectacled_flying_fox	Jungles and mangrove swamps	Scan the canopy for roosting bats.
@@ -229,7 +229,7 @@ spotted_garden_eel	Sandy bottoms near warm reefs	Watch the sand for upright spot
 spotted_hyena	Savanna grasslands	Look beyond the edge of a grazing herd.
 springbok	Savannas and fynbos	One startled leap can set off the herd.
 squat_lobster	Sulfur caves, plus volcanic depths on planets	Look on still pool beds away from magma. Try dripstone caves in the vanilla Overworld.
-squirrel	Oak woods and spruce taiga	Give three treats outside its hollow. Watch its paws.	Pumpkin seeds, apple, oak sapling or spruce cone
+squirrel	Oak and birch woods, spruce taiga	Stand to give three treats outside its hollow. Let it finish before a shoulder ride.	Pumpkin seeds, oak sapling, apple or spruce cone
 star_nosed_mole	Wet meadows and riverbanks	Check soft ground at the waterline.
 star_weaver	End islands with open sky	Check above chorus flowers for a flutter of wings.
 starfish	Stony shores and kelp beds	Search tide pools and submerged rocks.

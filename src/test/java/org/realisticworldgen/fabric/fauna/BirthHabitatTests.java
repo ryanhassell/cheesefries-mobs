@@ -104,6 +104,44 @@ class BirthHabitatTests {
         assertTrue(BiomeResidents.includes("patterned_ground", "musk_ox"));
     }
 
+    @Test void blackBeardsUseOnlyFourNativeBucketsAndLeaveAllReservedDrawsAlone() {
+        assertEquals(java.util.List.of("base", "warm"), WildlifeMorphs.forms().get("wildebeest"));
+        assertTrue(BiomeResidents.includes("savanna", "wildebeest"));
+        int changed = 0;
+        for (int draw = 0; draw < 1000; draw++) for (int slot = 0; slot < 100; slot++) {
+            var id = new UUID(draw ^ slot, draw);
+            boolean candidate = BirthHabitat.wildebeestCandidate(id);
+            assertEquals(slot < 4 && draw >= 4, candidate);
+            if (candidate) {
+                assertEquals(0, ShinyCharm.natural(id, false));
+                changed++;
+            }
+        }
+        assertEquals(3984, changed);
+        assertFalse(BirthHabitat.wildebeestCandidate(new UUID(5L << 32, 5))); // zero on the mixed roll
+    }
+
+    @Test void yucatanIsNorthernAndPreservesBothExistingRegionalDraws() {
+        assertEquals(java.util.List.of("base", "warm", "pale"), WildlifeMorphs.forms().get("spider_monkey"));
+        for (var topology : PlanetConfig.Topology.values()) {
+            double north = topology == PlanetConfig.Topology.CUBE ? 1 : -1;
+            var on = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+            var off = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+            for (double edge : new double[]{16.0 / 90, 22.0 / 90}) {
+                assertTrue(BirthHabitat.yucatanRange(on, north * edge));
+                assertFalse(BirthHabitat.yucatanRange(on, -north * edge));
+                assertFalse(BirthHabitat.yucatanRange(off, north * edge));
+            }
+            assertFalse(BirthHabitat.yucatanRange(on, north * Math.nextDown(16.0 / 90)));
+            assertFalse(BirthHabitat.yucatanRange(on, north * Math.nextUp(22.0 / 90)));
+        }
+        for (int draw = 0; draw < 1000; draw++) for (int slot = 0; slot < 100; slot++) {
+            var id = new UUID(draw ^ slot, draw);
+            assertEquals(slot < 3 && draw >= 4, BirthHabitat.yucatanCandidate(id));
+            if (BirthHabitat.yucatanCandidate(id)) assertEquals(0, ShinyCharm.natural(id, false));
+        }
+    }
+
     @Test void zebraLatitudeFollowsTheCompassAcrossAllLayouts() {
         double edge = 15.0 / 90.0;
         for (var topology : PlanetConfig.Topology.values()) {

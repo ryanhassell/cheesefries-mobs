@@ -9,6 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.function.Predicate;
 
 /** MORE FAUNA MF-B7 (desert tortoise, design/more-fauna/desert_tortoise.md 5). THE RULES OF THE TORTOISE'S BURROW, PURE.
  *
@@ -46,12 +47,20 @@ public final class TortoiseBurrow {
     /** Whether {@code pos} is a burrow cell: air, a solid dry floor, a solid roof, and solid earth or rock on at least two of its
      *  four sides. */
     public static boolean isBurrow(Function<BlockPos,BlockState> at,BlockPos pos) {
-        if(!at.apply(pos).isAir()) return false;
+        return isBurrow(at,pos,p->true);
+    }
+
+    private static boolean isBurrow(Function<BlockPos,BlockState> at,BlockPos pos,Predicate<BlockPos> loaded) {
+        if(!loaded.test(pos)||!at.apply(pos).isAir()) return false;
         var floor=at.apply(pos.below());
         if(!floor.isSolid()||!floor.getFluidState().isEmpty()) return false;
         if(!at.apply(pos.above()).isSolid()) return false;
         int walls=0;
-        for(var side:Direction.Plane.HORIZONTAL) if(at.apply(pos.relative(side)).isSolid()) walls++;
+        for(var side:Direction.Plane.HORIZONTAL) {
+            var wall=pos.relative(side);
+            if(!loaded.test(wall)) return false;
+            if(at.apply(wall).isSolid()) walls++;
+        }
         return walls>=2;
     }
 
@@ -63,12 +72,30 @@ public final class TortoiseBurrow {
     /** The burrow whose chamber (its dead end) is {@code chamber}: three burrow cells in a line, solid behind the chamber and
      *  open air in front of the mouth. Null when it is not one. */
     public static Layout layout(Function<BlockPos,BlockState> at,BlockPos chamber) {
-        if(!isBurrow(at,chamber)) return null;
+        return layout(at,chamber,p->true);
+    }
+
+    /** One check of a remembered burrow. A missing column is not evidence that the player filled it. */
+    static final class Readiness implements Predicate<BlockPos> {
+        private final Spots.Env env;
+        private boolean pending;
+        Readiness(Spots.Env env) {this.env=env;}
+        @Override public boolean test(BlockPos pos) {
+            if(env.loaded(pos)) return true;
+            pending=true;
+            return false;
+        }
+        boolean pending() {return pending;}
+    }
+
+    static Layout layout(Function<BlockPos,BlockState> at,BlockPos chamber,Predicate<BlockPos> loaded) {
+        // Each successful cell checked all four neighbours, including the back wall and the space outside the mouth.
+        if(!isBurrow(at,chamber,loaded)) return null;
         for(var out:Direction.Plane.HORIZONTAL) {
             var tunnel=chamber.relative(out);
             var mouth=tunnel.relative(out);
             if(!at.apply(chamber.relative(out.getOpposite())).isSolid()) continue;
-            if(!isBurrow(at,tunnel)||!isBurrow(at,mouth)) continue;
+            if(!isBurrow(at,tunnel,loaded)||!isBurrow(at,mouth,loaded)) continue;
             if(at.apply(mouth.relative(out)).isSolid()) continue;
             return new Layout(chamber.immutable(),tunnel,mouth,out);
         }
@@ -81,8 +108,9 @@ public final class TortoiseBurrow {
      *  take the nearest. Null when none is free. */
     public static BlockPos adopt(Spots.Env env,Function<BlockPos,BlockState> at,Spots.Claims claims,UUID who,BlockPos from,int radius,
                                  RandomSource random,long now) {
+        Predicate<BlockPos> loaded=env::loaded;
         return LooseSpots.nearby(env,claims,LooseSpots.BURROW,LooseSpots.BURROW_CAPACITY,who,from,radius,2,random,
-                c->isChamber(at,c),now);
+                c->layout(at,c,loaded)!=null,now);
     }
 
     /** Where the tortoise stands for a reason: the chamber at night, in winter and when it runs, the tunnel (its head at the

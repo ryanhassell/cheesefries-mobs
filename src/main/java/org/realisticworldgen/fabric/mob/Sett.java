@@ -124,7 +124,7 @@ public final class Sett {
         if(!g.passable(stand)||!g.passable(stand.above())||!g.solid(stand.below())) return null;
         for(var d:Direction.Plane.HORIZONTAL) {
             if(bankAt(g,p,stand,d)) {
-                if(waterNear(g,stand,p.waterClear)) return null;
+                if(!dryAround(g,stand,p.waterClear)) return null;
                 if(g.otherMouth(stand,p.spacing)) return null;
                 return d;
             }
@@ -134,7 +134,9 @@ public final class Sett {
     /** The face test for one direction: earth in front and behind, a roof, the sky within reach above. */
     static boolean bankAt(Ground g,Params p,BlockPos stand,Direction d) {
         var face=stand.relative(d);
-        if(!g.earth(face)||!g.earth(face.relative(d))) return false;
+        if(!g.loaded(face)||!g.earth(face)) return false;
+        var backing=face.relative(d);
+        if(!g.loaded(backing)||!g.earth(backing)) return false;
         int k=1;
         while(k<=p.sky&&g.solid(face.above(k))) k++;
         // k is the first open cell above the face (1 = right on top). solidAbove = k-1 must reach the roof, and the cell
@@ -142,15 +144,18 @@ public final class Sett {
         if(k>p.sky||k-1<p.roof) return false;
         return g.passable(face.above(k))&&g.sky(face.above(k));
     }
-    static boolean waterNear(Ground g,BlockPos c,int r) {
-        if(r<=0) return false;
-        for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) for(int dy=-1;dy<=1;dy++)
-            if(g.water(c.offset(dx,dy,dz))) return true;
-        return false;
+    /** A dry centre does not establish clearance across a chunk edge. Check each column before sampling fluid. */
+    private static boolean dryAround(Ground g,BlockPos c,int r) {
+        if(r<=0) return true;
+        for(int dx=-r;dx<=r;dx++) for(int dz=-r;dz<=r;dz++) {
+            var column=c.offset(dx,0,dz);
+            if(!g.loaded(column)||g.water(column.below())||g.water(column)||g.water(column.above())) return false;
+        }
+        return true;
     }
     /** A cell a ground hole may be drawn at: open air over earth, open sky, no water close. */
     static boolean holeCell(Ground g,Params p,BlockPos cell) {
-        return g.passable(cell)&&g.earth(cell.below())&&g.sky(cell)&&!waterNear(g,cell,Math.min(1,p.waterClear));
+        return g.loaded(cell)&&g.passable(cell)&&g.earth(cell.below())&&g.sky(cell)&&dryAround(g,cell,Math.min(1,p.waterClear));
     }
 
     /** The surface of the ground at a column, near {@code y}: the standing cell within {@code tol}, or null. */
@@ -172,7 +177,7 @@ public final class Sett {
             if(dx==0&&dz==0) continue;
             if(standingNear(g,c.getX()+dx*h,c.getY(),c.getZ()+dz*h,p.flatTol)==null) return false;
         }
-        if(waterNear(g,c,p.waterClear)) return false;
+        if(!dryAround(g,c,p.waterClear)) return false;
         return !g.otherMouth(c,p.spacing);
     }
 
@@ -212,7 +217,7 @@ public final class Sett {
             if(Math.abs(s)<p.ringMin) continue;
             var other=stand.relative(along,s);
             if(g.loaded(other)&&g.passable(other)&&g.passable(other.above())&&g.solid(other.below())&&bankAt(g,p,other,d)
-                    &&!waterNear(g,other,Math.min(1,p.waterClear)))
+                    &&dryAround(g,other,Math.min(1,p.waterClear)))
                 options.add(new Mouth(other.relative(d),d.getOpposite()));
         }
         // The bank's top: ground holes with spoil on the cells above the face.

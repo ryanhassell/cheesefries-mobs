@@ -39,6 +39,35 @@ class HabitatCoverageTests {
         assertEquals(tagPaths("overworld"),paths("minecraft"));
     }
 
+    @Test void everyModdedGuideSpeciesHasABiomeInItsDimension() throws IOException {
+        var expected=new TreeSet<String>();
+        for(String key:WildlifeMorphs.forms().keySet()) {
+            var id=WildlifeMorphs.speciesId(key);
+            if(id.getNamespace().equals("realistic_worldgen"))expected.add(id.getPath());
+        }
+        // The resident table is a subset. Some species use stock or site checks
+        // on planets, with separate ordinary-biome choices in standard worlds.
+        var overworld=tagPaths("overworld");
+        var routes=new TreeSet<String>();
+        for(String id:VanillaHabitats.ids()) {
+            assertTrue(overworld.stream().anyMatch(biome->VanillaHabitats.accepts(id,biome)),
+                    id+" has no standard Overworld biome");
+            routes.add(id);
+        }
+        DimensionWildlife.NETHER.values().forEach(row->routes.addAll(row.species()));
+        DimensionWildlife.END.values().forEach(row->routes.addAll(row.species()));
+        assertEquals(expected,routes);
+    }
+
+    @Test void localCoatsKeepResidentsInTheirPreferredBiomes() {
+        // A stock domain and a named resident are separate routes. In particular,
+        // montane woodland can resolve to Windswept Forest outside boar stock.
+        assertTrue(BiomeResidents.includes("windswept_forest","wild_boar"));
+        assertTrue(BiomeResidents.includes("savanna","wildebeest"));
+        for(String jungle:Set.of("jungle","sparse_jungle","bamboo_jungle"))
+            assertTrue(BiomeResidents.includes(jungle,"spider_monkey"),jungle);
+    }
+
     @Test void dimensionRostersMatchVanillaAndStaySeparate() throws IOException {
         assertEquals(tagPaths("nether"),DimensionWildlife.NETHER.keySet());
         assertEquals(tagPaths("end"),DimensionWildlife.END.keySet());

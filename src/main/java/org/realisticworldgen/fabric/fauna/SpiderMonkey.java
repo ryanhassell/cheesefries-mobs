@@ -22,6 +22,7 @@ import net.minecraft.world.entity.ai.goal.PanicGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import org.realisticworldgen.fabric.mob.Trees;
 
 /** Climbs a continuous trunk to hang beneath foliage or a branch. */
@@ -30,6 +31,16 @@ public final class SpiderMonkey extends PathfinderMob implements SmallFauna {
     private static final Action[] ACTIONS=Action.values();
     private static final EntityDataAccessor<Byte> POSTURE=SynchedEntityData.defineId(SpiderMonkey.class,EntityDataSerializers.BYTE);
     private boolean stocked;
+    private boolean freshCoat=true;
+    boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false; // Includes earlier saves with only a UUID.
+        super.readAdditionalSaveData(input);
+    }
     private int next;
     public float climb,climbO,hang,hangO,step,stepO;
     public SpiderMonkey(EntityType<? extends SpiderMonkey> type,Level level) {super(type,level);}

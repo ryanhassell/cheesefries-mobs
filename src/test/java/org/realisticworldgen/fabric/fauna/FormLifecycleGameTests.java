@@ -2660,6 +2660,118 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void yucatanCoatsFollowOnlyFreshNorthernJungleBirths(GameTestHelper h) {
+        var level = h.getLevel();
+        var config = new org.realisticworldgen.planet.PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63,
+                org.realisticworldgen.planet.PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new org.realisticworldgen.planet.PlanetModel(847, config);
+        var type = SpiderMonkeyContent.TYPE;
+        var home = new BlockPos(-2432, 110, -1408);
+        var id = new UUID(77 ^ 2, 77);
+        java.util.function.Supplier<SpiderMonkey> fresh = () -> {
+            var monkey = type.create(level, EntitySpawnReason.NATURAL);
+            monkey.setUUID(id);
+            monkey.snapTo(Vec3.atBottomCenterOf(home));
+            return monkey;
+        };
+        var list = VanillaWildlife.biomeChoices("sparse_jungle", net.minecraft.world.entity.MobCategory.CREATURE,
+                net.minecraft.util.random.WeightedList.of(), false, true);
+        h.assertTrue(VanillaWildlife.contains(list, type) && BirthHabitat.yucatan(fresh.get(), planet), "natural forest route");
+        // Same latitude in savanna and temperate forest, then tropical forest outside the belt.
+        for (var pos : java.util.List.of(new BlockPos(-2688,120,-1408), new BlockPos(-4992,93,-1408),
+                new BlockPos(-4992,80,-128), new BlockPos(3968,74,-1664))) {
+            var visitor = fresh.get();
+            visitor.snapTo(Vec3.atBottomCenterOf(pos));
+            h.assertFalse(BirthHabitat.yucatan(visitor, planet), "outside range " + pos);
+            visitor.snapTo(Vec3.atBottomCenterOf(home));
+            h.assertFalse(BirthHabitat.yucatan(visitor, planet), "no second draw after moving");
+        }
+        var owned = fresh.get();
+        WildCompanions.adopt(owned, new UUID(2, 19));
+        h.assertFalse(BirthHabitat.yucatan(owned, planet), "pre-existing bond");
+        for (int raw : new int[]{-1, 0, 1, 2, 3}) {
+            var old = (SpiderMonkey) withOldCoat(h, fresh.get(), raw);
+            ShinyCharm.onSpawn(level, old);
+            h.assertFalse(BirthHabitat.yucatan(old, planet), "loaded animal cannot retry");
+            String form = raw == 1 ? "warm" : raw == 2 ? "pale" : "base";
+            h.assertTrue(savedFieldCoat(h, old) == raw && form.equals(WildlifeJournal.form("spider_monkey", old))
+                    && !RareCoat.present(old), "old slot " + raw);
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void wildebeestKeepTheirBirthBeardAcrossMigrationAndGrowth(GameTestHelper h) {
+        var level = h.getLevel();
+        var config = new org.realisticworldgen.planet.PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63,
+                org.realisticworldgen.planet.PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new org.realisticworldgen.planet.PlanetModel(847, config);
+        var south = new BlockPos(-4496, 64, 1328);
+        var id = new UUID(77 ^ 3, 77);
+        var type = WildebeestContent.WILDEBEEST;
+        java.util.function.Supplier<Wildebeest> fresh = () -> {
+            var gnu = type.create(level, EntitySpawnReason.NATURAL);
+            gnu.setUUID(id);
+            gnu.snapTo(Vec3.atBottomCenterOf(south));
+            return gnu;
+        };
+        h.assertTrue(WildebeestContent.wildebeestColumn(planet, south.getX(), south.getZ()), "existing stock route");
+        // Northern and equatorial savanna, southern desert, warm scrub and cool steppe.
+        for (var pos : java.util.List.of(new BlockPos(-5136, 64, -208), new BlockPos(-5136, 64, 48),
+                new BlockPos(304, 64, 1200), new BlockPos(-5008, 64, 1840), new BlockPos(-5008, 64, 2096))) {
+            var herd = fresh.get();
+            herd.snapTo(Vec3.atBottomCenterOf(pos));
+            h.assertFalse(BirthHabitat.blackBeard(herd, planet), "no preference at " + pos);
+            herd.snapTo(Vec3.atBottomCenterOf(south));
+            h.assertFalse(BirthHabitat.blackBeard(herd, planet), "migration cannot retry a miss");
+        }
+        var visitor = fresh.get();
+        ShinyCharm.onSpawn(level, visitor);
+        h.assertTrue(savedFieldCoat(h, visitor) == -1 && !BirthHabitat.blackBeard(visitor, planet),
+                "ordinary world keeps the UUID result");
+        var owned = fresh.get();
+        var owner = new UUID(23, 59);
+        WildCompanions.adopt(owned, owner);
+        h.assertFalse(BirthHabitat.blackBeard(owned, planet), "pre-existing bond");
+        h.assertTrue(owner.equals(WildCompanions.ownerId(owned)) && savedFieldCoat(h, owned) == -1, "owner unchanged");
+        var original = fresh.get();
+        original.setUUID(new UUID(77 ^ 73, 77));
+        h.assertFalse(BirthHabitat.blackBeard(original, planet), "already black-bearded");
+        h.assertTrue("warm".equals(WildlifeJournal.form("wildebeest", original)), "old UUID coat");
+        var calf = fresh.get();
+        calf.setAge(-24000);
+        h.assertFalse(WildlifeMorphs.eligible(calf) || WildlifeMorphs.legacySlots(calf), "ordinary only");
+        for (int raw : new int[]{-1, 0, 1, 2, 3}) {
+            var old = (Wildebeest) withOldCoat(h, calf, raw);
+            ShinyCharm.onSpawn(level, old);
+            h.assertFalse(BirthHabitat.blackBeard(old, planet), "loaded calf cannot retry");
+            h.assertTrue(savedFieldCoat(h, old) == raw && !RareCoat.present(old)
+                    && (raw == 1 ? "warm" : "base").equals(WildlifeJournal.form("wildebeest", old)), "legacy slot " + raw);
+        }
+        h.assertTrue(BirthHabitat.blackBeard(calf, planet), "fresh calf in southern savanna");
+        h.assertFalse(BirthHabitat.blackBeard(calf, planet), "only once");
+        // Replay the winning draw through the proto writer on the flat test level.
+        var rows = new java.util.ArrayList<CompoundTag>();
+        var row = ShinyCharm.appendGenerated(rows, id, (byte) 1, () -> {
+            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            h.assertTrue(calf.save(out), "serialize calf");
+            rows.add(out.buildResult());
+        });
+        var born = type.create(level, EntitySpawnReason.LOAD);
+        born.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), row));
+        h.assertTrue(born.isBaby() && "warm".equals(WildlifeJournal.form("wildebeest", born))
+                && "wildebeest.warm".equals(WildlifeMorphs.skinPalette(born).design()), "existing calf markings");
+        born.setAge(0);
+        born.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 2, 3))));
+        var adult = (Wildebeest) reload(h, born);
+        ShinyCharm.onSpawn(level, adult);
+        h.assertTrue(!adult.isBaby() && id.equals(adult.getUUID()) && savedFieldCoat(h, adult) == 1
+                && "warm".equals(WildlifeJournal.form("wildebeest", adult)) && !RareCoat.present(adult)
+                && "wildebeest.warm".equals(WildlifeMorphs.skinPalette(adult).design()), "adult after migration");
+        h.succeed();
+    }
+
+    @GameTest
     public void onlyFreshMuskOxenCanGainAWhiteFaceOnNorthernTundra(GameTestHelper h) {
         var level = h.getLevel();
         var config = new org.realisticworldgen.planet.PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63,

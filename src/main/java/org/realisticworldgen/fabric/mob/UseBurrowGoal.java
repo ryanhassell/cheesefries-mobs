@@ -70,7 +70,10 @@ public final class UseBurrowGoal extends Goal {
         TortoiseBurrow.Layout found=null;
         var kept=keeps.kept();
         if(kept!=null) {
-            found=TortoiseBurrow.layout(at,kept);
+            // A saved chamber can load before its mouth. Defer rather than clearing or claiming a partial home.
+            var check=new TortoiseBurrow.Readiness(new Spots.LevelEnv(level));
+            found=TortoiseBurrow.layout(at,kept,check);
+            if(found==null&&check.pending()) return false;
             if(found==null) keeps.keep(null);   // the hole has fallen in or been filled: it has none
         }
         if(found==null) {

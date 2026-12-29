@@ -84,6 +84,40 @@ class FaunaNotesTests {
         assertTrue(FaunaNotes.tip(panda).contains("walk") && FaunaNotes.tip(panda).contains("three treats"));
     }
 
+    @Test void barnOwlSearchWindowIsDistinctFromFeeding() {
+        assertTrue(FaunaTwoRows.Gate.twilightOrNight(18000));
+        assertFalse(FaunaTwoRows.Gate.twilightOrNight(6000));
+        var barn = FaunaNotes.tip("barn_owl");
+        assertTrue(barn.contains("dusk to dawn") && barn.contains("perched"));
+        assertTrue(barn.contains("three treats"));
+        assertEquals("Raw chicken, raw rabbit", FaunaNotes.treats("barn_owl"));
+        assertTrue(FaunaNotes.treats("burrowing_owl").isEmpty());
+    }
+
+    @Test void snowyOwlNotesCoverSnowAndDryShoulderPickup() {
+        var snow = "snowy_owl";
+        for (var biome : Set.of("snowy_plains", "snowy_slopes")) {
+            assertTrue(BiomeResidents.includes(biome, snow));
+            assertTrue(FaunaNotes.habitat(snow).toLowerCase(java.util.Locale.ROOT).contains(biome.replace('_', ' ')));
+        }
+        assertTrue(CompanionShoulder.supports(snow));
+        assertEquals(FaunaNotes.treats("barn_owl"), FaunaNotes.treats(snow));
+        var tip = FaunaNotes.tip(snow);
+        assertTrue(tip.contains("three treats") && tip.contains("dry ground"));
+        assertFalse(tip.contains("dusk"));
+    }
+
+    @Test void squirrelBondingIsSeparateFromShoulderPickup() {
+        var key = "squirrel";
+        assertTrue(BiomeResidents.includes("birch_forest", key));
+        assertTrue(FaunaNotes.habitat(key).contains("birch"));
+        assertEquals("Pumpkin seeds, oak sapling, apple or spruce cone", FaunaNotes.treats(key));
+        assertTrue(CompanionShoulder.supports(key));
+        var tip = FaunaNotes.tip(key);
+        assertTrue(tip.contains("three treats") && tip.contains("outside its hollow"));
+        assertTrue(tip.contains("Stand") && tip.contains("finish before a shoulder ride"));
+    }
+
     @Test void obsoletePagesHaveNoInventedNotes() {
         assertEquals("", FaunaNotes.habitat("removed_species"));
         assertEquals("", FaunaNotes.tip("removed_species"));
