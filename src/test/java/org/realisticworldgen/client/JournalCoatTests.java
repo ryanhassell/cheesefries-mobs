@@ -199,7 +199,7 @@ class JournalCoatTests {
             boolean extra = rare || (vanilla ? form.equals("real_a") || form.equals("real_b")
                     : form.equals("warm") || form.equals("pale") || key.equals("dwarf_chameleon.field_a")
                     || key.equals("bearded_vulture.field_a") || key.equals("bison.field_a")
-                    || key.equals("white_rhinoceros.field_a") || key.equals("bluegill.field_a")
+                    || key.equals("white_rhinoceros.field_a") || key.equals("mole.field_a") || key.equals("bluegill.field_a")
                     || key.equals("platypus.field_a") || key.equals("thorny_devil.field_a")
                     || key.equals("burrowing_owl.field_a")
                     || key.equals("red_deer.field_a")
@@ -499,6 +499,40 @@ class JournalCoatTests {
         assertEquals(0xffe5c48a, marked.getRGB(19, 41));
         assertEquals(0xff673f27, marked.getRGB(9, 64));
         assertEquals(0xff673f27, marked.getRGB(42, 64));
+    }
+
+    @Test void moleStreakIsConfinedToTheVenterTailTipAndFootFringes() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("mole", "field_a");
+        var host = MoleRenderer.TEXTURE;
+        assertEquals("mole.field_a", ink.design());
+        assertEquals("realistic_worldgen:textures/entity/mole/mole.png", host.toString());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("mole", form).texture());
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/star_nosed_mole.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/mole/mole.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/mole.png"), ink));
+        assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/mole.field_a/mole_young.png"));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/mole.field_a/mole.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertEquals(32, marked.getWidth());
+        assertEquals(32, marked.getHeight());
+        int[] regions = new int[4];
+        for (int y = 0; y < 32; y++) for (int x = 0; x < 32; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (y < 3 && x >= 6 && x <= 8) regions[0]++;
+            else if (y == 6 && (x == 2 || x == 3) || y == 8 && (x == 0 || x == 4 || x == 5)) regions[1]++;
+            else if (y == 6 && (x == 9 || x == 16) || y == 8 && (x == 11 || x == 12 || x == 14 || x == 15)) regions[2]++;
+            else if (x >= 4 && x < 6 && y >= 12 && y <= 13 || x < 2 && y >= 16 && y <= 17) regions[3]++;
+            else fail("Outside mole markings at " + x + "," + y);
+        }
+        assertArrayEquals(new int[]{6, 5, 6, 6}, regions);
+        assertEquals(0xfff1af5d, marked.getRGB(7, 1));
+        assertEquals(0xfffcf4df, marked.getRGB(2, 6));
     }
 
     @Test void bluegillFinRimsFollowBothSidesOfTheMovingFinsOnEachSex() throws IOException {

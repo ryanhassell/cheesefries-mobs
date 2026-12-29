@@ -145,6 +145,7 @@ public final class MorphTextures {
         if (key.equals("common_basilisk.field_a") && !source.getPath().equals("textures/entity/common_basilisk.png")) return null;
         if (key.equals("bison.field_a") && !BisonRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("white_rhinoceros.field_a") && !RhinocerosRenderer.TEXTURE.equals(source)) return null;
+        if (key.equals("mole.field_a") && !MoleRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("oarfish.field_a") && !source.getPath().equals("textures/entity/oarfish.png")) return null;
         if (key.equals("narwhal.field_a") && !NarwhalRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("alligator_snapping_turtle.field_a")

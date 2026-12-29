@@ -96,7 +96,7 @@ public final class WildlifeMorphs {
         "alligator_snapping_turtle",
         "bearded_vulture", "bison", "bluegill", "burrowing_owl", "common_basilisk", "desert_tortoise",
         "duck", "dwarf_chameleon", "gemsbok", "gharial", "greater_roadrunner",
-        "hedgehog", "hippo", "komodo_dragon", "lion", "marmot", "mountain_goat",
+        "hedgehog", "hippo", "komodo_dragon", "lion", "marmot", "mole", "mountain_goat",
         "narwhal", "oarfish", "ocean_sunfish", "platypus", "ptarmigan", "pupfish", "red_panda",
         "reindeer", "shoebill", "snowy_owl", "spotted_garden_eel", "springbok",
         "stoat", "superb_lyrebird", "thorny_devil", "white_rhinoceros");

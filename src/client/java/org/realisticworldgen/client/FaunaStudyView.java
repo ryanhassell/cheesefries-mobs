@@ -43,6 +43,7 @@ final class FaunaStudyView {
             case "manta_ray" -> "shiny".equals(variant) ? -50 : 45;
             case "whale" -> "warm".equals(variant) ? -42 : 14;
             case "painted_turtle" -> "pale".equals(variant) ? -42 : 14;
+            case "mole" -> "field_a".equals(variant) ? -52 : 14;
             case "platypus" -> "field_a".equals(variant) ? -42 : 14;
             case "puddling_butterflies", "pocket_gopher" -> 45;
             case "anaconda", "oarfish", "garter_snake", "dragonfly", "kingfisher" -> 26;

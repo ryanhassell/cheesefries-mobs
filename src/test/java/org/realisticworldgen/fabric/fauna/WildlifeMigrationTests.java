@@ -494,6 +494,30 @@ class WildlifeMigrationTests {
         assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
     }
 
+    @Test void moleStreakNeedsOneNewSightingAndKeepsItsFirstLocation() throws Exception {
+        checkFreshEntry("mole");
+        checkRetiredSlots("mole");
+        String base = "mole.base", streak = "mole.field_a";
+        assertFalse(file("rare_sightings_v2").getAsJsonObject("criteria").has("mole"));
+        var progress = loaded("field_guide_v2", base, FIRST);
+        var original = progress.getCriterion(base).getObtained();
+        assertFalse(progress.getCriterion(streak).isDone());
+        assertTrue(progress.grantProgress(streak));
+        assertFalse(progress.grantProgress(streak));
+        var encoded = AdvancementProgress.CODEC.encodeStart(JsonOps.INSTANCE, progress).getOrThrow();
+        var saved = AdvancementProgress.CODEC.parse(JsonOps.INSTANCE, encoded).getOrThrow();
+        saved.update(AdvancementRequirements.allOf(file("field_guide_v2").getAsJsonObject("criteria").keySet()));
+        assertFalse(saved.grantProgress(streak));
+        assertEquals(original, saved.getCriterion(base).getObtained());
+        assertTrue(saved.getCriterion(streak).isDone());
+        var pins = Locations.EMPTY.first(base, HOME).first(streak, FAR);
+        var restored = Locations.CODEC.parse(JsonOps.INSTANCE,
+                Locations.CODEC.encodeStart(JsonOps.INSTANCE, pins).getOrThrow()).getOrThrow();
+        assertSame(restored, restored.first(streak, HOME));
+        assertEquals(FAR.dimension().toString(), restored.row(streak, true).dimension());
+        assertEquals(HOME.dimension().toString(), restored.row(base, true).dimension());
+    }
+
     @Test void archivedZebraColorsDoNotUnlockTheNewFork() throws Exception {
         String fork = "plains_zebra.field_a", base = "plains_zebra.base", old = "plains_zebra.pale";
         var plan = WildlifeMigration.plan(loaded("field_guide", old, FIRST),

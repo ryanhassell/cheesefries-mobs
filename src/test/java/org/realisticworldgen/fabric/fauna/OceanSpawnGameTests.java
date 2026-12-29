@@ -18,8 +18,13 @@ import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import org.realisticworldgen.fabric.BlindCaveFish;
+import org.realisticworldgen.fabric.CaveOlm;
+import org.realisticworldgen.fabric.CaveWaterLife;
 import org.realisticworldgen.fabric.GreatWhales;
 import org.realisticworldgen.fabric.PackIceLife;
+import org.realisticworldgen.fabric.mob.MobBehaviour;
+import org.realisticworldgen.fabric.mob.RouseToPreyGoal;
 import org.realisticworldgen.fabric.mob.Shoal;
 
 import java.lang.reflect.Proxy;
@@ -121,6 +126,57 @@ public class OceanSpawnGameTests {
             helper.assertFalse(allowed(view,GreatWhales.ORCA,bottom.above(6)),"shallow water under a slab");
         } finally {
             saved.forEach((site,state)->level.setBlock(site,state,2));
+        }
+        helper.succeed();
+    }
+
+    @GameTest
+    public void caveOlmSparesNamedLure(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(new BlockPos(2,2,2));
+        var old=level.getBlockState(at);
+        var hand=InteractionHand.MAIN_HAND;
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var center=net.minecraft.world.phys.Vec3.atBottomCenterOf(at);
+        player.snapTo(center);
+        var fish=CaveWaterLife.BLIND_CAVE_FISH.create(level,EntitySpawnReason.NATURAL);
+        var olm=CaveWaterLife.CAVE_OLM.create(level,EntitySpawnReason.NATURAL);
+        // Keep the search inside this test. Unnamed bucket releases are intentional olm lures.
+        var hunt=new RouseToPreyGoal(olm,BlindCaveFish.class,RouseToPreyGoal.AT,CaveOlm.ROUSE_SPEED);
+        BlindCaveFish released=null;
+        try {
+            level.setBlock(at,Blocks.WATER.defaultBlockState(),18);
+            fish.snapTo(center);
+            player.setItemInHand(hand,new ItemStack(Items.WATER_BUCKET));
+            helper.assertTrue(fish.interact(player,hand,net.minecraft.world.phys.Vec3.ZERO).consumesAction()
+                    &&fish.isRemoved(),"player collected the cave fish");
+            var bucket=player.getMainHandItem();
+            ((net.minecraft.world.item.MobBucketItem)bucket.getItem()).checkExtraContent(player,level,bucket,at);
+            var occupants=level.getEntitiesOfClass(BlindCaveFish.class,new net.minecraft.world.phys.AABB(at));
+            helper.assertTrue(occupants.size()==1,"one cave fish released");
+            released=occupants.getFirst();
+            olm.snapTo(released.position().add(.95,0,0));
+            helper.assertTrue(released.fromBucket()&&hunt.canUse(),"ordinary released fish still attracts an olm");
+            hunt.start();
+            for(int i=1;i<RouseToPreyGoal.TAKE;i++)hunt.tick();
+            var tag=new ItemStack(Items.NAME_TAG);
+            tag.set(DataComponents.CUSTOM_NAME,Component.literal("Reed"));
+            player.setItemInHand(hand,tag);
+            helper.assertTrue(tag.interactLivingEntity(player,released,hand).consumesAction()
+                    &&tag.isEmpty()&&released.hasCustomName(),"name just before the strike");
+            float health=released.getHealth();
+            helper.assertFalse(hunt.canContinueToUse(),"naming cancels pursuit");
+            hunt.tick();
+            helper.assertTrue(released.isAlive()&&released.getHealth()==health,"no bite from a queued tick");
+            hunt.stop();
+            for(int i=0;i<MobBehaviour.SEARCH_EVERY;i++)
+                helper.assertFalse(hunt.canUse(),"do not reacquire named fish");
+        } finally {
+            hunt.stop();
+            if(released!=null)released.discard();
+            if(!fish.isRemoved())fish.discard();
+            olm.discard();
+            level.setBlock(at,old,18);
         }
         helper.succeed();
     }

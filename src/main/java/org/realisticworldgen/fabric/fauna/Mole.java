@@ -40,7 +40,15 @@ import org.realisticworldgen.fabric.mob.Minds;
  *  THE RENDER CONTRACT (2.3 and 2.6): {@link #individual()}, {@link #inWater()}, {@link #swim()}, {@link #flee()} (the dig), and
  *  {@link #surface()} (0..1 popping out), {@link #paddle()} (the shuffle phase, 0..1 round per stride) and {@link #dig()} (0..1 over 20
  *  ticks, nose down). All synced; none eased here (the renderer eases). */
-public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna {
+public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     private static final EntityDataAccessor<Byte> SURFACE=SynchedEntityData.defineId(Mole.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> DIG=SynchedEntityData.defineId(Mole.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PADDLE=SynchedEntityData.defineId(Mole.class,EntityDataSerializers.BYTE);
@@ -225,6 +233,7 @@ public final class Mole extends PathfinderMob implements Mind.Holder,SmallFauna 
         mind().save(output);
     }
     @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         mind().load(input);
     }

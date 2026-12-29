@@ -49,16 +49,21 @@ public class RouseToPreyGoal extends Goal {
         quarry=nearest();
         return quarry!=null;
     }
+    // An unnamed fish released from a bucket is an intentional lure. Names and
+    // ownership still protect both kinds of prey, including during the take.
+    private boolean huntable(LivingEntity animal) {
+        return animal.isAlive()&&animal.level()==mob.level()&&WildPrey.ok(animal);
+    }
     private LivingEntity nearest() {
         LivingEntity best=null;double closest=reach*reach;
-        for(var entity:mob.level().getEntitiesOfClass(prey,mob.getBoundingBox().inflate(reach),LivingEntity::isAlive)) {
+        for(var entity:mob.level().getEntitiesOfClass(prey,mob.getBoundingBox().inflate(reach),this::huntable)) {
             double d=entity.distanceToSqr(mob);
             if(d<closest) {closest=d;best=entity;}
         }
         return best;
     }
     @Override public boolean canContinueToUse() {
-        return quarry!=null&&quarry.isAlive()&&mob.distanceToSqr(quarry)<=reach*reach*4;
+        return quarry!=null&&huntable(quarry)&&mob.distanceToSqr(quarry)<=reach*reach*4;
     }
     @Override public boolean requiresUpdateEveryTick() {return false;}
 
@@ -68,7 +73,7 @@ public class RouseToPreyGoal extends Goal {
         if(mob instanceof MobBehaviour.Busy busy) busy.setDoing(MobBehaviour.Doing.FISH);
     }
     @Override public void tick() {
-        if(quarry==null) return;
+        if(!canContinueToUse()) {quarry=null;return;}
         mob.getLookControl().setLookAt(quarry,30,30);
         if(mob.distanceToSqr(quarry)>AT*AT) {
             if(mob.getNavigation().isDone()) mob.getNavigation().moveTo(quarry,speed);

@@ -1374,6 +1374,43 @@ public class FormLifecycleGameTests {
         helper.succeed();
     }
 
+    @GameTest public void fencedCanaryReturnsOnlyItsOwnLead(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        var pos=center(helper);
+        player.snapTo(pos.add(-1,0,0));
+        var post=BlockPos.containing(pos).north();
+        level.setBlockAndUpdate(post,Blocks.OAK_FENCE.defaultBlockState());
+        var bird=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
+        bird.snapTo(pos.add(1,0,0));
+        helper.assertTrue(level.addFreshEntity(bird),"canary present");
+        var hand=InteractionHand.OFF_HAND;
+        fillPack(player);
+        player.setItemInHand(hand,new ItemStack(Items.LEAD));
+        player.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.getLeashHolder()==player&&player.getItemInHand(hand).isEmpty(),"one lead paid");
+        net.minecraft.world.item.LeadItem.bindPlayerMobs(player,level,post);
+        helper.assertTrue(bird.getLeashHolder() instanceof net.minecraft.world.entity.decoration.LeashFenceKnotEntity,
+                "bird tethered to fence");
+
+        var area=bird.getBoundingBox().inflate(2);
+        player.setItemInHand(hand,new ItemStack(CanaryContent.CANARY_CAGE));
+        player.interactOn(bird,hand,Vec3.ZERO);
+        helper.assertTrue(bird.isRemoved()&&!bird.mayBeLeashed()
+                &&player.getItemInHand(hand).is(CanaryContent.CAGED_CANARY),"caged with link cleared");
+        var free=CanaryContent.CANARY.create(level,EntitySpawnReason.COMMAND);
+        free.snapTo(pos.add(1,0,0));
+        helper.assertTrue(level.addFreshEntity(free),"untethered control");
+        player.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(CanaryContent.CANARY_CAGE));
+        player.interactOn(free,InteractionHand.MAIN_HAND,Vec3.ZERO);
+        helper.assertTrue(free.isRemoved()&&player.getMainHandItem().is(CanaryContent.CAGED_CANARY)
+                &&player.getOffhandItem().is(CanaryContent.CAGED_CANARY),"both cages retained");
+        int leads=level.getEntitiesOfClass(ItemEntity.class,area).stream().map(ItemEntity::getItem)
+                .filter(s->s.is(Items.LEAD)).mapToInt(ItemStack::getCount).sum();
+        helper.assertTrue(leads==1&&player.getInventory().countItem(Items.LEAD)==0,"only the paid lead fell");
+        helper.succeed();
+    }
+
     @GameTest public void staleCageCannotOverwriteAnotherItem(GameTestHelper helper) {
         var level=helper.getLevel();
         var player=helper.makeMockPlayer(GameType.SURVIVAL);
@@ -2557,7 +2594,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "mountain_goat", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "mole", "mountain_goat", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2575,6 +2612,7 @@ public class FormLifecycleGameTests {
                     case "duck" -> DuckContent.DUCK;
                     case "mountain_goat" -> MountainGoatContent.TYPE;
                     case "springbok" -> SpringbokContent.TYPE;
+                    case "mole" -> MoleContent.MOLE;
                     case "bison" -> BisonContent.BISON;
                     case "white_rhinoceros" -> RhinoContent.WHITE_RHINOCEROS;
                     case "gemsbok" -> GemsbokContent.TYPE;
@@ -3531,6 +3569,74 @@ public class FormLifecycleGameTests {
             h.assertTrue(first.equals(base.getObtained()) && discovered.equals(cape.getObtained())
                     && !journal.award(book, "bison.field_a"), "one award per visible coat");
         } finally { calf.discard(); }
+        h.succeed();
+    }
+
+    @GameTest
+    public void molesKeepOneDrawWithoutChangingStockLifetime(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var mole = MoleContent.MOLE.create(level, EntitySpawnReason.NATURAL);
+            mole.snapTo(center(h));
+            mole.finalizeSpawn(level, level.getCurrentDifficultyAt(mole.blockPosition()), EntitySpawnReason.NATURAL, null);
+            mole.setUUID(new UUID(0x4d4f4c45, hit ? 8 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.freshFieldChoice(mole.getUUID()) == stored, "mole field draw");
+            checkFieldMark(h, "mole", mole, -1, false);
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = (Mole) withOldCoat(h, mole, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, "mole", old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(mole), "admit mole");
+            try {
+                h.assertFalse(mole.claimFreshCoat(), "mole admission consumed its draw");
+                checkFieldMark(h, "mole", mole, stored, hit);
+                var saved = (Mole) reload(h, mole);
+                saved.setUUID(new UUID(0x4d4f4c45, hit ? 0 : 8));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, "mole", saved, stored, hit);
+                mole.setStocked(true);
+                h.assertFalse(mole.shouldBeSaved(), "a marking never pins temporary stock");
+                mole.setPersistenceRequired();
+                h.assertTrue(mole.shouldBeSaved(), "persistent mole is saved");
+                checkFieldMark(h, "mole", reload(h, mole), stored, hit);
+                checkFieldMark(h, "mole", reload(h, saved), stored, hit);
+            } finally { mole.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void moleJournalFollowsOnlyTheVisibleCoat(GameTestHelper h) {
+        var level = h.getLevel();
+        var watcher = h.makeMockServerPlayerInLevel();
+        watcher.setGameMode(GameType.SURVIVAL);
+        var eyeLine = Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(2, 2, 1)));
+        watcher.snapTo(eyeLine, 0, 0);
+        watcher.setYHeadRot(0);
+        watcher.yHeadRotO = 0;
+        var book = level.getServer().getAdvancements().get(
+                net.minecraft.resources.Identifier.parse("realistic_worldgen:wildlife/field_guide_v2"));
+        var journal = watcher.getAdvancements();
+        var progress = journal.getOrStartProgress(book);
+        var base = progress.getCriterion("mole.base");
+        var streak = progress.getCriterion("mole.field_a");
+        var mole = MoleContent.MOLE.create(level, EntitySpawnReason.NATURAL);
+        mole.setUUID(new UUID(0x4d4f4c45, 19));
+        mole.snapTo(eyeLine.add(0, watcher.getEyeHeight() - .10, 4));
+        mole.setStocked(true);
+        h.assertTrue(level.addFreshEntity(mole), "admit stocked mole");
+        try {
+            h.assertFalse(mole.shouldBeSaved(), "short-lived mole");
+            h.assertTrue("field_a".equals(WildlifeJournal.form("mole", mole)), "stock receives a draw");
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(!base.isDone() && streak.isDone(), "credit only the streak");
+            var discovered = streak.getObtained();
+            WildlifeJournal.observe(level, watcher);
+            h.assertTrue(!base.isDone() && discovered.equals(streak.getObtained())
+                    && !journal.award(book, "mole.field_a"), "one award per visible coat");
+        } finally { mole.discard(); }
         h.succeed();
     }
 

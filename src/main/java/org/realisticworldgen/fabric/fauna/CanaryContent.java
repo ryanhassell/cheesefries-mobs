@@ -81,6 +81,8 @@ public final class CanaryContent {
             if(player.level() instanceof ServerLevel level) {
                 var caged=new ItemStack(CAGED_CANARY);
                 Bucketable.saveDefaultDataToBucketTag(canary,caged);
+                // Like bucket pickup, return a fence lead before its carrier stops ticking.
+                if(holder!=null) canary.dropLeash();
                 canary.discard();
                 level.playSound(null,canary.getX(),canary.getY(),canary.getZ(),SoundEvents.PARROT_IMITATE_PHANTOM,SoundSource.NEUTRAL,.6F,1.8F);
                 // Player.interactOn clears the hand if the original stack becomes empty.

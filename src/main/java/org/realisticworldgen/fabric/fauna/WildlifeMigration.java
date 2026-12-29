@@ -63,6 +63,7 @@ final class WildlifeMigration {
             "lion.pale", "lion.warm",
             "maned_wolf.pale", "maned_wolf.warm",
             "marmot.pale", "marmot.warm",
+            "mole.pale", "mole.warm",
             "mountain_goat.pale", "mountain_goat.warm",
             "meerkat.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
             "narwhal.pale", "narwhal.warm",

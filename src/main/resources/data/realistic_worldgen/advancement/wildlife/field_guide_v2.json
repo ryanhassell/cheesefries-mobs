@@ -389,6 +389,7 @@
     "minecraft_wolf.real_a": {"trigger": "minecraft:impossible"},
     "minnow.base": {"trigger": "minecraft:impossible"},
     "mole.base": {"trigger": "minecraft:impossible"},
+    "mole.field_a": {"trigger": "minecraft:impossible"},
     "mole_crab.base": {"trigger": "minecraft:impossible"},
     "moose.base": {"trigger": "minecraft:impossible"},
     "mountain_goat.base": {"trigger": "minecraft:impossible"},

@@ -2,7 +2,7 @@
 
 Edit these drawings in native skin pixels. Running `./gradlew paintCoats` with JDK 25 rebuilds the complete set under `build/field-coats/assets/realistic_worldgen/textures/coat/`. For a local five-mod build, pass `-PlocalMods=/path/to/matching/jars`. The task does not change the distributed PNGs. Review the resulting sheets, then copy only approved assets to the matching paths under `src/main/resources/assets/realistic_worldgen/`. Run `./gradlew test --tests '*JournalCoatTests'` to check the packaged paths, coverage, cutouts and dimensions.
 
-The game uses a finished PNG for each local animal skin. Original Minecraft forms load the unchanged native artwork. Only a separately rolled field pattern on a compatible animal can use a new transparent layer. Equipment, body layers and base patterns remain available to the renderer. The 361 distributed sheets include 272 local skins and 89 Minecraft overlays across adult, young, resting and seasonal poses. The base bodies live under `textures/entity/`.
+The game uses a finished PNG for each local animal skin. Original Minecraft forms load the unchanged native artwork. Only a separately rolled field pattern on a compatible animal can use a new transparent layer. Equipment, body layers and base patterns remain available to the renderer. The 362 distributed sheets include 273 local skins and 89 Minecraft overlays across adult, young, resting and seasonal poses. The base bodies live under `textures/entity/`.
 
 ## Registration
 

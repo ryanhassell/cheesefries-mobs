@@ -180,6 +180,7 @@ minecraft_wolf	real_a	minecraft:textures/entity/wolf/wolf_woods_angry_baby.png	3
 minecraft_wolf	real_a	minecraft:textures/entity/wolf/wolf_woods_baby.png	32	32	all
 minecraft_wolf	real_a	minecraft:textures/entity/wolf/wolf_woods_tame.png	64	32	all
 minecraft_wolf	real_a	minecraft:textures/entity/wolf/wolf_woods_tame_baby.png	32	32	all
+mole	field_a	realistic_worldgen:textures/entity/mole/mole.png	32	32	selected
 moose	shiny	realistic_worldgen:textures/entity/moose/moose.png	128	112	all
 moose	shiny	realistic_worldgen:textures/entity/moose/moose_velvet.png	128	112	all
 moose	shiny	realistic_worldgen:textures/entity/moose/moose_young.png	64	64	selected
