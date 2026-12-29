@@ -55,7 +55,15 @@ import org.realisticworldgen.fabric.mob.MobSpawns;
  *  <h2>Cheap</h2>
  *  Nothing here searches the world on a tick. Breathing is a counter; the hole is remembered; the fish-stunning is a
  *  small box query on the shared search clock and only while the animal is actually hungry. */
-public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehaviour.Keeps,FollowLeaderGoal.Follower {
+public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehaviour.Keeps,FollowLeaderGoal.Follower,org.realisticworldgen.fabric.fauna.ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     /** The whole of the animal: cruising with the pod, going up to the hole, breathing in it, and the tusk -- swept
      *  across a shoal to stun it, or crossed with another bull's. */
     public enum Work {CRUISE,RISE,BREATHE,STUN,SPAR,ANSWER_LEFT,ANSWER_RIGHT}
@@ -342,6 +350,7 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
         }
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         fed=input.getIntOr("Fed",FED);
         entityData.set(TUSKED,input.getBooleanOr("Tusked",false));

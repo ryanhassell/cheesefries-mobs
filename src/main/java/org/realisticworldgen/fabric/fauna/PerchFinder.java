@@ -8,6 +8,7 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.mob.Spots;
@@ -168,6 +169,22 @@ public final class PerchFinder {
             if(rock(s)&&airAt(support.above(2))) return Kind.ROCK_TOP;
             return null;
         }
+        private boolean openFace(BlockPos out) {
+            return loaded(out)&&airAt(out)&&airAt(out.above());
+        }
+        /** A stopped flight need not have landed. Check the chosen face again before moving
+         *  the body down from the approach cell, including the collision iterator's border. */
+        boolean canGrip(Perch perch,AABB body,boolean arrived) {
+            if(!arrived) return false;
+            var step=perch.point().subtract(body.getCenter());
+            // The normal approach ends within .55 of the cell above the jittered grip.
+            if(step.lengthSqr()>4) return false;
+            var sweep=body.expandTowards(step);
+            var border=sweep.inflate(1);
+            if(!level.hasChunksAt(BlockPos.containing(border.getMinPosition()),BlockPos.containing(border.getMaxPosition()))) return false;
+            return rock(level.getBlockState(perch.support()))&&openFace(perch.support().relative(perch.face()))
+                    &&level.noBlockCollision(null,sweep);
+        }
         @Override public Direction wallFace(BlockPos support) {
             var s=level.getBlockState(support);
             if(!rock(s)) return null;
@@ -175,7 +192,7 @@ public final class PerchFinder {
             for(int i=0;i<4;i++) {
                 var d=Direction.from2DDataValue((i+turn)%4);
                 var out=support.relative(d);
-                if(airAt(out)&&airAt(out.above())) return d;
+                if(openFace(out)) return d;
             }
             return null;
         }

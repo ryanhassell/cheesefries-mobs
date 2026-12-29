@@ -1665,6 +1665,40 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void maleoEggNeedsAnEmptyWarmScrape(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var pos=BlockPos.containing(center(helper));
+        var empty=MaleoContent.GROUND.defaultBlockState();
+        var hit=new BlockHitResult(Vec3.atCenterOf(pos),Direction.UP,pos,false);
+        var player=helper.makeMockPlayer(GameType.SURVIVAL);
+        player.snapTo(center(helper).add(1,0,0));
+        for(var slot:InteractionHand.values()) {
+            var egg=BirdEggs.egg(BirdEggs.Species.MALEO);
+            player.setItemInHand(slot,egg);
+            for(int n=1;n<=3;n++) {
+                var occupied=empty.setValue(MaleoNestBlock.STAGE,n);
+                level.setBlockAndUpdate(pos,occupied);
+                occupied.useItemOn(egg,level,player,slot,hit);
+                empty.useItemOn(egg,level,player,slot,hit);
+                helper.assertTrue(egg.getCount()==1&&level.getBlockState(pos)==occupied,"occupied pit "+n);
+            }
+            level.setBlockAndUpdate(pos,Blocks.STONE.defaultBlockState());
+            empty.useItemOn(egg,level,player,slot,hit);
+            helper.assertTrue(egg.getCount()==1&&level.getBlockState(pos).is(Blocks.STONE),"stale scrape");
+            level.setBlockAndUpdate(pos,empty);
+            level.setBlockAndUpdate(pos.above(),Blocks.STONE.defaultBlockState());
+            empty.useItemOn(egg,level,player,slot,hit);
+            helper.assertTrue(egg.getCount()==1&&level.getBlockState(pos)==empty,"blocked exit");
+            level.setBlockAndUpdate(pos.above(),Blocks.AIR.defaultBlockState());
+            if(!MaleoGround.habitat(level,pos.above())) {
+                empty.useItemOn(egg,level,player,slot,hit);
+                helper.assertTrue(egg.getCount()==1&&level.getBlockState(pos)==empty,"unheated soil");
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void staleBrushCannotRecreateAMaleoNest(GameTestHelper helper) {
         var level=helper.getLevel();
         var pos=BlockPos.containing(center(helper));
@@ -2471,6 +2505,22 @@ public class FormLifecycleGameTests {
             checkPtarmiganSeasons(h, loaded, hit ? 9 : 8);
         }
         for (boolean hit : new boolean[]{false, true}) {
+            var type = LyrebirdContent.TYPE;
+            var bird = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            bird.snapTo(Vec3.atBottomCenterOf(pos));
+            bird.setUUID(new UUID(0x714752, hit ? 18000 : 4));
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, bird, () -> region.addFreshEntityWithPassengers(bird));
+            h.assertTrue(rows.size() == index + 1 && savedFieldCoat(h, bird) == -1, "tail draw belongs to chunk row");
+            var loaded = type.create(level, EntitySpawnReason.LOAD);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            loaded.setUUID(new UUID(0x714752, hit ? 4 : 18000));
+            ShinyCharm.onSpawn(level, loaded);
+            h.assertTrue(savedFieldCoat(h, loaded) == (hit ? 9 : 8)
+                    && WildlifeJournal.form("superb_lyrebird", loaded).equals(hit ? "field_a" : "base"),
+                    "first load preserves generated tail");
+        }
+        for (boolean hit : new boolean[]{false, true}) {
             var type = DesertTortoiseContent.DESERT_TORTOISE;
             var tortoise = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
             tortoise.snapTo(Vec3.atBottomCenterOf(pos));
@@ -2504,7 +2554,7 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
-        for (String id : java.util.List.of("sable", "reindeer", "hippo", "lion", "marmot", "gemsbok", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "stoat")) {
+        for (String id : java.util.List.of("sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "gemsbok", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2515,6 +2565,7 @@ public class FormLifecycleGameTests {
                 var type = switch (id) {
                     case "reindeer" -> org.realisticworldgen.fabric.HerdContent.REINDEER;
                     case "hippo" -> HippoContent.HIPPO;
+                    case "narwhal" -> org.realisticworldgen.fabric.PackIceLife.NARWHAL;
                     case "lion" -> LionContent.LION;
                     case "marmot" -> MarmotContent.MARMOT;
                     case "springbok" -> SpringbokContent.TYPE;
@@ -2870,6 +2921,39 @@ public class FormLifecycleGameTests {
                                 WildlifeMorphs.skinPalette(resident)), "same coat after taming and growth");
                 }
             } finally { hog.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void lyrebirdKeepsOneTailPatternAcrossReloads(GameTestHelper h) {
+        var level = h.getLevel();
+        for (boolean hit : new boolean[]{false, true}) {
+            var bird = LyrebirdContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            bird.snapTo(center(h));
+            bird.setUUID(new UUID(0x714752, hit ? 18000 : 4));
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, bird, raw);
+                ShinyCharm.onSpawn(level, old);
+                h.assertTrue(savedFieldCoat(h, old) == raw && WildlifeMorphs.skinPalette(old) == null
+                        && "base".equals(WildlifeJournal.form("superb_lyrebird", old)), "legacy train " + raw);
+            }
+            h.assertTrue(level.addFreshEntity(bird), "admit lyrebird");
+            try {
+                String expected = hit ? "field_a" : "base";
+                h.assertTrue(!bird.claimFreshCoat() && !WildlifeMorphs.eligible(bird)
+                        && expected.equals(WildlifeJournal.form("superb_lyrebird", bird)), "one fresh roll");
+                var loaded = reload(h, bird);
+                loaded.setUUID(new UUID(0x714752, hit ? 4 : 18000));
+                for (var resident : java.util.List.of(bird, loaded, reload(h, loaded))) {
+                    ShinyCharm.onSpawn(level, resident);
+                    h.assertTrue(savedFieldCoat(h, resident) == (hit ? 9 : 8)
+                            && expected.equals(WildlifeJournal.form("superb_lyrebird", resident))
+                            && !RareCoat.present(resident)
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette("superb_lyrebird", expected),
+                                WildlifeMorphs.skinPalette(resident)), "retain pattern on reload");
+                }
+            } finally { bird.discard(); }
         }
         h.succeed();
     }
@@ -3262,6 +3346,44 @@ public class FormLifecycleGameTests {
                                 WildlifeMorphs.skinPalette("marmot", t.form())), "grown " + t);
             } finally {
                 animal.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void narwhalShoulderMarkPersistsIndependentlyOfTuskAndLegacyCoats(GameTestHelper h) {
+        var level = h.getLevel();
+        var at = h.absolutePos(new BlockPos(3, 2, 3));
+        for (boolean hit : new boolean[]{false, true}) {
+            var whale = org.realisticworldgen.fabric.PackIceLife.NARWHAL.create(level, EntitySpawnReason.NATURAL);
+            whale.setUUID(new UUID(0x714752, hit ? 18000 : 0));
+            whale.snapTo(Vec3.atBottomCenterOf(at));
+            whale.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.NATURAL, null);
+            boolean tusked = whale.tusked();
+            for (int raw = -1; raw <= 7; raw++) {
+                var old = withOldCoat(h, whale, raw);
+                ShinyCharm.onSpawn(level, old);
+                h.assertTrue(savedFieldCoat(h, old) == raw && WildlifeJournal.form("narwhal", old).equals("base")
+                        && WildlifeMorphs.skinPalette(old) == null && !RareCoat.present(old), "resident " + raw);
+            }
+            h.assertTrue(level.addFreshEntity(whale), "narwhal admission");
+            try {
+                h.assertTrue(!whale.claimFreshCoat() && !WildlifeMorphs.eligible(whale), "single ordinary draw");
+                var copy = (org.realisticworldgen.fabric.Narwhal) reload(h, whale);
+                h.assertTrue(copy.tusked() == tusked, "tusk retained");
+                copy.setUUID(new UUID(0x714752, hit ? 0 : 18000));
+                String form = hit ? "field_a" : "base";
+                for (var resident : java.util.List.of(whale, copy)) {
+                    ShinyCharm.onSpawn(level, resident);
+                    h.assertTrue(resident.tusked() == tusked && !RareCoat.present(resident)
+                            && savedFieldCoat(h, resident) == (hit ? 9 : 8)
+                            && WildlifeJournal.form("narwhal", resident).equals(form)
+                            && java.util.Objects.equals(WildlifeMorphs.skinPalette("narwhal", form),
+                                    WildlifeMorphs.skinPalette(resident)), "persisted narwhal " + form);
+                }
+            } finally {
+                whale.discard();
             }
         }
         h.succeed();

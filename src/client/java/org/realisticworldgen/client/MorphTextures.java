@@ -139,6 +139,7 @@ public final class MorphTextures {
                 || !source.getPath().startsWith("textures/entity/")) return null;
         String key = palette.design();
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
+        if (key.equals("narwhal.field_a") && !NarwhalRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("marmot.field_a") && !MarmotRenderer.skin(false).equals(source)) return null;
         if (key.equals("lion.field_a") && !LionRenderer.skin(false, false).equals(source)
                 && !LionRenderer.skin(false, true).equals(source)) return null;

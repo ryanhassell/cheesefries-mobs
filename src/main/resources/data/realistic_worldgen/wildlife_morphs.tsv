@@ -165,7 +165,7 @@ moose	base	shiny	-	-	standard
 mountain_goat	base	-	-	-	-
 mudskipper	base	-	-	-	-
 musk_ox	base,warm	-	ink	-	-
-narwhal	base	-	-	-	-
+narwhal	base,field_a	-	ink	-	-
 newt	base,warm,pale	-	ink	ink	-
 oarfish	base	-	-	-	-
 ocean_sunfish	base,field_a	-	ink	-	-
@@ -236,7 +236,7 @@ starfish	red,blue,ochre_orange,ochre_purple	-	-	-	-
 stoat	base,field_a	-	ink	-	-
 sturgeon	base,warm	-	ink	-	-
 sugar_glider	base	-	-	-	-
-superb_lyrebird	base	-	-	-	-
+superb_lyrebird	base,field_a	-	ink	-	-
 tapir	base	shiny	-	-	legacy
 termite	base	-	-	-	-
 texas_horned_lizard	base,warm,pale	-	ink	ink	-

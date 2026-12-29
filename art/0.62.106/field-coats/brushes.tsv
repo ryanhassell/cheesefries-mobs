@@ -3307,6 +3307,9 @@ minecraft_dolphin.real_a	textures/entity/dolphin/dolphin.png:0,8	384760,45546b,5
 minecraft_dolphin.real_a	textures/entity/dolphin/dolphin.png:14,8	384760,45546b,55637b,63728a,72829a,8595ab,b2c2d1,c1d0da,d3dfe6	..9987/33223./44..3./.544..
 minecraft_dolphin.real_a	textures/entity/dolphin/dolphin.png:6,6	384760,45546b,55637b,63728a,72829a,8595ab,b2c2d1,c1d0da,d3dfe6	.55..65./.45...5./.44...45/334..433/45....54
 minecraft_dolphin.real_a	textures/entity/dolphin/dolphin.png:7,3	384760,45546b,55637b,63728a,72829a,8595ab,b2c2d1,c1d0da,d3dfe6	.6..../.5..66/55..65
+narwhal.field_a	narwhal.png:19,6	364c61,4b6278,607990,718ba2,94aabd,aebfcc,c3d1da,d5e1e5,e6eeee	....32..4.../.42.21.56..3/.65..3..32.2/..3.43..21../22.673.31.54/14.54.221.6./122..3564212/2123.4785311/32..36898732/.4.324787542/.573.25632../..4..3122..4
+narwhal.field_a	narwhal.png:2,19	364c61,4b6278,607990,718ba2,94aabd,aebfcc,c3d1da,d5e1e5,e6eeee	.3.4...212213../.24..32211334.4/.12.452245763.5/..3.67257862.36/4.2.55.36543.2./.31..3..43..12./..2.65....54.3.
+narwhal.field_a	narwhal.png:33,19	364c61,4b6278,607990,718ba2,94aabd,aebfcc,c3d1da,d5e1e5,e6eeee	.32212..32.3.../.12213.412..54./42.563.6221..3./7.6874.4213.62./6.576.3..25.731/.32..676.44..42/..6..54.3..76..
 ocean_sunfish.field_a	ocean_sunfish.png:29,18	d6dad5,c4cdd0,b3bec5,a4b0b8,94a0aa,83919c	.22...33/2113...4/.33..22./....644.
 ocean_sunfish.field_a	ocean_sunfish.png:3,18	d6dad5,c4cdd0,b3bec5,a4b0b8,94a0aa,83919c	....211./..2..334/.213..../.644..55
 gharial.field_a	gharial.png:38,34	1d2429,2d3236,4c5556,606867,7b827b	45211./421112/....11
@@ -3504,3 +3507,15 @@ desert_tortoise.field_a	_young:4,4	f5ce7c,322222,452b22,593727,754932,996139,ba8
 desert_tortoise.field_a	_young:0,6	f5ce7c,322222,452b22,593727,754932,996139,ba8142,d8a353	85755778
 bluegill.field_a	bluegill/:18,5	fffbe0,ffefbc,f4dda0,e2ca84	2123113212
 bluegill.field_a	bluegill/:18,10	fffbe0,ffefbc,f4dda0,e2ca84	1..1/2..2/.44./3..3/1..1
+superb_lyrebird.field_a	superb_lyrebird.png:107,15	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	24/87/78/22/77/65/33
+superb_lyrebird.field_a	superb_lyrebird.png:100,22	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	2764763.3672782
+superb_lyrebird.field_a	superb_lyrebird.png:7,28	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	42/78/87/24/76/65/33
+superb_lyrebird.field_a	superb_lyrebird.png:0,35	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	2872673.3674774
+superb_lyrebird.field_a	superb_lyrebird.png:22,28	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	22/87/78/42/77/87
+superb_lyrebird.field_a	superb_lyrebird.png:16,34	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	276287.872782
+superb_lyrebird.field_a	superb_lyrebird.png:36,28	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	42/87/77/24/87/78
+superb_lyrebird.field_a	superb_lyrebird.png:30,34	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	287278.764772
+superb_lyrebird.field_a	superb_lyrebird.png:28,36	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	11/22/76/87
+superb_lyrebird.field_a	superb_lyrebird.png:24,40	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	1178.8721
+superb_lyrebird.field_a	superb_lyrebird.png:38,36	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	11/12/77/87
+superb_lyrebird.field_a	superb_lyrebird.png:34,40	18171e,282631,373541,3e2b2a,73432e,945839,bd7948,e9ac6a	1278.8721

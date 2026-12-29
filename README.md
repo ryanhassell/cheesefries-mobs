@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.118
+# Cheesefries’ Mobs 0.62.119
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Look for a **Pale shoulder spot** just behind a narwhal’s head and **Broad bars** across the two outer tail feathers of a superb lyrebird. These ordinary markings bring Fauna Minecraftia to **548 ordinary and 56 rare forms across 259 species**. Existing animals keep their coats.
+
+Brush a covered Maleo Nesting Ground to recover the egg. On a Cheesefries planet you can now return that egg to empty nesting ground beside a hot spring with open sky and a clear exit. Incubation starts over. Canyon wrens also check that a wall landing is safe before settling.
+
+## Earlier changes in r134
 
 Look for **Yellow centers** on desert tortoise shells and **Pale fin rims** on bluegill. On adult lions, look for **Retained spots** along the legs and belly. These three ordinary markings bring Fauna Minecraftia to **546 ordinary and 56 rare forms across 259 species**. Existing animals keep their coats.
 
@@ -236,9 +242,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.118 and World Generator 0.15.118. Biomes 0.6.118 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.119 and World Generator 0.15.119. Biomes 0.6.119 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.118.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.119.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -310,7 +316,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.118 · World Generator 0.15.118 · Biomes 0.6.118 · Mobs 0.62.118 · Weather & Effects 0.1.118
+Core 0.14.119 · World Generator 0.15.119 · Biomes 0.6.119 · Mobs 0.62.119 · Weather & Effects 0.1.119
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

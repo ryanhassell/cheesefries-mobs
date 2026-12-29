@@ -24,13 +24,28 @@ import net.minecraft.world.level.gameevent.EntityPositionSource;
 import net.minecraft.world.level.gameevent.GameEvent;
 import net.minecraft.world.level.gameevent.GameEventListener;
 import net.minecraft.world.level.gameevent.PositionSource;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.minecraft.tags.ItemTags;
 
 /** A short auditory memory. Only the original performer shares a call, so echoes never feed back. */
-public final class Lyrebird extends ForestBird {
+public final class Lyrebird extends ForestBird implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        // A resident with no saved field draw keeps its original tail.
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
     private static final EntityDataAccessor<Boolean> SHOW=SynchedEntityData.defineId(Lyrebird.class,EntityDataSerializers.BOOLEAN);
     private final DynamicGameEventListener<Notes> notes=new DynamicGameEventListener<>(new Notes());
     private Echo song;

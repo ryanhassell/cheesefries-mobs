@@ -383,7 +383,15 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
 
     /** The flight ended: walk the last of it to the jittered point, or take hold of the wall. */
     private void arriveAt(PerchFinder.Perch perch) {
-        if(perch.kind()==PerchFinder.Kind.WALL) {holdWall(perch);settle();return;}
+        if(perch.kind()==PerchFinder.Kind.WALL) {
+            if(!new PerchFinder.LevelSite(level()).canGrip(perch,getBoundingBox(),wings.arrived())) {
+                finder().release();
+                target=null;
+                dwell=5;
+                return;
+            }
+            holdWall(perch);settle();return;
+        }
         approach=Spots.approach(this,perch.point(),WALK);
         stance=Stance.WALKING;
     }

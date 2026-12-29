@@ -129,6 +129,7 @@ minecraft_turtle.real_a	field	base	Radiating shell	Dark, wavy streaks fan out ac
 minecraft_wolf.real_a	field	woods	Grizzled saddle	Black-tipped hairs form a dark saddle above pale tan flanks and a cream belly.	https://www.nps.gov/noca/learn/nature/wolf-description-and-biology.htm
 moose.shiny	field	*	Piebald	Small brown flecks dot the broad white patches.	https://www.gov.nl.ca/hunting-trapping-guide/2026-27/hunting-seasons-and-zones/island/moose/
 musk_ox.warm	field	*	White-faced muskox	Cream hairs brighten the forehead below the horns, and a pale saddle breaks up the dark coat.	https://scholarworks.alaska.edu/bitstream/11122/9423/1/Groves_P_1995.pdf#page=23
+narwhal.field_a	field	base	Pale shoulder spot	A small round patch of pale skin breaks up the dark mottling on the back, just behind the head.	https://doi.org/10.1111/mms.70271
 newt.warm	field	*	Broken-striped	Red spots run together in a broken stripe along each side of the back.	https://caudata.org/cc/species/Notophthalmus/N_viridescens.shtml
 newt.pale	field	*	Central	A few tiny orange spots sit high on the olive sides above the yellow belly.	https://caudata.org/cc/species/Notophthalmus/N_viridescens.shtml
 okapi.warm	field	*	Tan cheeks	Tan cheeks meet a dark muzzle, and cream stripes taper to uneven tips on the legs.	https://ielc.libguides.com/sdzg/factsheets/okapi/characteristics
@@ -196,6 +197,7 @@ star_weaver.pale	lore	*	Lilac silk	Violet silk marks a weaver that makes its web
 star_weaver.shiny	lore	*	Marigold silk	Gold thread is said to hold the light of a fallen star.	-
 stoat.field_a	field	base	Chestnut	A chestnut back meets a cream belly, and the tail ends in a black brush.	https://www.woodlandtrust.org.uk/trees-woods-and-wildlife/animals/mammals/stoat
 sturgeon.warm	field	*	Olive brown	Raised rows of bony plates follow the olive-brown back and sides above a white belly.	https://www.michigan.gov/en/dnr/education/michigan-species/fish-species/lake-sturgeon
+superb_lyrebird.field_a	field	base	Broad bars	Wide amber bars cross the two curved outer feathers on either side of the silver fan.	https://doi.org/10.1071/MU01020
 tapir.shiny	field	*	Piebald	A ragged white patch stretches from the belly down the left hind leg.	https://www.scielo.br/j/bn/a/t3V7BRpzz74bCb46GhPy8sd/?lang=en
 texas_horned_lizard.warm	field	*	Red soil	The reddish brown crown matches the back, where dark patches flank a narrow pale stripe.	https://wildlifedepartment.com/wildlife/field-guide/reptiles/texas-horned-lizard
 texas_horned_lizard.pale	field	*	Gray	A thin pale line runs from neck to tail between blotches on a dusty gray back.	https://wildlifedepartment.com/wildlife/field-guide/reptiles/texas-horned-lizard

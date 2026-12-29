@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 602 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 604 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 546 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 548 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 56 rare forms. Of these, 45 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -95,6 +95,8 @@ In the Nether, leave open space beneath a bone block. Put away any soul soil and
 ## Coats
 
 **Desert tortoises.** From above, look for [yellow centers on the shell plates](https://cec.org/files/documents/publications/11699-sustainable-trade-in-turtles-and-tortoises-action-plan-north-america-en.pdf#page=35) against a deep brown dome. Hatchlings have a smaller, lighter patch. Both shells count as ordinary forms. Tortoises already in your world keep their shells.
+
+**Superb lyrebirds.** A side view shows the [amber bars on the curved outer tail feathers](https://doi.org/10.1071/MU01020). Some birds have broader bands with narrower dark gaps. Both patterns count as ordinary forms, even when the tail is folded.
 
 The guide includes all 131 original Minecraft appearances in the collection. Twenty-five Minecraft species also have a total of 42 separately painted forms. A new animal can roll an extra pattern only on a compatible native coat. After the rare check, each available ordinary addition has one chance in sixteen. All other outcomes keep the original skin. Existing animals keep their saved appearance. A rabbit named Toast and a sheep named jeb_ hide their usual coats. Rename them to see the original colors before recording the sighting.
 
@@ -317,6 +319,7 @@ Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail sh
 | Near a salt lick | In the morning, watch pale ledges from across a dry ravine. A bighorn may lower its muzzle for about thirteen seconds. Other sheep wait their turn. Afterward, inspect the salt with a hand lens and an empty offhand. |
 | Near butterflies | Watch for yellow and white groups resting beside warm spring runoff. Step close, then back away to see them rise and settle along the bank. A few butterflies over flowers are ordinary visitors. |
 | In a shallow vanilla river | A hungry heron can wade toward a pair of wild salmon when at least one is swimming. |
+| At a hot spring on a Cheesefries planet | One maleo keeps watch while the other digs and covers a pit. Leave the egg to hatch or brush it out. To start incubation again, use the maleo egg on empty Maleo Nesting Ground beside a hot spring. Keep the space above it open to the sky. |
 | Just after a maleo hatches | The chick crouches, scratches, rises and shakes its wings. Danger interrupts it. |
 | In deep water at dusk | Marine hatchetfish rise together and descend toward dawn. |
 | Near a bighorn herd | Watch rams, ewes and lambs tug at tufts of grass. |

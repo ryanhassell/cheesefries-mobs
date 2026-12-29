@@ -38,6 +38,20 @@ public final class MaleoNestBlock extends Block {
 
     @Override protected InteractionResult useItemOn(ItemStack hand,BlockState state,Level level,BlockPos pos,
             Player player,InteractionHand slot,BlockHitResult hit) {
+        // The soil holds a single egg. Returning one starts the same clock as a fresh clutch.
+        if(hand.is(BirdContent.BIRD_EGG)&&BirdEggs.speciesOf(hand)==BirdEggs.Species.MALEO) {
+            if(state.getValue(STAGE)!=0||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state
+                    ||!level.isEmptyBlock(pos.above()))return InteractionResult.FAIL;
+            if(level instanceof ServerLevel server) {
+                if(!NestEggInteraction.canDeposit(server,pos,player,slot,hand)||!MaleoGround.empty(server,pos)
+                        ||!server.setBlock(pos,state.setValue(STAGE,1),3))return InteractionResult.FAIL;
+                hand.consume(1,player);
+                server.playSound(null,pos,net.minecraft.sounds.SoundEvents.GRAVEL.placeSound().orElseThrow().value(),
+                        net.minecraft.sounds.SoundSource.BLOCKS,.35F,.9F);
+                server.gameEvent(player,net.minecraft.world.level.gameevent.GameEvent.BLOCK_CHANGE,pos);
+            }
+            return InteractionResult.SUCCESS;
+        }
         if(!hand.is(Items.BRUSH)||state.getValue(STAGE)==0
                 ||!level.hasChunkAt(pos)||level.getBlockState(pos)!=state)return InteractionResult.PASS;
         if(level instanceof ServerLevel server&&server.setBlock(pos,state.setValue(STAGE,0),3)) {

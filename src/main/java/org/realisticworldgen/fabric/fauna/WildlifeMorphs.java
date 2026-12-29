@@ -61,6 +61,7 @@ public final class WildlifeMorphs {
             byte coat = ShinyCharm.coat(animal, legacySlots);
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Gemsbok calf && calf.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
+                    || animal instanceof org.realisticworldgen.fabric.Narwhal calfWhale && calfWhale.isBaby()
                     || animal instanceof Marmot pup && pup.isBaby()
                     || animal instanceof Lion cub && cub.isBaby()
                     || animal instanceof RedDeer deer && deer.isBaby())) return 0;
@@ -82,6 +83,20 @@ public final class WildlifeMorphs {
         }
     }
 
+    // A new marking on a previously unmarked species uses a dedicated birth roll.
+    // Migration must use the same list so an old journal gets credit for the base only.
+    private static final Set<String> BASE_MARKINGS = Set.of(
+        "bearded_vulture", "bluegill", "burrowing_owl", "desert_tortoise",
+        "dwarf_chameleon", "gemsbok", "gharial", "greater_roadrunner",
+        "hedgehog", "hippo", "lion", "marmot",
+        "narwhal", "ocean_sunfish", "ptarmigan", "red_panda",
+        "reindeer", "snowy_owl", "spotted_garden_eel", "springbok",
+        "stoat", "superb_lyrebird");
+
+    static boolean hasBaseMarking(String species) {
+        return BASE_MARKINGS.contains(species);
+    }
+
     static {
         var in = WildlifeMorphs.class.getResourceAsStream("/data/realistic_worldgen/wildlife_morphs.tsv");
         try (var reader = new BufferedReader(new InputStreamReader(Objects.requireNonNull(in), StandardCharsets.UTF_8))) {
@@ -91,17 +106,11 @@ public final class WildlifeMorphs {
                 if (row.length != 6 || PROFILES.containsKey(row[0])) throw new IllegalStateException(line);
                 var ordinary = List.of(row[1].split(","));
                 boolean vanilla = row[0].startsWith(VANILLA);
-                boolean ungulateField = row[0].equals("gemsbok") || row[0].equals("hippo") || row[0].equals("reindeer")
-                        || row[0].equals("springbok");
-                boolean sableField = row[0].equals("sable");
-                boolean freshField = (ungulateField || row[0].equals("bearded_vulture") || row[0].equals("hedgehog") || row[0].equals("greater_roadrunner")
-                        || sableField || row[0].equals("red_deer") || row[0].equals("burrowing_owl")
-                        || row[0].equals("ptarmigan") || row[0].equals("lion") || row[0].equals("marmot")
-                        || row[0].equals("desert_tortoise") || row[0].equals("bluegill")
-                        || row[0].equals("dwarf_chameleon") || row[0].equals("red_panda")
-                        || row[0].equals("spotted_garden_eel") || row[0].equals("ocean_sunfish")
-                        || row[0].equals("gharial") || row[0].equals("snowy_owl") || row[0].equals("stoat"))
-                        && ordinary.equals(List.of("base", "field_a"));
+                boolean singleBase = hasBaseMarking(row[0]);
+                boolean sharedRare = row[0].equals("sable") || row[0].equals("red_deer");
+                boolean freshField = (singleBase || sharedRare) && ordinary.equals(List.of("base", "field_a"));
+                if (singleBase && !freshField)
+                    throw new IllegalStateException("Expected base and one independent marking for " + row[0]);
                 // A tiger keeps two native hosts and its existing rare roll. Its new slot
                 // must not classify those hosts as generated coats.
                 boolean tigerField = row[0].equals("tiger") && ordinary.equals(List.of("taiga", "jungle", "field_a"));
@@ -113,7 +122,7 @@ public final class WildlifeMorphs {
                         && row[2].equals("shiny") && row[3].equals("ink")
                         && row[4].equals("ink") && row[5].equals("legacy");
                 boolean independent = freshField || tigerField || yellowField;
-                boolean standardRare = tigerField || freshField && (sableField || row[0].equals("red_deer"));
+                boolean standardRare = tigerField || freshField && sharedRare;
                 if (ordinary.contains("field_a") && !zebraField && (!independent
                         || !row[2].equals(standardRare ? "shiny" : "-") || !row[3].equals("ink")
                         || !row[4].equals("-") || !row[5].equals(standardRare ? "standard" : "-"))) {
@@ -172,23 +181,10 @@ public final class WildlifeMorphs {
                         && (!"brown".equals(host) || !ordinary.equals(List.of(
                         "creamy", "white", "brown", "gray", "real_a", "real_b")))))
                     throw new IllegalStateException("Trader spots require stable slots on brown without a rare roll");
-                if ((ungulateField || row[0].equals("bearded_vulture") || row[0].equals("lion") || row[0].equals("marmot")
-                        || row[0].equals("bluegill") || row[0].equals("hedgehog") || row[0].equals("greater_roadrunner") || row[0].equals("snowy_owl") || row[0].equals("stoat")) && freshField && !"base".equals(host))
+                if (singleBase && !"base".equals(host))
                     throw new IllegalStateException("Expected a base-only marking for " + row[0]);
-                if (row[0].equals("spotted_garden_eel") && freshField && !"base".equals(host))
-                    throw new IllegalStateException("Pinched flank requires the original garden eel");
-                if (row[0].equals("ocean_sunfish") && freshField && !"base".equals(host))
-                    throw new IllegalStateException("Pale flank clusters require the original ocean sunfish");
-                if (row[0].equals("desert_tortoise") && freshField && !"base".equals(host))
-                    throw new IllegalStateException("Unexpected desert tortoise host: " + host);
-                if (row[0].equals("gharial") && freshField && !"base".equals(host))
-                    throw new IllegalStateException("Tail blotches require the original gharial");
-                if (row[0].equals("burrowing_owl") && freshField && !"base".equals(host))
-                    throw new IllegalStateException("White spotting requires the original burrowing owl");
-                if (row[0].equals("ptarmigan") && freshField && !"base".equals(host))
-                    throw new IllegalStateException("Dark mottling requires the original ptarmigan");
-                if (sableField && freshField && !"*".equals(host))
-                    throw new IllegalStateException("Both sable coats use the original sable body");
+                if (sharedRare && freshField && !"*".equals(host))
+                    throw new IllegalStateException("Expected both base and rare markings for " + row[0]);
                 if (yellowField && !"yellow".equals(host))
                     throw new IllegalStateException("Unbanded requires a yellow seahorse");
                 PROFILES.put(row[0], new Profile(row[0], eligible, generated, vanilla,

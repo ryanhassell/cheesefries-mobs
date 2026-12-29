@@ -101,13 +101,40 @@ public final class MaleoClientTest implements FabricClientGameTest {
                     player.setItemInHand(InteractionHand.MAIN_HAND,brush);
                     state.useItemOn(brush,level,player,InteractionHand.MAIN_HAND,new BlockHitResult(Vec3.atCenterOf(at),Direction.UP,at,false));
                     var inventory=player.getInventory();
-                    int eggs=0;
+                    int eggs=0,eggSlot=-1;
                     for(int i=0;i<inventory.getContainerSize();i++) {
                         var stack=inventory.getItem(i);
-                        if(BirdEggs.speciesOf(stack)==BirdEggs.Species.MALEO&&stack.has(DataComponents.FOOD))eggs+=stack.getCount();
+                        if(BirdEggs.speciesOf(stack)==BirdEggs.Species.MALEO&&stack.has(DataComponents.FOOD)) {
+                            eggs+=stack.getCount();
+                            eggSlot=i;
+                        }
                     }
                     if(eggs!=1||level.getBlockState(at).getValue(MaleoNestBlock.STAGE)!=0)throw new AssertionError("Brush "+eggs);
-                    level.setBlock(at,state.setValue(MaleoNestBlock.STAGE,1),3);
+                    var empty=level.getBlockState(at);
+                    var hit=new BlockHitResult(Vec3.atBottomCenterOf(at.above()),Direction.UP,at,false);
+                    var slot=InteractionHand.OFF_HAND;
+                    var egg=inventory.removeItem(eggSlot,1);
+                    var wrong=BirdEggs.egg(BirdEggs.Species.HERON);
+                    player.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY);
+                    player.setItemInHand(slot,wrong);
+                    var observer=player.position();
+                    player.snapTo(Vec3.atBottomCenterOf(at.east().above()));
+                    player.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+                    try {
+                        empty.useItemOn(wrong,level,player,slot,hit);
+                        if(wrong.getCount()!=1||level.getBlockState(at)!=empty)throw new AssertionError("Foreign egg");
+                        player.setItemInHand(slot,egg);
+                        empty.useItemOn(egg.copy(),level,player,slot,hit);
+                        if(level.getBlockState(at)!=empty)throw new AssertionError("Stale hand");
+                        var result=player.gameMode.useItemOn(player,level,player.getItemInHand(slot),slot,hit);
+                        if(!result.consumesAction()||!player.getItemInHand(slot).isEmpty()
+                                ||level.getBlockState(at)!=empty.setValue(MaleoNestBlock.STAGE,1))
+                            throw new AssertionError("Return the brushed egg and restart incubation");
+                    } finally {
+                        player.setGameMode(net.minecraft.world.level.GameType.CREATIVE);
+                        player.snapTo(observer);
+                    }
+                    System.out.println("MALEO_REBURIED");
                     for(int i=0;i<1000&&level.getBlockState(at).getValue(MaleoNestBlock.STAGE)>0;i++)
                         level.getBlockState(at).randomTick(level,at,level.getRandom());
                     var brood=level.getEntitiesOfClass(Maleo.class,new AABB(at).inflate(4),bird->bird.isBaby());

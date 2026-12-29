@@ -206,11 +206,12 @@ class JournalCoatTests {
                     || key.equals("sable.field_a")
                     || key.equals("hedgehog.field_a")
                     || key.equals("desert_tortoise.field_a")
+                    || key.equals("superb_lyrebird.field_a")
                     || key.equals("spotted_garden_eel.field_a") || key.equals("ocean_sunfish.field_a")
                     || key.equals("gemsbok.field_a") || key.equals("greater_roadrunner.field_a")
                     || key.equals("plains_zebra.field_a") || key.equals("springbok.field_a")
                     || key.equals("stoat.field_a")
-                    || key.equals("lion.field_a") || key.equals("marmot.field_a") || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
+                    || key.equals("lion.field_a") || key.equals("marmot.field_a") || key.equals("narwhal.field_a") || key.equals("gharial.field_a") || key.equals("snowy_owl.field_a")
                     || key.equals("hippo.field_a") || key.equals("reindeer.field_a"));
             var marks = FieldMarks.get(species, form);
             var ink = WildlifeMorphs.skinPalette(species, form);
@@ -500,6 +501,43 @@ class JournalCoatTests {
                 assertEquals(0xff593727, b.getRGB(4,6));
             }
         }
+    }
+
+    @Test void broadBarsStayOnBothOuterLyrebirdFeathers() throws IOException {
+        String bird = "superb_lyrebird";
+        var host = FaunaStudies.body(bird, "base").texture();
+        assertEquals("realistic_worldgen:textures/entity/superb_lyrebird.png", host.toString());
+        assertEquals(host, FaunaStudies.body(bird, "field_a").texture());
+        var painted = MorphTextures.paintedId(host, WildlifeMorphs.skinPalette(bird, "field_a"));
+        assertEquals("textures/coat/superb_lyrebird.field_a/superb_lyrebird.png", painted.getPath());
+        var a = open(host);
+        var b = open(painted);
+        assertEquals(128, b.getWidth());
+        assertEquals(64, b.getHeight());
+        // Origin and length of each outer feather segment on the unchanged UV net.
+        int[][] rails = {{100,15,7},{0,28,7},{16,28,6},{30,28,6},{24,36,4},{34,36,4}};
+        int[] edits = new int[rails.length];
+        for (int y=0; y<64; y++) for (int x=0; x<128; x++) {
+            int u = a.getRGB(x,y), v = b.getRGB(x,y);
+            assertEquals(u >>> 24, v >>> 24);
+            if (u == v) continue;
+            boolean outer = false;
+            for (int i=0; i<rails.length; i++) {
+                int dx = x-rails[i][0], dy = y-rails[i][1], length = rails[i][2];
+                if (dy >= 0 && dy < length && (dx == length || dx == length+1)
+                        || dy == length && dx >= 0 && dx < 2*length+1 && dx != length) {
+                    edits[i]++;
+                    outer = true;
+                }
+            }
+            assertTrue(outer, "only the long faces of the outer feathers can change");
+        }
+        for (int count : edits) assertTrue(count > 0);
+        for (int x : new int[]{22,36}) {
+            assertEquals(0xffe9ac6a, b.getRGB(x,29));
+            assertEquals(0xffbd7948, b.getRGB(x,30));
+        }
+        for (int x : new int[]{28,38}) assertEquals(0xff18171e, b.getRGB(x,36));
     }
 
     @Test void splitStripesUseOnlyTheJungleBody() throws IOException {
@@ -1211,6 +1249,38 @@ class JournalCoatTests {
             else fail("Outside adult coat at "+x+","+y);
         }
         assertTrue(snout >= 6 && head >= 24 && back >= 36);
+    }
+
+    @Test void narwhalShoulderMarksStayOnTheTwoSidesAndBackOfTheGuideHost() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("narwhal", "field_a");
+        var host = NarwhalRenderer.TEXTURE;
+        assertEquals("narwhal.field_a", ink.design());
+        assertEquals("realistic_worldgen:textures/entity/narwhal.png", host.toString());
+        for (var form : java.util.List.of("base", "field_a"))
+            assertEquals(host, FaunaStudies.body("narwhal", form).texture());
+        assertNull(MorphTextures.paintedId(Identifier.parse("minecraft:textures/entity/narwhal.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/narwhal.png"), ink));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/narwhal_young.png"), ink));
+        var drawing = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/narwhal.field_a/narwhal.png", drawing.toString());
+        var base = open(host);
+        var marked = open(drawing);
+        assertEquals(128, marked.getWidth());
+        assertEquals(128, marked.getHeight());
+        int[] regions = new int[3];
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (x >= 19 && x < 31 && y >= 6 && y < 18) regions[0]++;
+            else if (x >= 2 && x < 17 && y >= 19 && y < 26) regions[1]++;
+            else if (x >= 33 && x < 48 && y >= 19 && y < 26) regions[2]++;
+            else fail("Outside narwhal shoulder at " + x + "," + y);
+        }
+        for (int count : regions) assertTrue(count >= 40, "missing shoulder mottles");
+        assertEquals(0xffe6eeee, marked.getRGB(26, 14));
+        assertTrue((marked.getRGB(26, 14) & 255) > (base.getRGB(26, 14) & 255) + 45);
     }
 
     @Test void snowyOwlBarsFollowFeatherUvsAndPreserveTheFaceAndWingCuts() throws IOException {

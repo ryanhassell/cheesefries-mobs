@@ -58,6 +58,7 @@ final class WildlifeMigration {
             "lion.pale", "lion.warm",
             "marmot.pale", "marmot.warm",
             "meerkat.warm", "musk_ox.warm", "newt.pale", "newt.warm", "okapi.warm", "opossum.pale",
+            "narwhal.pale", "narwhal.warm",
             "ocean_sunfish.pale", "ocean_sunfish.warm",
             "opossum.warm", "orca.pale", "orca.warm", "ostrich.warm", "painted_turtle.pale",
             "painted_turtle.warm", "pike.warm", "plains_zebra.warm", "rhinoceros_hornbill.warm",
@@ -69,7 +70,8 @@ final class WildlifeMigration {
             "snowy_owl.pale", "snowy_owl.warm",
             "spectacled_flying_fox.warm", "spider_monkey.pale", "spider_monkey.warm", "spotted_hyena.warm",
             "springbok.pale", "springbok.warm",
-            "squirrel.warm", "stoat.pale", "stoat.warm", "texas_horned_lizard.pale", "texas_horned_lizard.warm",
+            "squirrel.warm", "stoat.pale", "stoat.warm",
+            "superb_lyrebird.pale", "superb_lyrebird.warm", "texas_horned_lizard.pale", "texas_horned_lizard.warm",
             "upside_down_jellyfish.warm", "vicuna.warm", "whale.warm", "whale_shark.warm", "wild_boar.pale",
             "wild_boar.warm", "wildebeest.warm", "wolverine.pale", "wolverine.warm", "woodpecker.pale",
             "woodpecker.warm", "yellow_perch.warm");
@@ -212,11 +214,7 @@ final class WildlifeMigration {
     // The previous journal recognized only one base for these species. New independent
     // marks cannot invalidate that credit or tell us which mark was seen.
     private static boolean singleFieldBase(String species, List<String> forms) {
-        return (species.equals("bearded_vulture") || species.equals("burrowing_owl") || species.equals("hedgehog") || species.equals("desert_tortoise") || species.equals("hippo") || species.equals("reindeer")
-                || species.equals("ptarmigan") || species.equals("dwarf_chameleon") || species.equals("red_panda")
-                || species.equals("gemsbok") || species.equals("lion") || species.equals("marmot") || species.equals("spotted_garden_eel") || species.equals("ocean_sunfish")
-                || species.equals("gharial") || species.equals("snowy_owl")
-                || species.equals("bluegill") || species.equals("greater_roadrunner") || species.equals("springbok") || species.equals("stoat"))
+        return WildlifeMorphs.hasBaseMarking(species)
                 && forms.stream().allMatch(form -> switch (form) {
             case "base", "field_a", "warm", "pale" -> true;
             default -> false;
