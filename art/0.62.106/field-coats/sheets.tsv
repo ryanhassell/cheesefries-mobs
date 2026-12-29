@@ -387,3 +387,4 @@ saiga	field_a	realistic_worldgen:textures/entity/saiga/saiga.png	128	128	selecte
 crested_porcupine	field_a	realistic_worldgen:textures/entity/crested_porcupine.png	128	64	selected
 brook_trout	field_a	realistic_worldgen:textures/entity/brook_trout/brook_trout.png	32	16	selected
 aardvark	field_a	realistic_worldgen:textures/entity/aardvark.png	64	64	selected
+oilbird	field_a	realistic_worldgen:textures/entity/oilbird.png	64	64	selected

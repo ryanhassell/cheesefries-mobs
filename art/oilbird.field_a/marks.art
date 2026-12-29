@@ -1,0 +1,56 @@
+@art 1
+@name marks
+@kind flat
+@size 64x64
+@palette-limit 9-12
+@style warm bone flecks in dark feather edges, stepped upper wing and outer tail of an oilbird
+
+[palette base]
+h = fff4d9 bone.high
+i = f4e5c9 bone.lit
+t = e6d2b7 bone.turn
+b = d3bda4 bone.mid
+a = c0a38a bone.shade
+r = 935844 feather.top
+c = 804839 feather.base
+n = 68382e feather.turn
+m = 532928 feather.low
+d = 401f21 rim.shadow
+k = 2d171c rim.recess
+
+[wing_l 7x3 @ 24,7]
+..cnmcr
+mdknidh
+tkidmmn
+
+[wing_r 7x3 @ 48,7]
+.rcmn..
+nbdhkmn
+.mndikt
+
+[tail_back 4x5 @ 26,11]
+n..m
+innd
+dnct
+tnrd
+m..n
+
+[tail_under 4x5 @ 30,11]
+n..n
+bc.n
+n.ca
+an.n
+n..c
+
+[tail_l_side 5x1 @ 20,17]
+dbdan
+
+[tail_r_side 5x1 @ 31,17]
+ncbcm
+
+[crown 5x2 @ 5,11]
+ctnbc
+.nr..
+
+[nape 5x1 @ 15,16]
+nbnac

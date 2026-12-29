@@ -352,6 +352,7 @@ public final class ShinyCharm {
     }
 
     private static byte freshFieldChoice(Entity animal, ServerLevelAccessor world, ChunkAccess generated) {
+        if (animal instanceof CaveColony colony) return freshFieldChoice(colony.oilbirdCoatKey());
         if (animal instanceof Stoat) {
             boolean snow = BirthHabitat.snowy(world instanceof ServerLevel level ? level : null,
                     generated, animal.blockPosition(), world.getSeaLevel());

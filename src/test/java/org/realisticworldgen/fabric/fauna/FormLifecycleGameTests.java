@@ -2855,6 +2855,97 @@ public class FormLifecycleGameTests {
                 id + " coat " + stored + ", visible=" + visible);
     }
 
+    // Cave colonies intentionally skip chunk saves. Exercise the NBT boundary
+    // directly so loading an old snapshot still cannot award a new marking.
+    private static CompoundTag oilbirdSnapshot(GameTestHelper h, CaveColony flock) {
+        var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, h.getLevel().registryAccess());
+        flock.saveWithoutId(out);
+        return out.buildResult();
+    }
+
+    private static void checkOilbirds(GameTestHelper h, CaveColony flock, int stored) {
+        var tag = oilbirdSnapshot(h, flock);
+        var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        var skin = WildlifeMorphs.skinPalette(flock);
+        h.assertTrue(!flock.shouldBeSaved() && !flock.bats() && !flock.isBaby()
+                && tag.getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == stored
+                && !WildlifeMorphs.eligible(flock) && !RareCoat.present(flock)
+                && (stored == 9 ? "field_a" : "base").equals(WildlifeJournal.form("oilbird", flock))
+                && (stored == 9 ? skin != null && "oilbird.field_a".equals(skin.design()) : skin == null),
+                "oilbird flock appearance " + stored);
+    }
+
+    @GameTest
+    public void localOilbirdsKeepOneMarkingAcrossRoostsFlightAndSnapshots(GameTestHelper h) {
+        var level = h.getLevel();
+        var type = CaveColonyContent.OILBIRDS;
+        for (boolean hit : new boolean[]{true, false}) {
+            var bird = type.create(level, EntitySpawnReason.NATURAL);
+            bird.setUUID(new UUID(0x4f494c42, hit ? 55000 : 0));
+            bird.snapTo(center(h));
+            bird.roostHere();
+            int drawn = hit ? 9 : 8;
+            h.assertTrue(bird.getUUID().equals(bird.oilbirdCoatKey())
+                    && ShinyCharm.freshFieldChoice(bird.getUUID()) == drawn, "local flock draw");
+            checkOilbirds(h, bird, -1);
+            h.assertTrue(level.addFreshEntity(bird), "admit local flock");
+            try {
+                h.assertFalse(bird.claimFreshCoat(), "one ordinary choice on admission");
+                for (var mode : BirdFlock.Mode.values()) {
+                    bird.setMode(mode);
+                    ShinyCharm.onSpawn(level, bird);
+                    checkOilbirds(h, bird, drawn);
+                    h.assertTrue(bird.mode() == mode, "marking preserves flight mode");
+                }
+                for (int raw = -1; raw <= 14; raw++) {
+                    var tag = oilbirdSnapshot(h, bird);
+                    var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+                    var attachments = tag.getCompoundOrEmpty(key);
+                    if (raw < 0) attachments.remove(ShinyCharm.COAT_KEY);
+                    else attachments.putByte(ShinyCharm.COAT_KEY, (byte) raw);
+                    tag.put(key, attachments);
+                    var loaded = type.create(level, EntitySpawnReason.LOAD);
+                    loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), tag));
+                    loaded.setUUID(new UUID(0x4f494c42, hit ? 0 : 55000));
+                    ShinyCharm.onSpawn(level, loaded);
+                    checkOilbirds(h, loaded, raw);
+                    h.assertFalse(loaded.claimFreshCoat(), "snapshot closes the draw");
+                }
+            } finally { bird.discard(); }
+        }
+        var bats = CaveColonyContent.BATS.create(level, EntitySpawnReason.NATURAL);
+        bats.setUUID(new UUID(0x4f494c42, 55000));
+        ShinyCharm.onSpawn(level, bats);
+        h.assertTrue(!bats.claimFreshCoat() && !WildlifeMorphs.hasRoll(bats)
+                && WildlifeMorphs.skinPalette(bats) == null && "base".equals(WildlifeJournal.form("bat_colony", bats)),
+                "shared colony class leaves bats alone");
+        h.succeed();
+    }
+
+    @GameTest
+    public void plannedOilbirdFlocksReturnWithTheSameSpotsAcrossNewEntityIds(GameTestHelper h) {
+        var level = h.getLevel();
+        var home = center(h);
+        var hall = new ColonyRoutes.Hall(1, 2, home, 8, .42, .11, .47, .25, 20, 117, 25);
+        var route = new ColonyRoutes.Route(ColonyRoutes.Kind.OILBIRDS, hall, null,
+                java.util.List.of(home, home.add(1, 0, 0)));
+        for (int salt : new int[]{8, 1}) {
+            for (long low : new long[]{0, 55000}) {
+                var flock = CaveColonyContent.OILBIRDS.create(level, EntitySpawnReason.NATURAL);
+                var id = new UUID(0x4f494c42, low);
+                flock.setUUID(id);
+                flock.place(new CaveFlight.Path(route), salt);
+                h.assertTrue(flock.getUUID().equals(id) && flock.count() == 8 + salt
+                        && flock.oilbirdCoatKey().equals(new UUID(salt, 1)), "same home, distinct entity");
+                h.assertTrue(level.addFreshEntity(flock), "returning flight");
+                try {
+                    checkOilbirds(h, flock, salt == 8 ? 9 : 8);
+                } finally { flock.discard(); }
+            }
+        }
+        h.succeed();
+    }
+
     @GameTest
     public void aardvarksKeepTheirFirstTailAcrossBurrowVisitsAndReloads(GameTestHelper h) {
         var level = h.getLevel();

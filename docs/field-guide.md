@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 637 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 638 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 580 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 581 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 57 rare forms. Of these, 46 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -208,6 +208,7 @@ Some animals only have one documented appearance in this edition. The following 
 | Minecraft horse | Bay dun or Bay roan on brown | — |
 | Gharial | Tail blotches | — |
 | Hippo | Pink feet | Freckled pink |
+| Oilbird | Stepped wing spots | — |
 | Aardvark | White-tipped tail | — |
 | Brook trout | Golden marbling | Aurora trout |
 | Crested porcupine | Dark rump stripe | — |
@@ -304,6 +305,8 @@ Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail sh
 When your tamed glider settles on your shoulder, stand still with a brush in either hand. After half a second it chirps and washes its face with its paws. Just hold the brush. It keeps its durability. Moving or putting it away ends the wash. To cue another wash, put the brush away and show it again after five seconds.
 
 **A night garden.** Plant two flowers next to each other. After dusk, let a hungry sugar glider forage off your shoulder with its stay order off. Crouch nearby so it won't climb back on. A glider carrying pollen turns to a different blossom within reach. Look for three drops of nectar over the receiving flower. Both halves of a rose bush count as one plant.
+
+**Oilbird.** Watch a flock settle in a cave. The cream spots step down toward the tips of the folded wings. When the birds take off, the [two outer spots](https://upload.wikimedia.org/wikipedia/commons/d/d7/The_Ibis_%28IA_ibis331873brit%29.pdf#page=104) sit ahead of the row. Each flock shares one look, so try another roost for the other entry.
 
 **Aardvark.** Watch the tail from the side as an aardvark walks past. On a white-tipped animal the pale underside reaches much closer to the rump than the ivory patch on top. [Three measured tails](https://repository.up.ac.za/server/api/core/bitstreams/732f8ae6-e57f-4ceb-a345-886f4fb6b6bf/content#page=200) show how much the length of that patch can vary between individuals.
 

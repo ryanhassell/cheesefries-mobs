@@ -9,6 +9,18 @@ import org.realisticworldgen.fabric.mob.MobBehaviour;
 import static org.junit.jupiter.api.Assertions.*;
 
 class CompanionMotionTests {
+    @Test void aPendingShoulderCannotFollowAnOwnerBeyondReleaseRange() {
+        var feet=new net.minecraft.world.phys.Vec3(-15.5,70,4.5);
+        for(double side:new double[]{-.407,.407}) {
+            var pet=feet.add(side,1.39,0);
+            assertTrue(CompanionMotion.withinReach(pet,feet));
+            assertTrue(CompanionMotion.withinReach(pet,pet.add(8,0,0)));
+            assertFalse(CompanionMotion.withinReach(pet,feet.add(24,0,0)));
+            assertFalse(CompanionMotion.withinReach(pet,pet.add(0,-8.01,0)));
+            assertFalse(CompanionMotion.withinReach(pet,pet.add(6,0,6)));
+        }
+    }
+
     private static void grounded(ModelPart root,String species) {
         var point=new Vector3f();
         float[] floor={Float.NEGATIVE_INFINITY,Float.NEGATIVE_INFINITY};

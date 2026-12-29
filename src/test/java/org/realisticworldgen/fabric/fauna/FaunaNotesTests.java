@@ -36,6 +36,20 @@ class FaunaNotesTests {
         assertFalse(FaunaNotes.treats("brown_bear").contains("bottle"));
     }
 
+    @Test void blindSquatLobsterPointsToPoolHabitatsOnBothWorldTypes() {
+        var key = "squat_lobster";
+        var habitat = FaunaNotes.habitat(key).toLowerCase(java.util.Locale.ROOT);
+        for (var biome : Set.of("volcanic_depths", "sulfur_caves")) {
+            assertTrue(BiomeResidents.includes(biome, key));
+            assertTrue(habitat.contains(biome.replace('_', ' ')), biome);
+        }
+        // Tube bores drain. A possible sheltered exception is a poor search destination.
+        assertFalse(habitat.contains("lava tubes"));
+        assertTrue(VanillaHabitats.accepts(key, "dripstone_caves"));
+        var tip = FaunaNotes.tip(key).toLowerCase(java.util.Locale.ROOT);
+        assertTrue(tip.contains("dripstone") && tip.contains("still"));
+    }
+
     @Test void obsoletePagesHaveNoInventedNotes() {
         assertEquals("", FaunaNotes.habitat("removed_species"));
         assertEquals("", FaunaNotes.tip("removed_species"));

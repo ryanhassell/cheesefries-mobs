@@ -444,6 +444,12 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void steppedOilbirdSpotsNeedAnUnobstructedFlockSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "oilbird", CaveColonyContent.OILBIRDS, .5,
+                new UUID(0x4f494c42, 55000), new UUID(0x4f494c42, 0));
+    }
+
+    @GameTest
     public void whiteTippedAardvarkTailsNeedAnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "aardvark", AardvarkContent.TYPE, .43,
                 new UUID(0x41415244, 2000), new UUID(0x41415244, 0));

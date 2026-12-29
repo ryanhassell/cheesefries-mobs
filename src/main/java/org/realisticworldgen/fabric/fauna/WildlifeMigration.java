@@ -75,6 +75,7 @@ final class WildlifeMigration {
             "narwhal.pale", "narwhal.warm",
             "oarfish.pale", "oarfish.warm",
             "ocean_sunfish.pale", "ocean_sunfish.warm",
+            "oilbird.pale", "oilbird.warm",
             "opossum.warm", "orca.pale", "orca.warm", "ostrich.warm", "painted_turtle.pale",
             "painted_turtle.warm", "pike.warm", "plains_zebra.warm", "rhinoceros_hornbill.warm",
             "peacock_mantis_shrimp.pale", "peacock_mantis_shrimp.warm",

@@ -54,6 +54,10 @@ class ShinyCharmTests {
         checkOrdinaryDraw("aardvark", "White-tipped tail", 0x41415244, 2000, 46001, 20002, 16003, 2004);
     }
 
+    @Test void steppedOilbirdSpotsStayOrdinaryAcrossAllCharmThresholds() {
+        checkOrdinaryDraw("oilbird", "Stepped wing spots", 0x4f494c42, 55000, 8001, 5002, 15003, 3004);
+    }
+
     private static void checkOrdinaryDraw(String id, String label, long high, int... marked) {
         assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
         assertEquals(label, WildlifeMorphs.label(id, "field_a"));

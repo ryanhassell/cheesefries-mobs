@@ -212,6 +212,7 @@ class JournalCoatTests {
                     || key.equals("common_basilisk.field_a")
                     || key.equals("duck.field_a")
                     || key.equals("mudskipper.field_a")
+                    || key.equals("oilbird.field_a")
                     || key.equals("oarfish.field_a")
                     || key.equals("elephant.field_a")
                     || key.equals("peacock_mantis_shrimp.field_a")
@@ -279,6 +280,45 @@ class JournalCoatTests {
         }
         assertEquals(BESPOKE.keySet(), direct);
         assertEquals(designs, selectedDesigns);
+    }
+
+    @Test void oilbirdSpotsFollowTheOuterWingsNapeAndTail() throws IOException {
+        var ink = WildlifeMorphs.skinPalette("oilbird", "field_a");
+        var host = FaunaStudies.body("oilbird", "base").texture();
+        assertEquals(OilbirdModel.SKIN, host);
+        assertEquals(host, FaunaStudies.body("oilbird", "field_a").texture());
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/oilbird.png"), ink));
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace(host.getPath()), ink));
+        var target = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/oilbird.field_a/oilbird.png", target.toString());
+        var base = open(host);
+        var painted = open(target);
+        assertEquals(64, painted.getWidth());
+        assertEquals(64, painted.getHeight());
+        int[][] faces = {
+            {24,7,7,3}, {48,7,7,3}, {5,11,5,2}, {15,16,5,1},
+            {26,11,4,5}, {30,11,4,5}, {20,17,5,1}, {31,17,5,1}
+        };
+        int[] changed = new int[faces.length];
+        int count = 0;
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) {
+            int before = base.getRGB(x, y), after = painted.getRGB(x, y);
+            if (before != after) count++;
+            for (int i = 0; i < faces.length; i++) {
+                int[] f = faces[i];
+                if (x < f[0] || x >= f[0] + f[2] || y < f[1] || y >= f[1] + f[3]) continue;
+                if (i < 2) {
+                    // The distal pair sits one row forward. The UVs run opposite ways.
+                    boolean spot = y == 9 && (x == 24 || x == 26 || x == 52 || x == 54)
+                            || y == 8 && (x == 28 || x == 30 || x == 49 || x == 51);
+                    assertEquals(spot, (after >> 8 & 255) >= 185, "cream spot at " + x + "," + y);
+                }
+                if (before != after) changed[i]++;
+            }
+            assertEquals(before >>> 24, after >>> 24);
+        }
+        assertArrayEquals(new int[]{19,17,7,5,16,13,5,5}, changed);
+        assertEquals(87, count, "all changes lie in those eight regions");
     }
 
     @Test void aardvarkWhiteTipStaysOnBothPartsOfTheTail() throws IOException {

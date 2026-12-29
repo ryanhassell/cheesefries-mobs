@@ -10,6 +10,7 @@ import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.AABB;
+import org.realisticworldgen.fabric.fauna.PerchBird;
 import org.realisticworldgen.fabric.fauna.SmallFauna;
 import org.realisticworldgen.fabric.mob.LandStock;
 import org.realisticworldgen.fabric.wood.TreeHollowBlock;
@@ -296,9 +297,14 @@ public class NestingGoal extends Goal {
         if(Nests.eggs(state)==0) NestLedger.of(level).plan(at,species,actual,level.getGameTime());
         else NestLedger.touch(level,at);
         selected=actual;original=existing?null:state;
+        // Only resume incubation after validating and reclaiming this bird's own occupied home.
+        // A partly collected clutch must not gain another egg on reload.
+        boolean resume=remembered&&home&&at.equals(nester.nest())&&Nests.eggs(state)>0&&Nests.finished(state)
+                &&bird instanceof PerchBird perch&&perch.savedPhase()==Phase.SIT.ordinal();
         nester.setNest(at.immutable());hold=HOLD_EVERY;
-        seenHatch=incubated=laid=approach=0;
-        phase=existing&&Nests.finished(state)?Phase.LAY:Phase.BUILD;
+        incubated=laid=approach=0;
+        seenHatch=resume?Nests.hatch(state):0;
+        phase=resume?Phase.SIT:existing&&Nests.finished(state)?Phase.LAY:Phase.BUILD;
         return true;
     }
 

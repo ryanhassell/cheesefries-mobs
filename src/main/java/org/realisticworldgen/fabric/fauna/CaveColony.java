@@ -1,12 +1,14 @@
 package org.realisticworldgen.fabric.fauna;
 
+import java.util.UUID;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
 /** One unsaved flock. ColonyRoutes provides a stable home, population and daily route. */
-public final class CaveColony extends BirdFlock {
+public final class CaveColony extends BirdFlock implements ShinyCharm.FreshFieldHost {
     private CaveFlight.Path path;
     private CaveFlight.Sample localRoost;
     private BatRefuge refuge;
@@ -15,6 +17,7 @@ public final class CaveColony extends BirdFlock {
     private int nextDuty;
     private BlockPos nest;
     private int seed;
+    private boolean freshCoat=true;
 
     // Only a client that followed the passage sees the column build. Joining a
     // flight already above the mouth must not play a second departure.
@@ -45,6 +48,23 @@ public final class CaveColony extends BirdFlock {
     @Override protected boolean canForage() {return false;}
     @Override public boolean isPushable() {return false;}
     @Override public void startWheel(double x,double z) {alarm=100;}
+
+    @Override public boolean claimFreshCoat() {
+        if(bats()||!freshCoat)return false;
+        freshCoat=false;
+        return true;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
+
+    // A planned flight gets a new entity UUID each time its chamber comes back
+    // into range. Keep its look tied to the same world and room as its population.
+    UUID oilbirdCoatKey() {
+        return path==null?getUUID():new UUID(seed,path.route().room().segment());
+    }
 
     void place(CaveFlight.Path path,int salt) {
         this.path=path;

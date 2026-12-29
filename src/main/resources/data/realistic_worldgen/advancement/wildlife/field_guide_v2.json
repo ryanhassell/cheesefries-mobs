@@ -418,6 +418,7 @@
     "ocean_sunfish.field_a": {"trigger": "minecraft:impossible"},
     "octopus.base": {"trigger": "minecraft:impossible"},
     "oilbird.base": {"trigger": "minecraft:impossible"},
+    "oilbird.field_a": {"trigger": "minecraft:impossible"},
     "okapi.base": {"trigger": "minecraft:impossible"},
     "okapi.warm": {"trigger": "minecraft:impossible"},
     "opossum.base": {"trigger": "minecraft:impossible"},

@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.phys.Vec3;
+import org.realisticworldgen.fabric.HedgehogShoulder;
 import org.realisticworldgen.fabric.fauna.CompanionShoulder;
 import org.realisticworldgen.fabric.fauna.WildCompanions;
 import org.realisticworldgen.client.mob.MobAnimations;
@@ -13,11 +15,18 @@ final class CompanionMotion {
     float phase,rest;
     boolean carried;
 
+    // A tracked owner can teleport before the pending shoulder release reaches this viewer.
+    // Use current positions for both decisions, as the server does on the next pet tick.
+    static boolean withinReach(Vec3 pet,Vec3 owner) {
+        return HedgehogShoulder.inRange(pet.distanceToSqr(owner));
+    }
+
     static boolean hidden(Mob animal) {
         if(!CompanionShoulder.riding(animal))return false;
-        var client=Minecraft.getInstance();
         var owner=WildCompanions.owner(animal);
-        return owner!=null&&client.options.getCameraType().isFirstPerson()&&client.getCameraEntity()==owner;
+        if(owner==null||!withinReach(animal.position(),owner.position()))return false;
+        var client=Minecraft.getInstance();
+        return client.options.getCameraType().isFirstPerson()&&client.getCameraEntity()==owner;
     }
 
     // Follow the wearer's interpolated body instead of lagging a packet behind on turns.
@@ -25,6 +34,7 @@ final class CompanionMotion {
         if(!CompanionShoulder.riding(animal))return false;
         var owner=WildCompanions.owner(animal);
         if(owner!=null) {
+            if(!withinReach(animal.position(),owner.position()))return false;
             var pos=CompanionShoulder.position(animal,owner,partial);
             state.x=pos.x;state.y=pos.y;state.z=pos.z;
             state.bodyRot=Mth.rotLerp(partial,owner.yBodyRotO,owner.yBodyRot);

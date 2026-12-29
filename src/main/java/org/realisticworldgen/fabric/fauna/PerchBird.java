@@ -460,7 +460,7 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     // ---------------------------------------------------------------- the nest
 
     @Override public BlockPos nest() {return nestAt;}
-    @Override public void setNest(BlockPos pos) {nestAt=pos;}
+    @Override public void setNest(BlockPos pos) {nestAt=pos;savedPhase=0;}
     @Override public boolean sitting() {return entityData.get(SITTING);}
     @Override public void setSitting(boolean sitting) {entityData.set(SITTING,sitting);entityData.set(CROUCH,sitting);}
     @Override public boolean carryingFood() {return entityData.get(CARRY);}
@@ -547,7 +547,9 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         super.addAdditionalSaveData(output);
         if(nestAt!=null) {output.putInt("NestX",nestAt.getX());output.putInt("NestY",nestAt.getY());output.putInt("NestZ",nestAt.getZ());}
         if(mate!=null) {output.putLong("MateHi",mate.getMostSignificantBits());output.putLong("MateLo",mate.getLeastSignificantBits());}
-        output.putInt("NestPhase",nesting==null?savedPhase:nesting.phase().ordinal());
+        // A second save can precede the first site check. setNest clears this hint on claim or release.
+        boolean pending=nestAt!=null&&savedPhase==NestingGoal.Phase.SIT.ordinal();
+        output.putInt("NestPhase",nesting==null||pending?savedPhase:nesting.phase().ordinal());
         output.putBoolean("Carry",carryingFood());
         if(wildAmbient) output.putBoolean("WildAmbient",true);
     }

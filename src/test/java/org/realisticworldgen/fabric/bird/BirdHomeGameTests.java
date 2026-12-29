@@ -34,6 +34,56 @@ public final class BirdHomeGameTests {
     }
 
     @GameTest
+    public void reloadedRobinDoesNotRefillAnIncubatingClutch(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        hedge(helper);
+        var cup=BirdContent.BIRD_NEST.defaultBlockState().setValue(BirdNestBlock.SPECIES,BirdEggs.Species.ROBIN)
+                .setValue(BirdNestBlock.EGGS,4).setValue(BirdNestBlock.HATCH,EggClock.VERY_CRACKED);
+        var hollow=TreeHollowBlock.of(Blocks.OAK_LOG.defaultBlockState(),Direction.EAST,
+                TreeHollowBlock.Held.NEST_EGGS_4_HATCHING,BirdEggs.Species.ROBIN);
+        var mate=RobinContent.ROBIN.create(level,EntitySpawnReason.NATURAL);
+        mate.snapTo(Vec3.atBottomCenterOf(at.east(2)));
+        helper.assertTrue(level.addFreshEntity(mate),"mate loaded");
+        try {
+            for(var full:java.util.List.of(cup,hollow)) {
+                var parent=RobinContent.ROBIN.create(level,EntitySpawnReason.NATURAL);
+                parent.setMate(mate.getUUID());
+                mate.setMate(parent.getUUID());
+                parent.snapTo(full==cup?Vec3.atBottomCenterOf(at)
+                        :Vec3.atBottomCenterOf(at.east()).add(-.18,TreeHollowBlock.floor(full),0));
+                try {
+                    level.setBlockAndUpdate(at,full);
+                    parent.setNest(at);
+                    var goal=parent.nestingPhase();
+                    goal.start();
+                    for(int i=0;i<NestingGoal.LOOK_EVERY/4+2;i++) goal.tick();
+                    helper.assertTrue(goal.phase()==NestingGoal.Phase.SIT&&parent.sitting(),"incubating before save");
+                    var left=Nests.withEggs(full,3); // A player takes one egg without crouching.
+                    level.setBlockAndUpdate(at,left);
+                    NestLedger.touch(level,at);
+                    var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                    parent.saveWithoutId(out);
+                    var loaded=RobinContent.ROBIN.create(level,EntitySpawnReason.LOAD);
+                    loaded.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),out.buildResult()));
+                    var resumed=loaded.nestingPhase();
+                    helper.assertTrue(resumed.canUse(),"remembered clutch eligible");
+                    resumed.start();
+                    for(int i=0;i<NestingGoal.LOOK_EVERY/4+2;i++) resumed.tick();
+                    helper.assertTrue(level.getBlockState(at)==left,"reload preserves the three cracked eggs in "+full);
+                    helper.assertTrue(resumed.phase()==NestingGoal.Phase.SIT&&loaded.sitting(),"parent resumed incubation");
+                } finally {
+                    NestClaims.release(level,at,parent.getUUID(),mate.getUUID());
+                    NestLedger.of(level).remove(at);
+                }
+            }
+        } finally {
+            mate.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void naturalCanaryKeepsLeafForkEligibilityAfterSpawnFinalization(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(HOME);

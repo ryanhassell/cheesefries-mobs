@@ -1,10 +1,18 @@
-# Cheesefries’ Mobs 0.62.136
+# Cheesefries’ Mobs 0.62.137
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Look for **Stepped wing spots** on oilbirds. Cream markings run along the folded wing and open into a staggered row in flight. One in sixteen new flocks gets this ordinary pattern. The same planned roost keeps its markings across visits. Fauna Minecraftia now has 581 ordinary and 57 rare appearances across 259 species.
+
+A shoulder pet stops appearing on an owner who has already teleported out of reach. A parent returning to a nest or tree hollow after a reload resumes incubating the remaining eggs. Taking one egg from an incubating clutch no longer causes the bird to replace it after a reload.
+
+Fauna Minecraftia gives separate directions for finding blind squat lobsters on planets and in vanilla terrain. On planets, check still pool beds in sulfur caves and volcanic depths.
+
+## Earlier changes in r152
 
 Look for an aardvark with a **White-tipped tail**. Follow the pale stripe along the underside of its tail. This is an ordinary marking. Existing aardvarks keep their looks and dens. Fauna Minecraftia now tracks **580 ordinary and 57 rare appearances across 259 species**.
 
@@ -348,9 +356,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.136 and World Generator 0.15.136. Biomes 0.6.136 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.137 and World Generator 0.15.137. Biomes 0.6.137 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.136.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.137.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -422,7 +430,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.136 · World Generator 0.15.136 · Biomes 0.6.136 · Mobs 0.62.136 · Weather & Effects 0.1.136
+Core 0.14.137 · World Generator 0.15.137 · Biomes 0.6.137 · Mobs 0.62.137 · Weather & Effects 0.1.137
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

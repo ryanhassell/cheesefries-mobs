@@ -48,6 +48,10 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("shoebill");
     }
 
+    @Test void aBoundOilbirdPageKeepsTheSteppedSpotsPrivate() {
+        assertHiddenUntilSeen("oilbird");
+    }
+
     @Test void aBoundAardvarkPageKeepsTheWhiteTipPrivate() {
         assertHiddenUntilSeen("aardvark");
     }
