@@ -9,6 +9,8 @@ import net.minecraft.world.entity.PathfinderMob;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import org.realisticworldgen.fabric.fauna.PerchBird;
 import org.realisticworldgen.fabric.fauna.SmallFauna;
@@ -92,6 +94,9 @@ public class NestingGoal extends Goal {
         var own=nester.nest();
         if(own!=null&&level.hasChunkAt(own)) {
             var state=level.getBlockState(own);
+            if(bird instanceof PerchBird perch&&perch.savedBrood()
+                    &&(!Nests.anyNest(state)||BirdHomes.accepts(nester.kind().species(),Nests.kindOf(state))))
+                return resumeBrood(level,own,state);
             // A returning Adelie can remember a dismantled scrape even outside the nesting season.
             if(nester.kind().species()==BirdEggs.Species.PENGUIN&&!penguinScrape(state)) {
                 forget(level);
@@ -109,6 +114,41 @@ public class NestingGoal extends Goal {
                 at->retryable(level,at)&&!NestClaims.claimed(level,at),false);
         return visiting!=null;
     }
+    // Own chicks make a bed unavailable for laying. A saved parent can still feed them,
+    // without going through site selection, planning another clutch or writing to the block.
+    private boolean resumeBrood(ServerLevel level,BlockPos at,BlockState state) {
+        var species=nester.kind().species();
+        if(level.getWorldBorder().isWithinBounds(at)&&BirdHomes.available(state,species)
+                &&Nests.finished(state)&&Nests.speciesOf(state)==species&&BirdHomes.accessible(level,at,state,species)
+                &&NestClaims.free(level,at,bird.getUUID(),nester.mate())&&hasNestling(level,at)
+                &&NestClaims.claim(level,at,bird.getUUID(),nester.mate())) {
+            selected=Nests.kindOf(state);
+            nester.setNest(at);
+            clutchWaitUntil=0;
+            phase=Phase.BROOD;
+            hold=HOLD_EVERY;
+            return true;
+        }
+        if(!deferIncubation(level,at)) {raised=true;leave(level);}
+        return false;
+    }
+
+    private boolean hasNestling(ServerLevel level,BlockPos at) {
+        return !level.getEntitiesOfClass(PerchBird.class,new AABB(at),chick->chick.getType()==bird.getType()
+                &&chick.isAlive()&&Brood.pinned(chick.getAge())&&at.equals(chick.blockPosition())
+                &&!chick.isLeashed()&&!chick.isPassenger()).isEmpty();
+    }
+
+    // Repeated saves must neither restart the feeding period nor accelerate the next feed.
+    public void saveBrood(ValueOutput output) {
+        output.putInt("NestBroodTicks",brooded);
+        output.putInt("NestBroodBeat",beat);
+    }
+    public void loadBrood(ValueInput input) {
+        brooded=Math.clamp(input.getIntOr("NestBroodTicks",0),0,nester.kind().brood());
+        beat=Math.clamp(input.getIntOr("NestBroodBeat",1),1,Math.max(SIT_BEAT,nester.kind().buildBeat()*2));
+    }
+
     /** Once it has a clutch it does not stop for anything short of losing it: a season half done is a season wasted. */
     @Override public boolean canContinueToUse() {return phase!=Phase.NONE;}
     @Override public boolean isInterruptable() {return phase!=Phase.SIT&&phase!=Phase.BROOD;}
@@ -221,18 +261,20 @@ public class NestingGoal extends Goal {
         nester.setNest(null);
     }
 
-    /** A saved parent may be ready before its clutch or its only entrance. Keep the address for at most
+    /** A saved parent may be ready before its nursery or its only entrance. Keep the address for at most
      * one claim lifetime per load without holding MOVE, refreshing the claim or treating missing blocks as air. */
     private boolean deferIncubation(ServerLevel level,BlockPos at) {
-        if(at==null||!(bird instanceof PerchBird perch)||!homeBird()
-                ||phase==Phase.SIT&&!BirdHomes.accepts(nester.kind().species(),selected)
-                ||phase!=Phase.SIT&&perch.savedPhase()!=Phase.SIT.ordinal()
+        if(at==null||!(bird instanceof PerchBird perch)||!homeBird()) return false;
+        boolean brood=phase==Phase.NONE&&perch.savedBrood();
+        if(phase==Phase.SIT&&!BirdHomes.accepts(nester.kind().species(),selected)
+                ||phase!=Phase.SIT&&!brood&&perch.savedPhase()!=Phase.SIT.ordinal()
                 ||!level.getWorldBorder().isWithinBounds(at)
                 ||!NestClaims.free(level,at,bird.getUUID(),nester.mate())) return false;
         if(level.hasChunkAt(at)) {
             var state=level.getBlockState(at);
             if(!Nests.anyNest(state)||!BirdHomes.accepts(nester.kind().species(),Nests.kindOf(state))
-                    ||Nests.speciesOf(state)!=nester.kind().species()||Nests.eggs(state)==0||!Nests.finished(state)) return false;
+                    ||Nests.speciesOf(state)!=nester.kind().species()||!Nests.finished(state)
+                    ||(brood?Nests.eggs(state)!=0:Nests.eggs(state)==0)) return false;
             var face=state.getBlock() instanceof TreeHollowBlock?state.getValue(TreeHollowBlock.FACING):null;
             // Only defer a failed entrance if an unknown cell could actually open a route.
             if(BirdHomes.entrance(at,face,p->level.hasChunkAt(p)&&level.getBlockState(p).isAir())

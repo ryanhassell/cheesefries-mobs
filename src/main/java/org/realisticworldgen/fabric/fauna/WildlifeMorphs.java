@@ -12,6 +12,7 @@ import net.minecraft.world.entity.animal.rabbit.Rabbit;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import org.realisticworldgen.fabric.BrownBear;
 import org.realisticworldgen.fabric.Crayfish;
+import org.realisticworldgen.fabric.Narwhal;
 
 import java.io.BufferedReader;
 import java.io.IOException;
@@ -73,7 +74,6 @@ public final class WildlifeMorphs {
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof BrookTrout trout && trout.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Gemsbok calf && calf.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
-                    || animal instanceof org.realisticworldgen.fabric.Narwhal calfWhale && calfWhale.isBaby()
                     || animal instanceof SnowMonkey infant && infant.isBaby()
                     || animal instanceof GlassFrog tadpole && tadpole.isBaby()
                     || animal instanceof Gorilla infant && infant.isBaby()
@@ -96,6 +96,7 @@ public final class WildlifeMorphs {
                     && (species.equals("grey_seal") || species.equals("southern_cassowary")
                     || species.equals("minecraft_turtle") || species.equals("minecraft_nautilus")
                     || species.equals("minecraft_parrot") || species.equals("minecraft_panda"))) return false;
+            if (animal instanceof Narwhal calf && calf.isBaby()) return false;
             // A bee can reach adulthood inside a hive. No hidden adult decision at birth.
             if (animal instanceof net.minecraft.world.entity.animal.bee.Bee bee && bee.isBaby()) return false;
             if (hosts.isEmpty() || hosts.contains("*")) return !hosts.isEmpty();
@@ -147,7 +148,8 @@ public final class WildlifeMorphs {
                         && row[2].equals("shiny") && row[3].equals("ink")
                         && row[4].equals("ink") && row[5].equals("legacy");
                 boolean independent = freshField || tigerField || yellowField;
-                boolean hasRare = tigerField || freshField && (sharedRare || row[0].equals("hippo"));
+                boolean hasRare = tigerField || freshField
+                        && (sharedRare || row[0].equals("hippo") || row[0].equals("narwhal"));
                 String rareRoll = wolfField ? "legacy" : hasRare ? "standard" : "-";
                 if (ordinary.contains("field_a") && !zebraField && (!independent
                         || !row[2].equals(hasRare ? "shiny" : "-") || !row[3].equals("ink")

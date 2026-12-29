@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import java.util.UUID;
+import java.util.function.Predicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
@@ -13,6 +14,7 @@ import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
@@ -37,7 +39,7 @@ final class BirthHabitat {
     // Extra percentage points come only from the ordinary base slot. The rare draw ran first.
     // WARM and PALE are historical wire slots, not a rule about how a species is colored.
     enum Bias {
-        NONE(0, 0), OPEN_SAVANNA(12, 2), WOODLAND(2, 13),
+        NONE(0, 0), OPEN_SAVANNA(12, 2), MIXED_SAVANNA(7, 8), WOODLAND(2, 13),
         SPRUCE(13, 0), RED_SOIL(14, 0), GRAY_SOIL(0, 14),
         LAVA_FIELD(12, 0), DESERT_RANGE(8, 0),
         COOL_HEDGE(8, 0), WARM_HEDGE(0, 8), DRY_PUNA(6, 0);
@@ -130,9 +132,12 @@ final class BirthHabitat {
         }
         if (animal instanceof WildDog) {
             if (habitat.is(BiomeTags.IS_FOREST) || habitat.is(BiomeTags.IS_TAIGA)
-                    || habitat.is(Biomes.WOODED_BADLANDS) || canopy(chunk, pos)) return Bias.WOODLAND;
+                    || habitat.is(Biomes.WOODED_BADLANDS)) return Bias.WOODLAND;
             if (habitat.is(Biomes.SAVANNA) || habitat.is(Biomes.SAVANNA_PLATEAU)
-                    || habitat.is(Biomes.WINDSWEPT_SAVANNA)) return Bias.OPEN_SAVANNA;
+                    || habitat.is(Biomes.WINDSWEPT_SAVANNA)) {
+                return dogCover(pos, true, probe -> chunk.getBlockState(probe).is(BlockTags.LEAVES));
+            }
+            if (canopy(chunk, pos)) return Bias.WOODLAND;
         }
         return Bias.NONE;
     }
@@ -181,6 +186,31 @@ final class BirthHabitat {
         int x = pos.getX(), z = pos.getZ();
         return yucatanRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
                 && SpiderMonkeyContent.range(planet, x, z);
+    }
+
+    // Florida Burrowing Owls have whiter spotting. Approximate their open
+    // prairie habitat with warm, grazable Plains in the northern subtropics.
+    static boolean floridaPrairieRange(PlanetConfig config, double latitude) {
+        return config.latitude() && Math.abs(latitude) >= 25.0 / 90 && Math.abs(latitude) <= 30.0 / 90
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.NORTH;
+    }
+
+    static boolean owlPrairie(PlanetModel planet, BlockPos pos, ResourceKey<Biome> habitat) {
+        if (planet == null || habitat != Biomes.PLAINS) return false;
+        int x = pos.getX(), z = pos.getZ();
+        return floridaPrairieRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
+                && MobSpawns.grazedGrasslandColumn(planet, x, z)
+                && MobSpawns.thermal(planet, x, z) > MobSpawns.WARM_BAND;
+    }
+
+    static boolean owlPrairie(BurrowingOwl owl, ServerLevelAccessor world, ChunkAccess generated) {
+        if (owl.level().dimension() != Level.OVERWORLD || WildCompanions.bonded(owl)) return false;
+        var planet = MobSpawns.planet(world);
+        if (planet == null) return false;
+        var pos = owl.blockPosition();
+        var chunk = local(world instanceof ServerLevel level ? level : null, generated, pos);
+        return chunk != null && chunk.getPos().contains(pos) && chunk.getPersistedStatus().isOrAfter(ChunkStatus.BIOMES)
+                && owlPrairie(planet, pos, biome(chunk, pos).unwrapKey().orElse(null));
     }
 
     // Approximate the High Arctic range of white-faced muskoxen. Latitude alone
@@ -258,25 +288,46 @@ final class BirthHabitat {
         return habitat == Biomes.SWAMP ? Bias.WARM_HEDGE : Bias.NONE;
     }
 
-    // No heightmap rebuild. At most 25 columns in the birth chunk get a bounded
-    // leaf check, and we stop once we have two distinct canopy columns.
     static boolean canopy(ChunkAccess chunk, BlockPos pos) {
+        return dogCover(pos, false, probe -> chunk.getBlockState(probe).is(BlockTags.LEAVES)) == Bias.WOODLAND;
+    }
+
+    // White coverage is intermediate in mixed grassland and trees. Use the
+    // savanna canopy edge as a local proxy. Other biomes retain the two-column rule.
+    static Bias dogCover(BlockPos pos, boolean savanna, Predicate<BlockPos> leaves) {
         var probe = new BlockPos.MutableBlockPos();
-        int hits = 0;
+        int roof = 0;
+        for (int dy = 2; dy <= 11; dy++) {
+            if (leaves.test(probe.setWithOffset(pos, 0, dy, 0))) {
+                roof = dy;
+                break;
+            }
+        }
+        int hits = roof == 0 ? 0 : 1;
         for (int dx = -4; dx <= 4; dx += 2) {
             int x = pos.getX() + dx;
             if ((x >> 4) != (pos.getX() >> 4)) continue;
             for (int dz = -4; dz <= 4; dz += 2) {
+                if (dx == 0 && dz == 0) continue;
                 int z = pos.getZ() + dz;
                 if ((z >> 4) != (pos.getZ() >> 4)) continue;
                 for (int y = pos.getY() + 2; y <= pos.getY() + 11; y++) {
-                    if (!chunk.getBlockState(probe.set(x, y, z)).is(BlockTags.LEAVES)) continue;
-                    if (++hits == 2) return true;
+                    if (!leaves.test(probe.set(x, y, z))) continue;
+                    if (++hits == 2) return savanna && roof == 0 ? Bias.MIXED_SAVANNA : Bias.WOODLAND;
                     break;
                 }
             }
         }
-        return false;
+        // A compact crown directly overhead can fall between the two-block
+        // samples. Confirm a second column at that height within this chunk.
+        if (savanna && roof != 0) {
+            for (var dir : Direction.Plane.HORIZONTAL) {
+                probe.setWithOffset(pos, dir.getStepX(), roof, dir.getStepZ());
+                if ((probe.getX() >> 4) == (pos.getX() >> 4) && (probe.getZ() >> 4) == (pos.getZ() >> 4)
+                        && leaves.test(probe)) return Bias.WOODLAND;
+            }
+        }
+        return savanna ? Bias.OPEN_SAVANNA : Bias.NONE;
     }
 
     // Craters of the Moon pikas tend to be darker on basalt flows. Ordinary

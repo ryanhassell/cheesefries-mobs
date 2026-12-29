@@ -44,6 +44,8 @@ import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.GliderContent;
 import org.realisticworldgen.fabric.HerdContent;
 import org.realisticworldgen.fabric.MuskOx;
+import org.realisticworldgen.fabric.Narwhal;
+import org.realisticworldgen.fabric.PackIceLife;
 import org.realisticworldgen.fabric.Ibex;
 import org.realisticworldgen.fabric.PlatypusContent;
 import org.realisticworldgen.fabric.StreamLife;
@@ -3083,6 +3085,24 @@ public class FormLifecycleGameTests {
             h.assertTrue(WildlifeJournal.form("red_deer", restored).equals(
                     expected == 3 ? "shiny" : expected == 9 ? "field_a" : "base"), "generated adult " + low);
         }
+        // The record receives the decision without mutating the worker's entity or looking up players.
+        for (int low : new int[]{18000, 11001, 17002, 20003, 4}) {
+            var whale = PackIceLife.NARWHAL.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            whale.setUUID(new UUID(0x714752, low));
+            whale.snapTo(Vec3.atBottomCenterOf(pos));
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, whale, () -> region.addFreshEntityWithPassengers(whale));
+            int expected = low == 18000 ? 15 : low == 4 ? 8 : 9;
+            h.assertTrue(rows.size() == index + 1 && rows.get(index).getCompoundOrEmpty(key)
+                    .getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == expected
+                    && savedFieldCoat(h, whale) == -1, "narwhal decision belongs only to the proto row " + low);
+            var restored = PackIceLife.NARWHAL.create(level, EntitySpawnReason.LOAD);
+            restored.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            checkNarwhalCoat(h, restored, expected, false);
+            restored.setUUID(new UUID(0x714752, low == 18000 ? 4 : 0));
+            ShinyCharm.onSpawn(level, restored);
+            checkNarwhalCoat(h, (Narwhal) reload(h, restored), expected, false);
+        }
         // World generation has no carrier. Only residue zero can displace Pink feet here.
         for (int low : new int[]{0, 83001, 50002, 5003, 4}) {
             var hippo = HippoContent.HIPPO.create(level, EntitySpawnReason.CHUNK_GENERATION);
@@ -5261,41 +5281,51 @@ public class FormLifecycleGameTests {
         h.succeed();
     }
 
+    static void checkNarwhalCoat(GameTestHelper h, Narwhal whale, int stored, boolean single) {
+        boolean twin = stored == 15;
+        String form = twin ? "shiny" : stored == 9 ? "field_a" : "base";
+        h.assertTrue(savedFieldCoat(h, whale) == stored && whale.twinTusked() == twin
+                && whale.tusked() == (single || twin) && RareCoat.present(whale) == twin
+                && WildlifeJournal.form("narwhal", whale).equals(form)
+                && java.util.Objects.equals(WildlifeMorphs.skinPalette("narwhal", form),
+                        WildlifeMorphs.skinPalette(whale)), "narwhal " + whale.getUUID() + " stored=" + stored);
+    }
+
     @GameTest
     public void narwhalShoulderMarkPersistsIndependentlyOfTuskAndLegacyCoats(GameTestHelper h) {
         var level = h.getLevel();
         var at = h.absolutePos(new BlockPos(3, 2, 3));
-        for (boolean hit : new boolean[]{false, true}) {
-            var whale = org.realisticworldgen.fabric.PackIceLife.NARWHAL.create(level, EntitySpawnReason.NATURAL);
-            whale.setUUID(new UUID(0x714752, hit ? 18000 : 0));
+        var ordinaryTusks = new HashSet<Boolean>();
+        for (int seed : new int[]{0, 1}) for (int low : new int[]{0, 18000, 4, 7004}) {
+            var whale = PackIceLife.NARWHAL.create(level, EntitySpawnReason.NATURAL);
+            whale.setUUID(new UUID(0x714752, low));
             whale.snapTo(Vec3.atBottomCenterOf(at));
+            whale.getRandom().setSeed(seed);
             whale.finalizeSpawn(level, level.getCurrentDifficultyAt(at), EntitySpawnReason.NATURAL, null);
-            boolean tusked = whale.tusked();
-            for (int raw = -1; raw <= 7; raw++) {
-                var old = withOldCoat(h, whale, raw);
+            boolean single = whale.tusked();
+            h.assertFalse(whale.twinTusked(), "a rare UUID before admission is not a saved choice");
+            // Missing, retired, ordinary, and other species' bytes all survive a load, even at residue zero.
+            if (low == 0) for (int raw = -1; raw <= 14; raw++) {
+                var old = (Narwhal) withOldCoat(h, whale, raw);
                 ShinyCharm.onSpawn(level, old);
-                h.assertTrue(savedFieldCoat(h, old) == raw && WildlifeJournal.form("narwhal", old).equals("base")
-                        && WildlifeMorphs.skinPalette(old) == null && !RareCoat.present(old), "resident " + raw);
+                checkNarwhalCoat(h, old, raw, single);
+                checkNarwhalCoat(h, (Narwhal) reload(h, old), raw, single);
             }
             h.assertTrue(level.addFreshEntity(whale), "narwhal admission");
             try {
-                h.assertTrue(!whale.claimFreshCoat() && !WildlifeMorphs.eligible(whale), "single ordinary draw");
-                var copy = (org.realisticworldgen.fabric.Narwhal) reload(h, whale);
-                h.assertTrue(copy.tusked() == tusked, "tusk retained");
-                copy.setUUID(new UUID(0x714752, hit ? 0 : 18000));
-                String form = hit ? "field_a" : "base";
-                for (var resident : java.util.List.of(whale, copy)) {
-                    ShinyCharm.onSpawn(level, resident);
-                    h.assertTrue(resident.tusked() == tusked && !RareCoat.present(resident)
-                            && savedFieldCoat(h, resident) == (hit ? 9 : 8)
-                            && WildlifeJournal.form("narwhal", resident).equals(form)
-                            && java.util.Objects.equals(WildlifeMorphs.skinPalette("narwhal", form),
-                                    WildlifeMorphs.skinPalette(resident)), "persisted narwhal " + form);
-                }
+                int expected = low % 1000 == 0 ? 15 : low == 7004 ? 9 : 8;
+                h.assertTrue(!whale.claimFreshCoat() && WildlifeMorphs.eligible(whale), "one fresh draw");
+                checkNarwhalCoat(h, whale, expected, single);
+                if (expected != 15) ordinaryTusks.add(whale.tusked());
+                var copy = (Narwhal) reload(h, whale);
+                copy.setUUID(new UUID(0x714752, expected == 15 ? 4 : 0));
+                ShinyCharm.onSpawn(level, copy);
+                checkNarwhalCoat(h, copy, expected, single);
             } finally {
                 whale.discard();
             }
         }
+        h.assertTrue(ordinaryTusks.size() == 2, "both ordinary tusk states remain possible");
         h.succeed();
     }
 

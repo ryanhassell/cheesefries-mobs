@@ -150,6 +150,7 @@ mountain_goat.field_a	field	base	Brown back stripe	Look down on an adult mountai
 mudskipper.field_a	field	base	Spotted dorsal fins	Orange spots shine under a dark band on the first fin. The rear fin has an amber rim.	https://www.fishbase.se/summary/Periophthalmus-variabilis.html
 musk_ox.warm	field	*	White-faced muskox	Cream hairs brighten the forehead below the horns, and a pale saddle breaks up the dark coat.	https://scholarworks.alaska.edu/bitstream/11122/9423/1/Groves_P_1995.pdf#page=23
 narwhal.field_a	field	base	Pale shoulder spot	A small round patch of pale skin breaks up the dark mottling on the back, just behind the head.	https://doi.org/10.1111/mms.70271
+narwhal.shiny	field	base	Two-tusked	Look for two spiral tusks growing side by side from the same upper jaw.	https://onlinelibrary.wiley.com/doi/full/10.1002/ece3.72376
 newt.warm	field	*	Broken-striped	Red spots run together in a broken stripe along each side of the back.	https://caudata.org/cc/species/Notophthalmus/N_viridescens.shtml
 newt.pale	field	*	Central	A few tiny orange spots sit high on the olive sides above the yellow belly.	https://caudata.org/cc/species/Notophthalmus/N_viridescens.shtml
 oarfish.field_a	field	base	Slanted bars	Dark bars angle toward the tail across the silver flanks. Look below the red fin when the fish turns sideways.	https://biogeodb.stri.si.edu/sftep/en/thefishes/species/5806

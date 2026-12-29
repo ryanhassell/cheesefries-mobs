@@ -10,6 +10,7 @@ import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.LooseSpots;
+import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Spots;
 
 /** MB-80 / NO-18b. An idle adult can visit a nearby dry pile or exposed halite on a stroll. */
@@ -21,6 +22,7 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
     private SaigaRoute.Site site;
     private Spots.Claims book;
     private Spots.Approach walk;
+    private boolean shortStep;
     private int elapsed,licking;
     private long next;
 
@@ -60,9 +62,18 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
     // Keep the loosely chosen salt face. Its closest standing cell may lack rack or hind-foot
     // clearance. Only then check the other three sides, without another search or random roll.
     static SaigaRoute.Site reserve(SaigaRoute.Sites terrain,Vec3 from,Spots.Claims claims,UUID who,RandomSource random,long now) {
-        var pick=terrain.reserve(from,claims,who,random,now);
+        return reserve(terrain,from,claims,who,random,now,false);
+    }
+    static SaigaRoute.Site reserve(SaigaRoute.Sites terrain,Vec3 from,Spots.Claims claims,UUID who,RandomSource random,long now,boolean nearby) {
+        // Three rings cover the full second ring within Spots' 36-column budget.
+        var pick=terrain.reserve(from,claims,who,random,now,nearby?3:SaigaRoute.SEARCH_RADIUS);
         if(pick==null)return null;
-        if(room(terrain,pick))return stance(pick);
+        var initial=stance(pick);
+        if(nearby&&!Spots.arrived(from,initial.stand(),Spots.NEAR)) {
+            pick.release(claims,who);
+            return null;
+        }
+        if(room(terrain,pick))return initial;
 
         claims.release(pick.feet(),SaigaRoute.STAND,who);
         var centre=pick.salt().atY(pick.feet().getY());
@@ -71,6 +82,7 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
             var feet=centre.relative(side);
             if(feet.equals(pick.feet())||!claims.free(feet,SaigaRoute.STAND,who,1,now))continue;
             var candidate=stance(pick,feet);
+            if(nearby&&!Spots.arrived(from,candidate.stand(),Spots.NEAR))continue;
             if(best!=null&&candidate.stand().distanceToSqr(from)>=best.stand().distanceToSqr(from))continue;
             if(terrain.valid(candidate)&&room(terrain,candidate))best=candidate;
         }
@@ -88,8 +100,10 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
         var terrain=ground.get();
         if(terrain.halite()==null&&terrain.pile()==null)return false;
         var claims=Spots.Claims.of(level);
-        var pick=reserve(terrain,deer.position(),claims,deer.getUUID(),deer.getRandom(),now);
+        boolean alone=deer.mind().wants(Mind.Need.COMPANY);
+        var pick=reserve(terrain,deer.position(),claims,deer.getUUID(),deer.getRandom(),now,alone);
         if(pick==null)return false;
+        shortStep=alone;
         site=pick;
         book=claims;
         sites=terrain;
@@ -105,7 +119,12 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
     }
     @Override public boolean canContinueToUse() {
         if(site==null)return super.canContinueToUse();
-        return deer.level()==sites.level()&&deer.freeForSalt()&&(licking>0?licking<STAY:elapsed<LIMIT)
+        if(deer.level()!=sites.level()||!deer.freeForSalt())return false;
+        // Never turn a short visit into a path request, even if nudged out of reach.
+        if((shortStep||deer.mind().wants(Mind.Need.COMPANY))
+                &&(!deer.getNavigation().isDone()||!Spots.arrived(deer,site.stand(),Spots.NEAR)
+                ||deer.getMoveControl().hasWanted()&&!ourMove()))return false;
+        return (licking>0?licking<STAY:elapsed<LIMIT)
                 &&deer.position().distanceToSqr(site.stand())<9*9&&walk.state()!=Spots.State.GAVE_UP
                 &&(walk.state()!=Spots.State.ARRIVED||deer.getNavigation().isDone())&&sites.valid(site);
     }
@@ -145,15 +164,25 @@ final class RedDeerSalt extends WaterAvoidingRandomStrollGoal {
         licking++;
     }
 
+    private boolean ourMove() {
+        var move=deer.getMoveControl();
+        var stand=site.stand();
+        return move.getWantedX()==stand.x&&move.getWantedY()==stand.y&&move.getWantedZ()==stand.z;
+    }
+
     void quitSalt() {
         if(site==null)return;
         site.release(book,deer.getUUID());
-        if(deer.level()==sites.level()&&!deer.isPassenger()&&walk!=null&&walk.state()==Spots.State.MOVING)
-            deer.getNavigation().stop();
+        if(deer.level()==sites.level()&&!deer.isPassenger()) {
+            if(deer.getNavigation().isDone()&&deer.getMoveControl().hasWanted()&&ourMove())
+                deer.getMoveControl().setWait();
+            if(!shortStep&&walk!=null&&walk.state()==Spots.State.MOVING)deer.getNavigation().stop();
+        }
         site=null;
         book=null;
         sites=null;
         walk=null;
+        shortStep=false;
         licking=0;
     }
     @Override public void stop() {

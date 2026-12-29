@@ -179,7 +179,8 @@ public final class MorphTextures {
         if (key.equals("red_kangaroo.field_a") && !source.getPath().equals("textures/entity/red_kangaroo.png")
                 && !source.getPath().equals("textures/entity/red_kangaroo_blue.png")) return null;
         if (key.equals("wandering_albatross.field_a") && !source.getPath().equals("textures/entity/wandering_albatross.png")) return null;
-        if (key.equals("narwhal.field_a") && !NarwhalRenderer.TEXTURE.equals(source)) return null;
+        if ((key.equals("narwhal.field_a") || key.equals("narwhal"))
+                && !NarwhalRenderer.TEXTURE.equals(source)) return null;
         if (key.equals("alligator_snapping_turtle.field_a")
                 && !source.getPath().equals("textures/entity/alligator_snapping_turtle.png")) return null;
         if (key.equals("marmot.field_a") && !MarmotRenderer.skin(false).equals(source)) return null;

@@ -47,6 +47,7 @@
     "minecraft_fox": {"trigger": "minecraft:impossible"},
     "minecraft_ocelot": {"trigger": "minecraft:impossible"},
     "moose": {"trigger": "minecraft:impossible"},
+    "narwhal": {"trigger": "minecraft:impossible"},
     "opossum": {"trigger": "minecraft:impossible"},
     "orca": {"trigger": "minecraft:impossible"},
     "pike": {"trigger": "minecraft:impossible"},

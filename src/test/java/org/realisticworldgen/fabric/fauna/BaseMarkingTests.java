@@ -7,16 +7,17 @@ import org.junit.jupiter.api.Test;
 class BaseMarkingTests {
     @Test void migrationAndBirthAgreeOnEverySingleBaseMarking() {
         WildlifeMorphs.forms().forEach((species, forms) -> {
-            if (species.equals("hippo")) {
+            if (species.equals("hippo") || species.equals("narwhal")) {
                 assertEquals(List.of("base", "field_a", "shiny"), forms);
                 assertTrue(WildlifeMorphs.hasBaseMarking(species));
                 assertEquals("base", FieldMarks.get(species, "field_a").host());
                 assertNotNull(RarePattern.get(species));
-                // A retired rare slot must not become Freckled pink on an existing hippo.
+                // The two fresh rare bytes and the retired blanket coat are mutually exclusive.
+                boolean hippo = species.equals("hippo");
                 for (int slot = Byte.MIN_VALUE; slot <= Byte.MAX_VALUE; slot++) {
-                    String expected = slot == 14 ? "shiny" : slot == 9 ? "field_a" : "base";
-                    byte decoded = ShinyCharm.hippoCoat((byte)slot);
-                    assertEquals(expected, WildlifeMorphs.rolledForm(species, decoded), "hippo slot " + slot);
+                    String expected = slot == (hippo ? 14 : 15) ? "shiny" : slot == 9 ? "field_a" : "base";
+                    byte decoded = hippo ? ShinyCharm.hippoCoat((byte)slot) : ShinyCharm.narwhalCoat((byte)slot);
+                    assertEquals(expected, WildlifeMorphs.rolledForm(species, decoded), species + " slot " + slot);
                 }
                 return;
             }

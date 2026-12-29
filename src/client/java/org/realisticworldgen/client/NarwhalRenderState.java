@@ -19,8 +19,9 @@ public final class NarwhalRenderState extends LivingEntityRenderState {
     }
     /** Signed lean towards a calling podmate. */
     public float answer;
-    /** Whether this one carries a tusk at all -- a male's tooth, so about half of a pod. */
+    /** Whether the left tooth is exposed, and whether the right one has erupted too. */
     public boolean tusked;
+    public boolean twinTusked;
     /** A number of its own, 0 to 1, so a pod does not beat its flukes as one body. */
     public float individual;
 }

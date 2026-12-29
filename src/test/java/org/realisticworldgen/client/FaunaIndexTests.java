@@ -772,7 +772,7 @@ class FaunaIndexTests {
         net.minecraft.server.Bootstrap.bootStrap();
         var expected = java.util.Set.of("texas_horned_lizard.warm", "texas_horned_lizard.pale",
                 "sidewinder.warm", "sidewinder.pale", "african_wild_dog.warm", "african_wild_dog.pale",
-                "squirrel.warm", "dwarf_chameleon.field_a", "american_pika.warm", "bighorn_sheep.warm",
+                "squirrel.warm", "dwarf_chameleon.field_a", "american_pika.warm", "bighorn_sheep.warm", "burrowing_owl.field_a",
                 "stoat.base", "stoat.field_a", "crab.field_a", "opossum.warm", "opossum.pale", "vicuna.warm", "barn_owl.warm",
                 "plains_zebra.warm", "starfish.ochre_purple", "musk_ox.warm", "wild_boar.pale", "wildebeest.warm", "spider_monkey.warm");
         var found = new HashSet<String>();
@@ -839,10 +839,15 @@ class FaunaIndexTests {
             var hidden = new Entry(e.species(),e.form(),false,WORLD,3,8);
             assertFalse(FaunaMinecraftiaScreen.localNoteAt(hidden,234,27), e::toString);
         }
-        for (String species : List.of("american_pika","bighorn_sheep","vicuna","barn_owl","plains_zebra","musk_ox","wild_boar","wildebeest","spider_monkey")) {
+        for (String species : List.of("american_pika","bighorn_sheep","vicuna","barn_owl","plains_zebra","musk_ox","wild_boar",
+                "wildebeest","spider_monkey","burrowing_owl")) {
             var journal = new FaunaIndex(java.util.Set.of(species));
             var base = new Entry(species,"base",true,WORLD,3,8);
-            String form = species.equals("wild_boar") ? "pale" : "warm";
+            String form = switch (species) {
+                case "wild_boar" -> "pale";
+                case "burrowing_owl" -> "field_a";
+                default -> "warm";
+            };
             var coat = new Entry(species,form,true,"",0,0);
             var hidden = new Entry(species,form,false,"",0,0);
             journal.refresh(List.of(base,coat),WORLD);

@@ -133,7 +133,7 @@ public class WildlifeJournalGameTests {
         helper.assertTrue(roster.containsAll(VanillaHabitats.ids())&&roster.containsAll(OuterFaunaContent.ids()),
                 "every original species is still in the book");
         helper.assertTrue(roster.size()==259&&WildlifeMigration.matches(WildlifeMorphs.forms(),common.keySet(),rare.keySet()),"full register");
-        for(String species:List.of("beaver","river_otter","plains_zebra","minecraft_fox","minecraft_cow")) {
+        for(String species:List.of("beaver","river_otter","plains_zebra","minecraft_fox","minecraft_cow","narwhal")) {
             helper.assertTrue(rare.containsKey(species),"missing approved rare "+species);
         }
         for(String species:List.of("bee","sheep","copper_golem","iron_golem","snow_golem","allay",
@@ -590,6 +590,55 @@ public class WildlifeJournalGameTests {
     public void broadLeopardSpotsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "peacock_mantis_shrimp", MantisShrimpContent.TYPE, .21,
                 new UUID(0x52454546, 22000), new UUID(0x52454546, 1000));
+    }
+
+    @GameTest
+    public void twoTusksNeedAClearViewAndNeverFillEitherOrdinaryEntry(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var common = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var rareId = id("wildlife/rare_sightings_v2");
+        var rare = journal.getOrStartProgress(registry.get(rareId)).getCriterion("narwhal");
+        var first = journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        try {
+            for (int low : new int[]{18000, 4, 7004}) {
+                var whale = org.realisticworldgen.fabric.PackIceLife.NARWHAL.create(level, EntitySpawnReason.NATURAL);
+                whale.setUUID(new UUID(0x714752, low));
+                whale.snapTo(origin.add(0, player.getEyeHeight() - whale.getEyeHeight(), 3));
+                h.assertTrue(level.addFreshEntity(whale), "admit whale " + low);
+                try {
+                    if (low == 18000) {
+                        h.assertTrue(whale.twinTusked(), "natural pair in place of a shoulder mark");
+                        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                        WildlifeJournal.observe(level, player);
+                        h.assertTrue(!rare.isDone() && !first.isDone()
+                                && WildlifeChecklist.missing(player, rareId).contains("narwhal"), "hidden behind stone");
+                        level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                    }
+                    WildlifeJournal.observe(level, player);
+                    h.assertTrue(rare.isDone() && first.isDone() && !WildlifeChecklist.missing(player, rareId).contains("narwhal"),
+                            "record the rare and remove it from the missing list");
+                    h.assertTrue(common.getCriterion("narwhal.base").isDone() == (low != 18000)
+                            && common.getCriterion("narwhal.field_a").isDone() == (low == 7004),
+                            "only the visible form earns credit " + low);
+                } finally {
+                    whale.discard();
+                }
+            }
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+        }
+        h.succeed();
     }
 
     @GameTest

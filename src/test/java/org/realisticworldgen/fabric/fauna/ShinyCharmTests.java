@@ -1066,28 +1066,34 @@ class ShinyCharmTests {
         }
     }
 
-    @Test void narwhalSpotsNeedAnExplicitOrdinaryDrawEvenOnRareThresholds() {
+    @Test void twinTusksNeedANewDecisionBeforeTheShoulderSpotDraw() {
         String id = "narwhal";
-        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
-        var entry = FieldMarks.get(id, "field_a");
-        assertEquals("base", entry.host());
-        assertEquals("Pale shoulder spot", entry.label());
-        assertNull(RarePattern.get(id));
-        for (var old : List.of("base", "warm", "pale", "shiny"))
-            assertNull(WildlifeMorphs.skinPalette(id, old));
-        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
-            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
-        int[] hits = {7000, 1, 19002, 2003, 12004, 10005};
-        for (int i = 0; i < hits.length; i++) {
-            var hit = new UUID(0x44454552, hits[i]);
-            var miss = new UUID(0x44454552, i == 1 ? 1001 : i);
-            assertEquals(i, ShinyCharm.roll(hit, false));
-            assertEquals(i, ShinyCharm.roll(miss, false));
-            assertEquals(9, ShinyCharm.freshFieldChoice(hit));
-            assertEquals(8, ShinyCharm.freshFieldChoice(miss));
-            assertEquals(9, ShinyCharm.generatedFieldChoice(hit, false));
-            assertEquals(8, ShinyCharm.generatedFieldChoice(miss, false));
+        assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertFalse(WildlifeMorphs.legacyRoll(id));
+        assertEquals("Pale shoulder spot", WildlifeMorphs.label(id, "field_a"));
+        var rare = FieldMarks.get(id, "shiny");
+        assertEquals("base", rare.host());
+        assertFalse(rare.lore() || rare.relative());
+        assertEquals("Two-tusked", rare.label());
+        assertEquals(rare.label(), RarePattern.get(id).label());
+        assertEquals("https://onlinelibrary.wiley.com/doi/full/10.1002/ece3.72376", rare.reference());
+        assertEquals("narwhal", WildlifeMorphs.skinPalette(id, "shiny").design());
+        assertEquals("narwhal.field_a", WildlifeMorphs.skinPalette(id, "field_a").design());
+        for (var old : List.of("base", "warm", "pale")) assertNull(WildlifeMorphs.skinPalette(id, old));
+        assertEquals(0, ShinyCharm.narwhalCoat(null));
+
+        // Exercise every standard residue, including hits and misses of the ordinary draw.
+        int natural = 0, withCharm = 0;
+        for (int low = 0; low < RareCoat.ODDS; low++) {
+            var uuid = new UUID(0x4e415257, low);
+            long roll = ShinyCharm.roll(uuid, false);
+            byte generated = ShinyCharm.generatedFieldChoice(uuid, true);
+            assertEquals(roll == 0 ? ShinyCharm.SHINY : ShinyCharm.freshFieldChoice(uuid), generated);
+            if (generated == ShinyCharm.SHINY) natural++;
+            if (generated == ShinyCharm.SHINY || ShinyCharm.bonusCandidate(roll)) withCharm++;
         }
+        assertEquals(1, natural);
+        assertEquals(4, withCharm);
     }
 
     @Test void snowyOwlUsesOnlyTheNewOrdinarySlot() {

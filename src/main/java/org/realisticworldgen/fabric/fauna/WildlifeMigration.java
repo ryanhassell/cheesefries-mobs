@@ -31,7 +31,7 @@ final class WildlifeMigration {
             "basalt_sentinel", "brook_trout", "brown_bear", "catfish", "chorus_oracle", "crayfish",
             "dart_frog", "emperor_penguin", "furnace_maw", "garter_snake", "geode_mimic", "giant_anteater",
             "heron", "hippo", "lynx", "manta_ray", "minecraft_bat", "minecraft_camel", "minecraft_cat", "minecraft_cow",
-            "minecraft_dolphin", "minecraft_fox", "minecraft_ocelot", "moose", "orca", "pike", "pyre_wisp",
+            "minecraft_dolphin", "minecraft_fox", "minecraft_ocelot", "moose", "narwhal", "orca", "pike", "pyre_wisp",
             "raccoon", "red_deer", "reef_shark", "rift_bound", "ring_tailed_lemur", "river_otter", "robin",
             "sable", "sidewinder", "soul_lantern", "squirrel", "star_weaver", "tiger", "veilwing", "whale",
             "woodpecker");
@@ -244,8 +244,8 @@ final class WildlifeMigration {
         return WildlifeMorphs.hasBaseMarking(species)
                 && forms.stream().allMatch(form -> switch (form) {
             case "base", "field_a", "warm", "pale" -> true;
-            // Retired rare hippos still establish a base sighting, never the new rare.
-            case "shiny" -> species.equals("hippo");
+            // A retired color establishes the species, never new freckles or a pair of tusks.
+            case "shiny" -> species.equals("hippo") || species.equals("narwhal");
             default -> false;
         });
     }

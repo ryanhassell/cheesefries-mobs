@@ -6,6 +6,7 @@ import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
 import net.minecraft.client.model.geom.builders.LayerDefinition;
 import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 
@@ -24,7 +25,8 @@ import org.realisticworldgen.client.mob.MobAnimations;
  *
  *  THE TUSK IS A SPIRAL and is built as one: five narrowing links, each turned a little further about its own long
  *  axis than the last, so the twist is in the GEOMETRY and the skin only has to shade it. A single long box with a
- *  spiral painted on it reads as a stick from every angle but one.
+ *  spiral painted on it reads as a stick from every angle but one. In the rare two-tusked form the upper right
+ *  tooth also erupts. It is a little shorter, with the same left-handed spiral.
  *
  *  <h2>A whale beats UP AND DOWN</h2>
  *  The commonest mistake in an animated whale is a fish's tail, and it is a mistake a player spots instantly. The
@@ -46,7 +48,7 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
     static final float TRAIL=3.5F;
 
     private final ModelPart body,mid,stock,flukes,head,melon,ridge,blowhole;
-    private final ModelPart[] tusk=new ModelPart[TUSK_LINKS];
+    private final ModelPart[] tusk=new ModelPart[TUSK_LINKS],rightTusk=new ModelPart[TUSK_LINKS];
     private final ModelPart finLeft,finRight;
 
     public NarwhalModel(ModelPart root) {
@@ -61,8 +63,11 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
         ridge=mid.getChild("ridge");
         finLeft=body.getChild("fin_left");
         finRight=body.getChild("fin_right");
-        var at=melon;
-        for(int i=0;i<TUSK_LINKS;i++) {at=at.getChild("tusk"+i);tusk[i]=at;}
+        ModelPart left=melon,right=melon;
+        for(int i=0;i<TUSK_LINKS;i++) {
+            left=tusk[i]=left.getChild("tusk"+i);
+            right=rightTusk[i]=right.getChild("tusk_right"+i);
+        }
     }
 
     /** Pixel Studio geometry, in Minecraft model coordinates. */
@@ -87,21 +92,27 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
                 .texOffs(54,73).addBox(-1.5F,-0.4F,-1F,3F,1F,2F),PartPose.offset(0F,-5.4F,-5F));
         var melon=head.addOrReplaceChild("melon",CubeListBuilder.create()
                 .texOffs(80,31).addBox(-4.5F,-5F,-6F,9F,9F,7F),PartPose.offset(0F,0F,-8F));
-        var tusk0=melon.addOrReplaceChild("tusk0",CubeListBuilder.create()
-                .texOffs(0,54).addBox(-1.5F,-1.5F,-8F,3F,3F,9F),PartPose.offsetAndRotation(1.5F,0.2F,-5F,-0.0799361F,-0.0600393F,0F));
-        var tusk1=tusk0.addOrReplaceChild("tusk1",CubeListBuilder.create()
-                .texOffs(64,54).addBox(-1.5F,-1.5F,-6.5F,3F,3F,7F),PartPose.offsetAndRotation(0F,0F,-7.5F,0F,0F,0.418879F));
-        var tusk2=tusk1.addOrReplaceChild("tusk2",CubeListBuilder.create()
-                .texOffs(84,54).addBox(-1F,-1F,-5.5F,2F,2F,6F),PartPose.offsetAndRotation(0F,0F,-6F,0F,0F,0.418879F));
-        var tusk3=tusk2.addOrReplaceChild("tusk3",CubeListBuilder.create()
-                .texOffs(28,73).addBox(-1F,-1F,-4.5F,2F,2F,5F),PartPose.offsetAndRotation(0F,0F,-5F,0F,0F,0.418879F));
-        tusk3.addOrReplaceChild("tusk4",CubeListBuilder.create()
-                .texOffs(42,73).addBox(-0.5F,-0.5F,-4.5F,1F,1F,5F),PartPose.offsetAndRotation(0F,0F,-4F,0F,0F,0.418879F));
+        addTusk(melon,"tusk",PartPose.offsetAndRotation(1.5F,0.2F,-5F,-0.0799361F,-0.0600393F,0F));
+        addTusk(melon,"tusk_right",PartPose.offsetAndRotation(-2.1F,0.2F,-5F,-.08F,.07F,0F).withScale(.90F));
         body.addOrReplaceChild("fin_left",CubeListBuilder.create()
                 .texOffs(98,66).addBox(-1F,-1F,-2F,9F,2F,5F),PartPose.offsetAndRotation(5F,3F,-7F,0.15708F,-0.453786F,0.296706F));
         body.addOrReplaceChild("fin_right",CubeListBuilder.create()
                 .texOffs(0,73).addBox(-8F,-1F,-2F,9F,2F,5F),PartPose.offsetAndRotation(-5F,3F,-7F,0.139626F,0.436332F,-0.314159F));
         return LayerDefinition.create(mesh,128,128);
+    }
+
+    // Scale the entire chain at its socket so all five sections still meet and keep the native UVs.
+    private static void addTusk(PartDefinition melon,String name,PartPose socket) {
+        var tusk0=melon.addOrReplaceChild(name+"0",CubeListBuilder.create()
+                .texOffs(0,54).addBox(-1.5F,-1.5F,-8F,3F,3F,9F),socket);
+        var tusk1=tusk0.addOrReplaceChild(name+"1",CubeListBuilder.create()
+                .texOffs(64,54).addBox(-1.5F,-1.5F,-6.5F,3F,3F,7F),PartPose.offsetAndRotation(0F,0F,-7.5F,0F,0F,0.418879F));
+        var tusk2=tusk1.addOrReplaceChild(name+"2",CubeListBuilder.create()
+                .texOffs(84,54).addBox(-1F,-1F,-5.5F,2F,2F,6F),PartPose.offsetAndRotation(0F,0F,-6F,0F,0F,0.418879F));
+        var tusk3=tusk2.addOrReplaceChild(name+"3",CubeListBuilder.create()
+                .texOffs(28,73).addBox(-1F,-1F,-4.5F,2F,2F,5F),PartPose.offsetAndRotation(0F,0F,-5F,0F,0F,0.418879F));
+        tusk3.addOrReplaceChild(name+"4",CubeListBuilder.create()
+                .texOffs(42,73).addBox(-0.5F,-0.5F,-4.5F,1F,1F,5F),PartPose.offsetAndRotation(0F,0F,-4F,0F,0F,0.418879F));
     }
 
     @Override public void setupAnim(NarwhalRenderState state) {
@@ -176,6 +187,9 @@ public final class NarwhalModel extends EntityModel<NarwhalRenderState> {
                     +spar*.05F*along;
             tusk[i].zRot=(i==0?0:TWIST)+swing*.04F*along*Mth.sin(t*.55F+own);
             tusk[i].visible=state.tusked;
+            // Both teeth follow the same sweep. Only the socket splays outward, never the twist.
+            rightTusk[i].setRotation(tusk[i].xRot,(i==0?.07F:0)+whip,tusk[i].zRot);
+            rightTusk[i].visible=state.tusked&&state.twinTusked;
         }
 
         // ---- THE PECTORALS ----

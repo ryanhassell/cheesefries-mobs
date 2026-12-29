@@ -105,9 +105,12 @@ final class SaigaRoute extends MigrateRouteGoal {
             return best;
         }
         Site reserve(Vec3 from,Spots.Claims claims,UUID who,RandomSource random,long now) {
+            return reserve(from,claims,who,random,now,SEARCH_RADIUS);
+        }
+        Site reserve(Vec3 from,Spots.Claims claims,UUID who,RandomSource random,long now,int radius) {
             var salt=MineralLicks.faceSpot(new Spots.LevelEnv(level),
                     p->claims.free(p,LooseSpots.LICK,who,1,now)&&plan(p,from,claims,who,now)!=null,
-                    claims,who,BlockPos.containing(from),SEARCH_RADIUS,1,0,random,now);
+                    claims,who,BlockPos.containing(from),radius,1,0,random,now);
             if(salt==null)return null;
             var site=plan(salt,from,claims,who,now);
             if(site!=null&&claims.claim(site.feet,STAND,who,1,now))return site;

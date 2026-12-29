@@ -26,6 +26,7 @@ class BirthHabitatTests {
         ratios(BirthHabitat.Bias.NONE, 70, 15, 15);
         ratios(BirthHabitat.Bias.WOODLAND, 55, 17, 28);
         ratios(BirthHabitat.Bias.OPEN_SAVANNA, 56, 27, 17);
+        ratios(BirthHabitat.Bias.MIXED_SAVANNA, 55, 22, 23);
         ratios(BirthHabitat.Bias.SPRUCE, 57, 28, 15);
         ratios(BirthHabitat.Bias.RED_SOIL, 56, 29, 15);
         ratios(BirthHabitat.Bias.GRAY_SOIL, 56, 15, 29);
@@ -139,6 +140,58 @@ class BirthHabitatTests {
             var id = new UUID(draw ^ slot, draw);
             assertEquals(slot < 3 && draw >= 4, BirthHabitat.yucatanCandidate(id));
             if (BirthHabitat.yucatanCandidate(id)) assertEquals(0, ShinyCharm.natural(id, false));
+        }
+    }
+
+    @Test void burrowingOwlPrairieFollowsTheNorthernBandOnlyWithLatitude() {
+        for (var topology : PlanetConfig.Topology.values()) {
+            double north = topology == PlanetConfig.Topology.CUBE ? 1 : -1;
+            var on = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+            var off = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+            for (double edge : new double[]{25.0 / 90, 30.0 / 90}) {
+                assertTrue(BirthHabitat.floridaPrairieRange(on, north * edge));
+                assertFalse(BirthHabitat.floridaPrairieRange(on, -north * edge));
+                assertFalse(BirthHabitat.floridaPrairieRange(off, north * edge));
+            }
+            assertFalse(BirthHabitat.floridaPrairieRange(on, north * Math.nextDown(25.0 / 90)));
+            assertFalse(BirthHabitat.floridaPrairieRange(on, north * Math.nextUp(30.0 / 90)));
+        }
+    }
+
+    @Test void burrowingOwlSpotsNeedWarmOpenPlainsInRange() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var config = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new PlanetModel(1701, config);
+        var grass = new BlockPos(-4832, 82, -1888);
+        assertTrue(BiomeResidents.includes("plains", "burrowing_owl"));
+        assertTrue(BirthHabitat.owlPrairie(planet, grass, Biomes.PLAINS));
+        assertFalse(BirthHabitat.owlPrairie(null, grass, Biomes.PLAINS));
+        assertFalse(BirthHabitat.owlPrairie(planet, grass, null));
+        assertFalse(BirthHabitat.owlPrairie(planet, grass, Biomes.SAVANNA));
+        assertFalse(BirthHabitat.owlPrairie(planet, grass, Biomes.SUNFLOWER_PLAINS));
+        // Same biome key, but outside the band, too cool, or unsuitable ground.
+        assertFalse(BirthHabitat.owlPrairie(planet, new BlockPos(1504, 164, -2272), Biomes.PLAINS));
+        assertFalse(BirthHabitat.owlPrairie(planet, new BlockPos(736, 154, -1824), Biomes.PLAINS));
+        assertFalse(BirthHabitat.owlPrairie(planet, new BlockPos(-5184, 89, -1888), Biomes.PLAINS));
+    }
+
+    @Test void burrowingOwlKeepsEveryOriginalSpotAndSkipsTheReservedWindow() {
+        assertEquals(java.util.List.of("base", "field_a"), WildlifeMorphs.forms().get("burrowing_owl"));
+        // Cancel the low word's rotation to hold the five field bits at 0, 16, 1 and 17.
+        for (int word : new int[]{0, 3, 138, 13}) for (long draw = 0; draw < 1000; draw++) {
+            long low = draw ^ (draw >>> 9);
+            var id = new UUID(word ^ Long.rotateLeft(low, 23), low);
+            assertEquals(draw, ShinyCharm.roll(id, false));
+            byte old = word == 0 || word == 3 ? ShinyCharm.FRESH_FIELD_A : ShinyCharm.FRESH_BASE;
+            assertEquals(old, ShinyCharm.freshFieldChoice(id));
+            assertEquals(old, ShinyCharm.burrowingOwlChoice(id, () -> false));
+            boolean extra = word == 138 && draw >= 4;
+            byte local = ShinyCharm.burrowingOwlChoice(id, () -> {
+                assertTrue(extra, "only the extra ordinary slot needs the birth column");
+                return true;
+            });
+            assertEquals(extra ? ShinyCharm.FRESH_FIELD_A : old, local);
         }
     }
 
@@ -262,6 +315,43 @@ class BirthHabitatTests {
                 if (WildlifeMorphs.rolledForm(species, bias.ordinary(id)).equals("warm")) marked++;
             }
             assertEquals(species.equals("american_pika") ? 27 : 23, marked);
+        }
+    }
+
+    @Test void wildDogsDistinguishOpenGrassTreeEdgesAndShade() {
+        var pos = new BlockPos(8, 80, 8);
+        var leaves = new java.util.HashSet<BlockPos>();
+        var overhead = pos.above(5);
+        var before = BirthHabitat.Bias.OPEN_SAVANNA;
+        assertEquals(before, BirthHabitat.dogCover(pos, true, leaves::contains));
+        leaves.add(overhead.east(2));
+        leaves.add(overhead.east(2).above());
+        assertEquals(before, BirthHabitat.dogCover(pos, true, leaves::contains), "one column");
+        leaves.add(overhead.east(4));
+        assertEquals(BirthHabitat.Bias.MIXED_SAVANNA, BirthHabitat.dogCover(pos, true, leaves::contains));
+        assertEquals(BirthHabitat.Bias.WOODLAND, BirthHabitat.dogCover(pos, false, leaves::contains));
+        leaves.add(overhead);
+        assertEquals(BirthHabitat.Bias.WOODLAND, BirthHabitat.dogCover(pos, true, leaves::contains));
+        leaves.clear();
+        leaves.add(overhead);
+        assertEquals(before, BirthHabitat.dogCover(pos, true, leaves::contains), "single leaf");
+        leaves.add(overhead.north());
+        assertEquals(BirthHabitat.Bias.WOODLAND, BirthHabitat.dogCover(pos, true, leaves::contains), "compact crown");
+        assertEquals(BirthHabitat.Bias.NONE, BirthHabitat.dogCover(pos, false, leaves::contains));
+    }
+
+    @Test void wildDogCanopyChecksStayWithinTheBirthChunk() {
+        for (int x : new int[]{-17, -16, -1, 0, 8, 15}) {
+            var pos = new BlockPos(x, 80, x);
+            int[] reads = {0};
+            assertEquals(BirthHabitat.Bias.OPEN_SAVANNA, BirthHabitat.dogCover(pos, true, probe -> {
+                assertEquals(x >> 4, probe.getX() >> 4);
+                assertEquals(x >> 4, probe.getZ() >> 4);
+                assertTrue(probe.getY() >= 82 && probe.getY() <= 91);
+                reads[0]++;
+                return probe.equals(pos.above(11));
+            }));
+            assertTrue(reads[0] <= 254);
         }
     }
 

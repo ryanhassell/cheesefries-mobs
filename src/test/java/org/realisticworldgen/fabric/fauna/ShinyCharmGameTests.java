@@ -537,6 +537,24 @@ public class ShinyCharmGameTests {
                         "deer carrier mask " + mask + " roll " + roll);
             }
 
+            // Each narwhal would otherwise win the shoulder mark. A second charm never adds a residue.
+            for (int low : new int[]{18000, 11001, 17002, 20003, 7004}) {
+                var whale = org.realisticworldgen.fabric.PackIceLife.NARWHAL.create(level, EntitySpawnReason.NATURAL);
+                whale.setUUID(new UUID(0x714752, low));
+                whale.snapTo(pos);
+                var resident = (org.realisticworldgen.fabric.Narwhal) FormLifecycleGameTests.reload(h, whale);
+                ShinyCharm.onSpawn(level, resident);
+                FormLifecycleGameTests.checkNarwhalCoat(h, resident, -1, false);
+                ShinyCharm.onSpawn(level, whale);
+                int roll = low % 1000;
+                int expected = roll == 0 || mask != 0 && roll < 4 ? 15 : 9;
+                FormLifecycleGameTests.checkNarwhalCoat(h, whale, expected, false);
+                var saved = (org.realisticworldgen.fabric.Narwhal) FormLifecycleGameTests.reload(h, whale);
+                saved.setUUID(new UUID(0x714752, expected == 15 ? 4 : 0));
+                ShinyCharm.onSpawn(level, saved);
+                FormLifecycleGameTests.checkNarwhalCoat(h, saved, expected, false);
+            }
+
             // At each residue the adult would draw Pink feet and the calf would stay native.
             for (boolean calf : new boolean[]{false, true}) {
                 int[] lows = calf ? new int[]{1000, 1, 2, 3, 4} : new int[]{0, 83001, 50002, 5003, 9004};

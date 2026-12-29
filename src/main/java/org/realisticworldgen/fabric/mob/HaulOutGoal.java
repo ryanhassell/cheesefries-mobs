@@ -69,8 +69,20 @@ public class HaulOutGoal extends Goal {
     }
     @Override public void start() {
         resting=0;
-        point=Spots.jitter(new Spots.LevelEnv(mob.level()),spot,mob.getRandom(),LooseSpots.POINT_R);
+        var shore=new ShoreEntry(mob.level(),spot);
+        var target=Spots.jitter(shore,spot,mob.getRandom(),LooseSpots.POINT_R);
+        // At a narrow bank the point can be in air while a wall keeps the animal outside arrival range.
+        if(!fits(shore,target)) {
+            target=Vec3.atBottomCenterOf(spot);
+            if(!fits(shore,target)) {leave();return;}
+        }
+        point=target;
         approach=Spots.approach(mob,point,speed);
+    }
+    private boolean fits(ShoreEntry shore,Vec3 target) {
+        var box=mob.getBoundingBox().move(target.subtract(mob.position()));
+        for(var p:BlockPos.betweenClosed(box)) if(!shore.loaded(p)) return false;
+        return mob.level().noBlockCollision(mob,box);
     }
     @Override public void tick() {
         if(spot==null) return;

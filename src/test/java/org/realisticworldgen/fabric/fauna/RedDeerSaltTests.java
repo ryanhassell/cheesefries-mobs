@@ -26,12 +26,14 @@ class RedDeerSaltTests {
     private final BlockPos pile=new BlockPos(15,64,-16);
     private final HashMap<BlockPos,BlockState> cells=new HashMap<>();
     private BlockPos missing;
+    private int reads;
     private final LevelReader level=(LevelReader)Proxy.newProxyInstance(LevelReader.class.getClassLoader(),
             new Class<?>[]{LevelReader.class},(proxy,method,args)->{
         var p=(BlockPos)args[0];
         return switch(method.getName()) {
             case "hasChunkAt" -> !p.equals(missing);
             case "getBlockState" -> {
+                reads++;
                 assertNotEquals(missing,p);
                 yield cells.getOrDefault(p,(p.getY()<64?Blocks.DIRT:Blocks.AIR).defaultBlockState());
             }
@@ -127,6 +129,55 @@ class RedDeerSaltTests {
         assertNotNull(next);
         assertEquals(pile.east(),next.feet());
         next.release(book,deer);
+        assertEquals(0,book.size());
+    }
+
+    @Test void aSolitaryWaitUsesOnlyTheNearLegOfTheExistingStroll() {
+        var book=new Spots.Claims();
+        var deer=new UUID(1,2);
+        var seed=RandomSource.create(89);
+        var centre=Vec3.atBottomCenterOf(pile);
+        assertNull(RedDeerSalt.reserve(ground,centre,book,deer,seed,0,true));
+        assertEquals(72,reads,"36 columns at two possible salt heights");
+        for(var side:Direction.Plane.HORIZONTAL)for(int n=0;n<=3;n++) {
+            cells.clear();
+            var face=n==0?pile.below():pile;
+            cells.put(face,n==0?Blocks.CALCITE.defaultBlockState()
+                    :Blocks.SNOW.defaultBlockState().setValue(SnowLayerBlock.LAYERS,n));
+            var near=centre.relative(side,2);
+            var site=RedDeerSalt.reserve(ground,near,book,deer,seed,1,true);
+            assertNotNull(site);
+            assertEquals(face,site.salt());
+            assertEquals(n,site.layers());
+            assertTrue(Spots.arrived(near,site.stand(),Spots.NEAR));
+            site.release(book,deer);
+            // Still inside the reliably sampled second ring, but too far for direct steering.
+            var beyond=centre.relative(side,2.42).relative(side.getClockWise(),1.22);
+            assertNull(RedDeerSalt.reserve(ground,beyond,book,deer,seed,2,true));
+            assertEquals(0,book.size());
+            var ordinary=RedDeerSalt.reserve(ground,beyond,book,deer,seed,2);
+            assertNotNull(ordinary);
+            assertFalse(Spots.arrived(beyond,ordinary.stand(),Spots.NEAR));
+            ordinary.release(book,deer);
+        }
+    }
+
+    @Test void aNearbyFlankMustRemainLoadedAndWithinOneSteeringStep() {
+        var book=new Spots.Claims();
+        var deer=new UUID(2,4);
+        var seed=RandomSource.create(7);
+        var centre=Vec3.atBottomCenterOf(pile);
+        cells.put(pile,Blocks.SNOW.defaultBlockState());
+        cells.put(pile.south(2).below(),Blocks.AIR.defaultBlockState());
+        var close=centre.add(1.16,0,1.33);
+        var side=RedDeerSalt.reserve(ground,close,book,deer,seed,3,true);
+        assertNotNull(side);
+        assertEquals(pile.east(),side.feet());
+        side.release(book,deer);
+        missing=pile.east(2);
+        assertNull(RedDeerSalt.reserve(ground,close,book,deer,seed,4,true));
+        missing=null;
+        assertNull(RedDeerSalt.reserve(ground,centre.add(0,0,2),book,deer,seed,5,true));
         assertEquals(0,book.size());
     }
 }

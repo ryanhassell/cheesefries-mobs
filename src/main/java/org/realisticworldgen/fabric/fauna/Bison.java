@@ -158,8 +158,32 @@ public final class Bison extends Animal implements Herd,Mind.Holder,MobBehaviour
             if(entry.getGoal() instanceof NeedGoals.Forage)forage=entry;
         }
         goalSelector.addGoal(6,calfWallow=new BisonCalfWallowGoal(this));
-        goalSelector.addGoal(7,new WaterAvoidingRandomStrollGoal(this,STROLL,100));
+        goalSelector.addGoal(7,new Stroll());
         goalSelector.addGoal(8,new LookAtPlayerGoal(this,Player.class,8));
+    }
+
+    /** A short salt visit can replace a stroll. Higher priority movement still interrupts it. */
+    private final class Stroll extends WaterAvoidingRandomStrollGoal {
+        private boolean visiting;
+        Stroll() {super(Bison.this,STROLL,100);}
+        @Override public boolean canUse() {
+            visiting=salt.tryStep(Bison.this);
+            return visiting||super.canUse();
+        }
+        @Override public void start() {if(!visiting)super.start();}
+        @Override public boolean requiresUpdateEveryTick() {return visiting;}
+        @Override public boolean canContinueToUse() {
+            return visiting?salt.continuing(Bison.this):super.canContinueToUse();
+        }
+        @Override public void tick() {
+            if(visiting)salt.step(Bison.this);
+            else super.tick();
+        }
+        @Override public void stop() {
+            if(visiting)salt.stop(Bison.this);
+            else super.stop();
+            visiting=false;
+        }
     }
     /** What closes the ring: a wolf that is not somebody's. (A player is the mind's: the bunch runs.) */
     public static boolean wolfAfraid(Entity entity) {return entity instanceof Wolf wolf&&!wolf.isTame();}

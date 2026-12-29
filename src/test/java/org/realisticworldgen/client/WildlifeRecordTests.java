@@ -44,6 +44,16 @@ class WildlifeRecordTests {
         }
     }
 
+    @Test void narwhalStudyAppearsOnlyAfterSeeingTwoTusks() {
+        assertNull(WildlifeRecord.forEntry(entry("narwhal", "shiny", false)));
+        assertNull(WildlifeRecord.forEntry(entry("narwhal", "base", true)));
+        assertNull(WildlifeRecord.forEntry(entry("narwhal", "field_a", true)));
+        var study = WildlifeRecord.forEntry(entry("narwhal", "shiny", true));
+        assertEquals("pattern", study.kind());
+        assertTrue(study.account().contains("Greenland"));
+        assertTrue(study.account().contains("2025"));
+    }
+
     @Test void maraRiverRecordIsPrivateUntilThisSpecificRareIsSeen() {
         assertNull(WildlifeRecord.forEntry(entry("hippo", "shiny", false)));
         assertNull(WildlifeRecord.forEntry(entry("hippo", "field_a", true)));

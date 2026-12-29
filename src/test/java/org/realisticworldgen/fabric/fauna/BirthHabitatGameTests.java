@@ -159,6 +159,34 @@ public class BirthHabitatGameTests {
     }
 
     @GameTest
+    public void wildDogSavannaEdgesUseTheGeneratedCanopy(GameTestHelper h) {
+        var level = h.getLevel();
+        var origin = h.absolutePos(new BlockPos(2, 2, 2));
+        var at = new BlockPos((origin.getX() & ~15) + 8, origin.getY(), (origin.getZ() & ~15) + 8);
+        var dog = WildDogContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+        dog.snapTo(Vec3.atBottomCenterOf(at), 0, 0);
+        var biomes = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        var leaves = new java.util.HashSet<BlockPos>();
+        var chunk = new EmptyLevelChunk(level, dog.chunkPosition(), biomes.getOrThrow(Biomes.SAVANNA)) {
+            @Override public BlockState getBlockState(BlockPos pos) {
+                h.assertTrue(getPos().contains(pos), "canopy in another chunk");
+                return leaves.contains(pos) ? Blocks.ACACIA_LEAVES.defaultBlockState() : Blocks.AIR.defaultBlockState();
+            }
+        };
+        dog.setUUID(new UUID(10101, 10101 ^ 9));
+        h.assertTrue(ShinyCharm.localChoice(dog, null, chunk) == 1, "tan in open savanna");
+        leaves.add(at.above(5).east(2));
+        leaves.add(at.above(5).east(4));
+        h.assertTrue(ShinyCharm.localChoice(dog, null, chunk) == 2, "white spotting at the edge");
+        dog.setUUID(new UUID(10101, 10101 ^ 5));
+        h.assertTrue(ShinyCharm.localChoice(dog, null, chunk) == 1, "tan still common at the edge");
+        leaves.add(at.above(5));
+        h.assertTrue(ShinyCharm.localChoice(dog, null, chunk) == 2, "more white under the crown");
+        dog.discard();
+        h.succeed();
+    }
+
+    @GameTest
     public void generatedBighornUsesTheSuppliedBirthChunk(GameTestHelper h) {
         var level = h.getLevel();
         var sheep = BighornContent.TYPE.create(level, EntitySpawnReason.NATURAL);

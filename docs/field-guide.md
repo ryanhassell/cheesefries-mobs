@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 640 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 641 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -24,7 +24,7 @@ Use the following commands in chat. You can only see your own progress.
 
 * **One in a Thousand** unlocks on your first rare sighting.
 * **The Complete Field Guide** requires 583 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
-* **Against All Odds** requires all 57 rare forms. Of these, 46 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
+* **Against All Odds** requires all 58 rare forms. Of these, 47 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
 
@@ -41,6 +41,12 @@ Iron, copper and snow golems each have a single entry. Damage, oxidation and rem
 The short description points out what to look for. Enlarge a discovered animal and hover over its name for the story behind its markings. **Field sighting** describes an observed animal, **Local population** a look associated with a place, **Pattern study** a documented pattern and **Domestic coat** a color or marking recorded in domestic animals. A pattern can be common in one place and unusual elsewhere. Fantasy animals have their own lore.
 
 [Browse the online field records](https://fauna-minecraftia.reliableion7.chatgpt.site/#records) for photographs and studies. The [appearance list](../src/main/resources/data/realistic_worldgen/wildlife_appearances.tsv) gives the sources for individual markings. The [field accounts](../src/main/resources/data/realistic_worldgen/wildlife_records.tsv) put them in context.
+
+**Two-tusked narwhal.** Watch a pod surface at an opening in the ice. Look for two spirals growing from one upper jaw. If two narwhals cross tusks, wait for them to turn apart. The pair stays together on a two-tusked whale. The ordinary **Pale shoulder spot** sits just behind the head.
+
+A [study in Greenland](https://polarresearch.net/index.php/polar/article/view/8343) documented a young male with an 88 cm left tusk and a 68 cm right tusk. [Researchers studying nine two-tusked males](https://onlinelibrary.wiley.com/doi/full/10.1002/ece3.72376) found that eight had diets consistent with those of other narwhals in their area.
+
+Each new adult has one rare roll before the ordinary shoulder marking draw. Existing whales keep their tusks and markings. A sighting of the old rare color can count toward the base entry. The two-tusked form needs its own sighting.
 
 **Freckled pink hippo.** In September 2010, Will and Matt Burrard-Lucas [photographed a young hippo beside Kenya’s Mara River](https://blog.burrard-lucas.com/2010/09/rare-pink-hippo-discovered-in-the-masai-mara/). It had dark eyes and spots on its pink back. Look for clusters of gray freckles high on the back of a pink calf or adult. A brown hippo with pink patches just above the nails has the ordinary **Pink feet** marking.
 
@@ -158,7 +164,7 @@ The black tail tip marks a [stoat](https://www.woodlandtrust.org.uk/trees-woods-
 
 Study the [side of a gharial’s tail](https://onlinelibrary.wiley.com/doi/10.1111/j.1365-2664.2012.02189.x). A wide dark blotch near the body and a smaller one toward the tip distinguish this pattern in the book. Both the gharial and trader llama markings are ordinary discoveries.
 
-Check an adult Burrowing Owl’s back and folded wings for **White spotting**. [Some Burrowing Owls have whiter spots](https://www.allaboutbirds.org/guide/burrowing_owl/id) than others. Each new owl has a 1 in 16 chance of getting this ordinary plumage. [Chicks have plainer down](https://www.fws.gov/species/burrowing-owl-athene-cunicularia) and count toward the standard entry. Look again when the owl grows up to record its spots. Existing owls keep their appearance.
+Check an adult Burrowing Owl’s back and folded wings for **White spotting**. [Some Burrowing Owls have whiter spots](https://www.allaboutbirds.org/guide/burrowing_owl/id) than others. The usual chance is 1 in 16. [Warm grasslands](#where-to-look-for-local-markings) can raise it to about 3 in 32. [Chicks have plainer down](https://www.fws.gov/species/burrowing-owl-athene-cunicularia) and count toward the standard entry. Look again when the owl grows up to record its spots. Existing owls keep their appearance.
 
 Look between a Ptarmigan’s white wings for broken buff bars across a dark brown back. **Dark mottling** draws on [summer plumage in Rock Ptarmigan](https://www.allaboutbirds.org/guide/Rock_Ptarmigan/id/). A new bird has a 1 in 16 chance of this ordinary pattern, which returns each time it wears its adult summer coat. Chicks and adults in moulting or winter plumage count only toward the standard entry. If seasons are off, adults wear summer plumage. Existing birds keep their original coats.
 
@@ -238,7 +244,7 @@ Look for a star beside **Shiny** after a rare sighting. Rare coats have no extra
 
 For some animals, the [habitat](https://fauna-minecraftia.reliableion7.chatgpt.site/#habitat) where they first appear nudges the odds of their ordinary markings. You can still find each marking in other suitable habitats. Moving an animal across a boundary or loading an old world preserves its coat. Habitat leaves the shiny odds alone.
 
-- Look for African Wild Dogs with white spots across their flanks under tree cover. In open savanna, tan patches are more common.
+- Look for African Wild Dogs with white spots across their flanks under tree cover. In open savanna, tan patches are more common. Where acacias break up the grassland, both patterns turn up about equally often. This game rule draws on [a study of wild dog coats across open, mixed and wooded regions](https://discovery.ucl.ac.uk/id/eprint/10233056/1/Woodroffe_Wild%20dog%20coat%20colour%20UPDATED%2019Jun26.pdf#page=32).
 - At cooler woodland edges, look for opossums with White forefeet and pale ear tips. Warmer edges favor White cheeks with dark ears and toes. In worlds without planet climates, try birch forests for the first look and swamps for the second. These clues follow [regional differences in Virginia opossums](https://www.depts.ttu.edu/nsrl/publications/downloads/SP04.pdf#page=10).
 - In Windswept Forest, look for Tian Shan wild boars with pale faces and dark forelegs. This coat is a little more common there, though all three coats can occur together. The wooded slopes echo the [Tian Shan range of this regional form](https://www.iucn-wpsg.org/eurasian-wild-boar-detailed).
 - On planets with latitude, look for Yucatán spider monkeys in tropical forests between 16° and 22° N. Watch for silvery cheeks and brown hips. This game range draws on [the regional coat](https://treatment.plazi.org/GgServer/xhtml/313A88142A1DF338FF80FE73622DFAB5/10) and [forest groups at Punta Laguna](https://doi.org/10.1371/journal.pone.0062813).
@@ -248,6 +254,7 @@ For some animals, the [habitat](https://fauna-minecraftia.reliableion7.chatgpt.s
 - Search basalt flows for the Lava-field pika and badlands or slot canyons for the Slate desert bighorn.
 - Stoats usually have a white coat on snow or where it snows. The Chestnut coat is more common elsewhere.
 - On planets with latitude, try tundra from 70° N northward for White-faced muskoxen. Look for a cream forehead and a pale saddle. This game range draws on [herds in the Canadian Arctic islands and Greenland](https://scholarworks.alaska.edu/bitstream/11122/9423/1/Groves_P_1995.pdf#page=23). The amount of white varies between animals. Both coats can turn up elsewhere.
+- On planets with latitude, watch open, dry Plains between 25° and 30° N for adult Burrowing Owls with bright white spots on their backs and wings. Warm grassland here gives the spots a small boost. Both patterns occur throughout the range. This game region draws on the [whiter spotting of Florida Burrowing Owls](https://www.fnai.org/PDFs/FieldGuides/Athene_cunicularia_floridana.pdf) and their use of [open prairie and pasture](https://myfwc.com/wildlifehabitats/profiles/birds/owls/burrowing-owl/).
 - Watch cool, damp meadows at dusk for barn owls with russet breasts. On worlds without planet climate data, try Meadow or Heather Moor. [Barn owl research](https://doi.org/10.1111/geb.12870) links darker underparts to wetter, cooler climates.
 - On planets with latitude, look for black-bearded wildebeest in hot savannas from 15° S southward. Check the hair below the jaw. Pale beards still occur in the same herds. This game range draws on [blue wildebeest in southern Africa](https://static1.squarespace.com/static/583eea74be659429d12fb2a8/583f2909e48aee953d4ed3f3/583f28e8e48aee953d4ed0e9/1480534248766/wildebeest-status-wildebeest.pdf?format=original#page=13).
 - On planets with latitude, try hot savannas from 15° S southward for Shadow stripes. Look for faint brown bands between the black stripes on the flanks and rump. This game range reflects the [southern pattern in plains zebras](https://ielc.libguides.com/sdzg/factsheets/plains_zebra/characteristics). Zebras elsewhere can still show it.

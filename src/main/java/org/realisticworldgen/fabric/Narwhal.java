@@ -26,6 +26,7 @@ import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import org.realisticworldgen.fabric.fauna.RareCoat;
 import org.realisticworldgen.fabric.mob.BreathingHoleGoal;
 import org.realisticworldgen.fabric.mob.FollowLeaderGoal;
 import org.realisticworldgen.fabric.mob.Mind;
@@ -69,8 +70,7 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
     public enum Work {CRUISE,RISE,BREATHE,STUN,SPAR,ANSWER_LEFT,ANSWER_RIGHT}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Narwhal.class,EntityDataSerializers.BYTE);
     private static final EntityDataAccessor<Byte> PHASE=SynchedEntityData.defineId(Narwhal.class,EntityDataSerializers.BYTE);
-    /** WHETHER IT HAS A TUSK. Only some do -- it is a male's tooth -- and a pod in which every animal carried one
-     *  would be wrong in the one way a player can check at a glance, so it is decided once at spawn and sent. */
+    /** Ordinary zero-or-one tusk draw. The separate, synced rare decision can add a pair at first admission. */
     private static final EntityDataAccessor<Boolean> TUSKED=SynchedEntityData.defineId(Narwhal.class,EntityDataSerializers.BOOLEAN);
 
     /** What one has, and how fast it gets about. A narwhal is not fast; it is long. */
@@ -161,8 +161,9 @@ public final class Narwhal extends WaterAnimal implements Mind.Holder,MobBehavio
     }
     public Work working() {return Work.values()[Math.clamp(entityData.get(WORK),(byte)0,(byte)(Work.values().length-1))];}
     public float phase() {return entityData.get(PHASE)/100F;}
-    /** Whether this one carries the tusk. A male's tooth, so about half of a pod. */
-    public boolean tusked() {return entityData.get(TUSKED);}
+    /** The model and the journal share one saved result. Two tusks still give a single sweep. */
+    public boolean twinTusked() {return RareCoat.present(this);}
+    public boolean tusked() {return !isBaby()&&(entityData.get(TUSKED)||twinTusked());}
     private void setWork(Work next,float phase) {
         if(working()!=next) entityData.set(WORK,(byte)next.ordinal());
         byte hundredths=(byte)Math.clamp(Math.round(phase*100),0,100);

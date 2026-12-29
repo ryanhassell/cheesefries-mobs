@@ -58,6 +58,55 @@ public final class BirdHomeGameTests {
     }
 
     @GameTest
+    public void reloadedRobinFeedsItsOccupiedNursery(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var at=helper.absolutePos(HOME);
+        hedge(helper);
+        helper.setBlock(HOME.above(2),Blocks.OAK_PLANKS.defaultBlockState());
+        var cup=BirdContent.BIRD_NEST.defaultBlockState().setValue(BirdNestBlock.SPECIES,BirdEggs.Species.ROBIN);
+        var hollow=TreeHollowBlock.of(Blocks.OAK_LOG.defaultBlockState(),Direction.EAST,
+                TreeHollowBlock.Held.NEST,BirdEggs.Species.ROBIN);
+        for(var bed:java.util.List.of(cup,hollow)) {
+            level.setBlockAndUpdate(at,bed);
+            var chick=RobinContent.ROBIN.create(level,EntitySpawnReason.BREEDING);
+            chick.setAge(EggClock.CHICK_AGE);
+            chick.snapTo(Brood.pinAt(level,at,0).point());
+            helper.assertTrue(level.addFreshEntity(chick),"chick in nursery");
+            var parent=RobinContent.ROBIN.create(level,EntitySpawnReason.LOAD);
+            try {
+                parent.snapTo(bed==cup?Vec3.atBottomCenterOf(at)
+                        :Vec3.atBottomCenterOf(at.east()).add(-.18,TreeHollowBlock.floor(bed),0));
+                parent.setNest(at);
+                var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                parent.saveWithoutId(out);
+                var data=out.buildResult();
+                // Older saves carry the phase, home and food but no feeding counters.
+                data.putInt("NestPhase",NestingGoal.Phase.BROOD.ordinal());
+                data.putBoolean("Carry",true);
+                var back=RobinContent.ROBIN.create(level,EntitySpawnReason.LOAD);
+                back.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+                var goal=back.nestingPhase();
+                helper.assertTrue(goal.canUse(),"own hatchling does not displace its parent");
+                goal.start();
+                goal.tick();
+                helper.assertTrue(goal.phase()==NestingGoal.Phase.BROOD&&at.equals(back.nest())
+                        &&!back.carryingFood()&&chick.getAge()>EggClock.CHICK_AGE,"fed the resident chick");
+                var saved=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+                back.saveWithoutId(saved);
+                var continued=saved.buildResult();
+                helper.assertTrue(continued.getIntOr("NestBroodTicks",0)==NestingGoal.SIT_BEAT
+                        &&continued.getIntOr("NestBroodBeat",0)==NestingGoal.SIT_BEAT,"preserve the next feeding interval");
+                helper.assertTrue(level.getBlockState(at)==bed&&!NestClaims.claim(level,at,UUID.randomUUID(),null),
+                        "kept one occupied bed without laying another egg");
+            } finally {
+                NestClaims.release(level,at,parent.getUUID(),null);
+                chick.discard();
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void reloadedRobinDoesNotRefillAnIncubatingClutch(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(HOME);

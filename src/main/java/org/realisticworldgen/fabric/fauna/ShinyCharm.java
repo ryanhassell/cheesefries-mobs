@@ -56,6 +56,7 @@ import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.TypedEntityData;
 import org.realisticworldgen.fabric.Crab;
 import org.realisticworldgen.fabric.MuskOx;
+import org.realisticworldgen.fabric.Narwhal;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.planet.PlanetModel;
 
@@ -75,12 +76,20 @@ public final class ShinyCharm {
     // A saved miss and a hit on fresh-only field slots live outside both historical
     // 0..3 and Minecraft's 4..7. Neither is a possible UUID fallback.
     static final byte FRESH_BASE = 8, FRESH_FIELD_A = 9;
-    // A hippo's historical byte 3 meant a retired coat. A UUID alone, including
-    // a natural rare residue, must not assign a new skin to a resident.
-    private static final byte FRECKLED_HIPPO = 14;
+    // Both species once used 3 for a retired skin. Neither that byte nor an old
+    // UUID may reveal a new rare. Each rare has its own persistent wire value.
+    private static final byte FRECKLED_HIPPO = 14, TWO_TUSKS = 15;
     static byte hippoCoat(Byte value) {
+        return freshRareCoat(value, FRECKLED_HIPPO);
+    }
+
+    static byte narwhalCoat(Byte value) {
+        return freshRareCoat(value, TWO_TUSKS);
+    }
+
+    private static byte freshRareCoat(Byte value, byte rare) {
         if (value == null) return 0;
-        if (value == FRECKLED_HIPPO) return SHINY;
+        if (value == rare) return SHINY;
         return value == FRESH_FIELD_A ? FRESH_FIELD_A : 0;
     }
 
@@ -188,6 +197,7 @@ public final class ShinyCharm {
     static byte coat(Entity entity, boolean legacy) {
         var value = stored(entity);
         if (entity instanceof Hippo) return hippoCoat(value);
+        if (entity instanceof Narwhal) return narwhalCoat(value);
         if (entity instanceof TropicalFish) return Clownfish.host(entity) ? Clownfish.decode(value) : 0;
         if (WildlifeMorphs.minecraft(entity)) return atAge(entity, wire(entity).decode(value));
         if (value != null && freshField(entity)) {
@@ -240,6 +250,7 @@ public final class ShinyCharm {
 
     private static byte encoded(Entity entity, byte choice) {
         if (entity instanceof Hippo && choice == SHINY) return FRECKLED_HIPPO;
+        if (entity instanceof Narwhal && choice == SHINY) return TWO_TUSKS;
         return WildlifeMorphs.minecraft(entity) ? wire(entity).encode(choice) : choice;
     }
 
@@ -319,8 +330,12 @@ public final class ShinyCharm {
 
     // A common field coat uses a different draw from rarity. Each enabled slot
     // gets one of sixteen outcomes. Missing slots leave the original appearance.
+    private static int fieldBits(UUID id) {
+        return (int) mix(id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 23));
+    }
+
     private static int fieldDraw(UUID id) {
-        return (int) (mix(id.getMostSignificantBits() ^ Long.rotateLeft(id.getLeastSignificantBits(), 23)) & 15);
+        return fieldBits(id) & 15;
     }
 
     // Only formerly unmarked zebras enter the new draw. Leave the entire charm
@@ -392,7 +407,18 @@ public final class ShinyCharm {
         return FRESH_BASE;
     }
 
+    // Keep both halves of the original spotted slot. Only half of the next
+    // plain slot can gain spots, outside the reserved natural and charm draws.
+    static byte burrowingOwlChoice(UUID id, BooleanSupplier prairie) {
+        int bits = fieldBits(id);
+        if ((bits & 15) == 0) return FRESH_FIELD_A;
+        return (bits & 31) == 1 && standardFieldCandidate(id) && prairie.getAsBoolean()
+                ? FRESH_FIELD_A : FRESH_BASE;
+    }
+
     private static byte freshFieldChoice(Entity animal, ServerLevelAccessor world, ChunkAccess generated) {
+        if (animal instanceof BurrowingOwl owl) return burrowingOwlChoice(owl.getUUID(),
+                () -> BirthHabitat.owlPrairie(owl, world, generated));
         if (animal instanceof PlainsZebra) return zebraChoice(animal.getUUID(),
                 () -> BirthHabitat.southernSavanna(MobSpawns.planet(world), animal.blockPosition()));
         if (animal instanceof Crab) return crabChoice(animal.getUUID(), world, generated, animal.blockPosition());
@@ -402,7 +428,8 @@ public final class ShinyCharm {
                     generated, animal.blockPosition(), world.getSeaLevel());
             return stoatChoice(animal.getUUID(), snow);
         }
-        return generatedFieldChoice(animal.getUUID(), generated != null && (animal instanceof RedDeer || animal instanceof Hippo));
+        return generatedFieldChoice(animal.getUUID(), generated != null
+                && (animal instanceof RedDeer || animal instanceof Hippo || animal instanceof Narwhal));
     }
 
     static byte dwarfChoice(UUID id, boolean fynbos) {

@@ -314,7 +314,7 @@ final class FaunaStudies {
                     s -> s.isInWater = true);
             case "musk_ox" -> pose(new MuskOxModel(MuskOxModel.createBodyLayer().bakeRoot()), new MuskOxRenderState());
             case "narwhal" -> pose(new NarwhalModel(NarwhalModel.createBodyLayer().bakeRoot()), new NarwhalRenderState(),
-                    s -> { s.isInWater = true; s.tusked = true; });
+                    s -> { s.isInWater = true; s.tusked = true; s.twinTusked = "shiny".equals(form); });
             case "newt" -> pose(new NewtModel(NewtModel.createBodyLayer().bakeRoot()), new NewtRenderState());
             case "oarfish" -> pose(new OarfishRenderer.Model(OarfishRenderer.Model.layer().bakeRoot()), new OarfishRenderer.State(),
                     s -> s.isInWater = true);

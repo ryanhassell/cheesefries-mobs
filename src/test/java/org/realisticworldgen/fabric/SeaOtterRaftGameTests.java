@@ -64,6 +64,41 @@ public class SeaOtterRaftGameTests {
     }
 
     @GameTest
+    public void seaOtterFitsBetweenBankWalls(GameTestHelper helper) {
+        try(var pool=new Pool(helper,45)) {
+            var o=pool.add(0,0);
+            var bank=pool.at.east();
+            var floor=pool.level.getBlockState(bank.below());
+            var goal=new HaulOutGoal(o,1,4,900,1) {
+                @Override protected boolean wantsToHaulOut() {return true;}
+            };
+            try {
+                pool.level.setBlock(bank.below(),Blocks.STONE.defaultBlockState(),18);
+                pool.level.setBlock(bank,Blocks.AIR.defaultBlockState(),18);
+                pool.level.setBlock(bank.north(),Blocks.STONE.defaultBlockState(),18);
+                pool.level.setBlock(bank.south(),Blocks.STONE.defaultBlockState(),18);
+                helper.assertTrue(goal.canUse(),"one dry opening at the waterline");
+                o.getRandom().setSeed(38L); // The first offset would put the otter through the north wall.
+                goal.start();
+                goal.tick();
+                var move=o.getMoveControl();
+                helper.assertTrue(move.hasWanted(),"kept the usable bank");
+                var target=new Vec3(move.getWantedX(),move.getWantedY(),move.getWantedZ());
+                var box=o.getBoundingBox().move(target.subtract(o.position()));
+                helper.assertTrue(bank.equals(BlockPos.containing(target))&&pool.level.noBlockCollision(o,box),
+                        "the whole otter must fit at the landing point");
+                o.snapTo(target);
+                goal.tick();
+                helper.assertTrue(goal.hauledOut(),"settled on the clear bank");
+            } finally {
+                goal.stop();
+                pool.level.setBlock(bank.below(),floor,18);
+            }
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void seaOtterAbandonsAnIcedLanding(GameTestHelper helper) {
         try(var pool=new Pool(helper,45)) {
             var o=pool.add(0,0);

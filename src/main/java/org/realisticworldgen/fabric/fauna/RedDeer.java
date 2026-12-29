@@ -268,8 +268,11 @@ public final class RedDeer extends Animal implements Mind.Holder,Herd,MobBehavio
     }
 
     boolean freeForSalt() {
+        // The wish for company rises even on an empty meadow. A deer with
+        // nobody to follow can still taste salt within a short step.
         return !isBaby()&&undisturbed()&&!rutNow&&castTimer==0&&beat==null&&roar<0
-                &&doing==MobBehaviour.Doing.IDLE&&mind().need()==Mind.Need.NONE
+                &&doing==MobBehaviour.Doing.IDLE&&(mind().need()==Mind.Need.NONE
+                    ||mind().wants(Mind.Need.COMPANY)&&leader()==null)
                 &&Math.abs(getScale()-(male()?1F:HIND_SCALE))<.001F;
     }
 

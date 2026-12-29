@@ -2452,6 +2452,31 @@ class JournalCoatTests {
         assertEquals(6, right);
     }
 
+    @Test void twoTusksUseTheirOwnAdultDrawingInTheJournalAndWorld() throws IOException {
+        var rare = WildlifeMorphs.skinPalette("narwhal", "shiny");
+        var host = NarwhalRenderer.TEXTURE;
+        assertEquals(host, FaunaStudies.body("narwhal", "shiny").texture());
+        assertNull(MorphTextures.paintedId(Identifier.withDefaultNamespace(host.getPath()), rare));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/other/narwhal.png"), rare));
+        assertNull(MorphTextures.paintedId(host.withPath("textures/entity/narwhal_young.png"), rare));
+        var sheet = MorphTextures.paintedId(host, rare);
+        assertEquals("realistic_worldgen:textures/coat/narwhal/narwhal.png", sheet.toString());
+        var base = open(host);
+        var shoulder = open(MorphTextures.paintedId(host, WildlifeMorphs.skinPalette("narwhal", "field_a")));
+        var twin = open(sheet);
+        assertEquals(128, twin.getWidth());
+        assertEquals(128, twin.getHeight());
+        int distinct = 0;
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int original = base.getRGB(x, y), pixel = twin.getRGB(x, y);
+            assertEquals(original >>> 24, pixel >>> 24);
+            if (pixel == original) continue;
+            assertEquals(255, pixel >>> 24);
+            if (pixel != shoulder.getRGB(x, y)) distinct++;
+        }
+        assertTrue(distinct > 40, "visible markings separate from both ordinary looks");
+    }
+
     @Test void narwhalShoulderMarksStayOnTheTwoSidesAndBackOfTheGuideHost() throws IOException {
         var ink = WildlifeMorphs.skinPalette("narwhal", "field_a");
         var host = NarwhalRenderer.TEXTURE;

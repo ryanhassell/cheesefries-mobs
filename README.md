@@ -1,10 +1,24 @@
-# Cheesefries’ Mobs 0.62.143
+# Cheesefries’ Mobs 0.62.145
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Look for a **Two-tusked narwhal** at an opening in the ice. Both spirals grow from the same animal. The second tusk is slightly shorter, and the pair moves together. [Fauna Minecraftia](docs/field-guide.md) now tracks 583 ordinary and 58 rare appearances across 259 species. Existing narwhals keep their appearance.
+
+Leave a thin layer of salt on firm, dry ground near a calm adult bison and take a few steps back. It may walk over for a lick. Robins that reload while tending chicks can resume feeding them in a nest or a lined tree hollow.
+
+## Earlier changes in r160
+
+Barn owls, snowy owls and squirrels have new care notes in Fauna Minecraftia. Small screens keep the animal name, treat hearts and field clues legible.
+
+On planets with latitude enabled, look for black-bearded wildebeest in hot southern savannas and silvery-cheeked spider monkeys in northern tropical forests. Existing animals keep their coats and rare odds stay the same.
+
+Aardvarks remember their home at the edge of loaded terrain. Burrow users handle unloaded entrances more safely. Grey seals check for ice before diving and sea otters give up on blocked landing spots.
+
+## Earlier changes in r159
 
 New wild boars in windswept forests have a slightly better chance of the pale Tian Shan coat. Existing boars keep their coats. Rare odds are unchanged.
 
@@ -394,9 +408,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.143 and World Generator 0.15.143. Biomes 0.6.143 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.145 and World Generator 0.15.145. Biomes 0.6.145 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.143.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.145.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -468,7 +482,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.143 · World Generator 0.15.143 · Biomes 0.6.143 · Mobs 0.62.143 · Weather & Effects 0.1.143
+Core 0.14.145 · World Generator 0.15.145 · Biomes 0.6.145 · Mobs 0.62.145 · Weather & Effects 0.1.145
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>

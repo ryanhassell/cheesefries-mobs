@@ -756,9 +756,32 @@ class WildlifeMigrationTests {
         checkRetiredSlots("marmot");
     }
 
-    @Test void oldNarwhalPinsDoNotAwardTheAdultSpots() throws Exception {
+    @Test void anOldNarwhalColorCannotRevealSpotsOrTwoTusks() throws Exception {
         checkFreshEntry("narwhal");
         checkRetiredSlots("narwhal");
+        String key = "narwhal.shiny";
+        var history = loaded("rare_sightings", "narwhal", FIRST);
+        var plan = WildlifeMigration.plan(loaded("field_guide"), history, WildlifeMorphs.forms(),
+                Locations.EMPTY.first(key, HOME), WildlifeMigration.WITHHELD_RARE);
+        assertEquals(Set.of("narwhal.base"), plan.ordinary());
+        assertTrue(plan.rare().isEmpty());
+        assertEquals(HOME, plan.places().positions().get("narwhal.base"));
+        assertTrue(history.getCriterion("narwhal").isDone());
+        assertEquals("", plan.places().row(key, true).dimension());
+        var active = loaded("rare_sightings_v2", "hippo", FIRST);
+        assertTrue(active.getCriterion("hippo").isDone());
+        assertFalse(active.getCriterion("narwhal").isDone());
+        assertTrue(active.grantProgress("narwhal"));
+        String fresh = WildlifeMigration.locationKey(key);
+        assertEquals("v2:narwhal.shiny", fresh);
+        var found = plan.places().first(fresh, FAR);
+        var saved = Locations.CODEC.encodeStart(JsonOps.INSTANCE, found).getOrThrow();
+        var restored = Locations.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow();
+        assertEquals(HOME, restored.positions().get(key));
+        assertEquals(FAR, restored.positions().get(fresh));
+        assertEquals(new WildlifePages.Row(key, true, FAR.dimension().toString(), FAR.x(), FAR.z()),
+                restored.row(key, true));
+        assertEquals("", restored.row(key, false).dimension());
     }
 
     @Test void retiredPlatypusColorsCannotRevealTheMottledBill() throws Exception {

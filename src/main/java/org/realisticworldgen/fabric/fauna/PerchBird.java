@@ -511,6 +511,9 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     public NestingGoal nestingPhase() {return nesting;}
     /** The nesting phase ordinal the bird was saved in (the nest program reads it to resume). */
     public int savedPhase() {return savedPhase;}
+    public boolean savedBrood() {
+        return nesting!=null&&nestAt!=null&&savedPhase==NestingGoal.Phase.BROOD.ordinal()&&kind().species().cupNester();
+    }
     /** Same resume hint as a save during SIT when the home chunk unloads first. */
     public void rememberIncubation() {savedPhase=NestingGoal.Phase.SIT.ordinal();}
 
@@ -550,8 +553,11 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         if(nestAt!=null) {output.putInt("NestX",nestAt.getX());output.putInt("NestY",nestAt.getY());output.putInt("NestZ",nestAt.getZ());}
         if(mate!=null) {output.putLong("MateHi",mate.getMostSignificantBits());output.putLong("MateLo",mate.getLeastSignificantBits());}
         // A second save can precede the first site check. setNest clears this hint on claim or release.
-        boolean pending=nestAt!=null&&savedPhase==NestingGoal.Phase.SIT.ordinal();
-        output.putInt("NestPhase",nesting==null||pending?savedPhase:nesting.phase().ordinal());
+        boolean pending=nestAt!=null&&(savedPhase==NestingGoal.Phase.SIT.ordinal()||savedBrood());
+        int phase=nesting==null||pending?savedPhase:nesting.phase().ordinal();
+        output.putInt("NestPhase",phase);
+        if(nesting!=null&&phase==NestingGoal.Phase.BROOD.ordinal()&&kind().species().cupNester())
+            nesting.saveBrood(output);
         output.putBoolean("Carry",carryingFood());
         if(wildAmbient) output.putBoolean("WildAmbient",true);
     }
@@ -562,6 +568,7 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
         long hi=input.getLongOr("MateHi",0),lo=input.getLongOr("MateLo",0);
         mate=(hi|lo)==0?null:new UUID(hi,lo);
         savedPhase=input.getIntOr("NestPhase",0);
+        if(savedBrood()) nesting.loadBrood(input);
         entityData.set(CARRY,input.getBooleanOr("Carry",false));
         // A pre-existing save does not identify player-placed birds. Keep every unmarked one.
         wildAmbient=input.getBooleanOr("WildAmbient",false);
