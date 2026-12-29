@@ -34,6 +34,30 @@ public final class BirdHomeGameTests {
     }
 
     @GameTest
+    public void incubatingRobinWaitsForUnloadedHome(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var here=helper.absolutePos(HOME);
+        var away=here.east(4096);
+        helper.assertTrue(!level.hasChunkAt(away)&&level.getWorldBorder().isWithinBounds(away),"unloaded home fixture");
+        var parent=RobinContent.ROBIN.create(level,EntitySpawnReason.NATURAL);
+        parent.snapTo(Vec3.atBottomCenterOf(here));
+        parent.setNest(away);
+        var out=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        parent.saveWithoutId(out);
+        var data=out.buildResult();
+        data.putInt("NestPhase",NestingGoal.Phase.SIT.ordinal());
+        var loaded=RobinContent.ROBIN.create(level,EntitySpawnReason.LOAD);
+        loaded.load(TagValueInput.create(ProblemReporter.DISCARDING,level.registryAccess(),data));
+        boolean eligible=loaded.nestingPhase().canUse();
+        helper.assertTrue(away.equals(loaded.nest()),"incubating parent keeps the clutch address while its chunk is missing");
+        helper.assertTrue(!eligible&&!loaded.sitting()&&!level.hasChunkAt(away),"no movement lock or forced load");
+        var again=TagValueOutput.createWithContext(ProblemReporter.DISCARDING,level.registryAccess());
+        loaded.saveWithoutId(again);
+        helper.assertTrue(again.buildResult().getIntOr("NestPhase",-1)==NestingGoal.Phase.SIT.ordinal(),"save while waiting");
+        helper.succeed();
+    }
+
+    @GameTest
     public void reloadedRobinDoesNotRefillAnIncubatingClutch(GameTestHelper helper) {
         var level=helper.getLevel();
         var at=helper.absolutePos(HOME);

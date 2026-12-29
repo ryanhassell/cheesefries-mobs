@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Minnow;
+import org.realisticworldgen.fabric.fauna.BucketFishSize;
 
 /** SMALL FAUNA 2.5 (SF-25). Draws the minnow with the picked look A ({@link MinnowModel}, five parts) in
  *  {@code textures/entity/minnow/minnow.png}, and in {@code minnow_flash.png} (the silver rows near white) while the fish is
@@ -56,7 +57,7 @@ public final class MinnowRenderer extends MobRenderer<Minnow,MinnowRenderState,M
     @Override public Identifier getTextureLocation(MinnowRenderState state) {return skinOf(state);}
     @Override public MinnowRenderState createRenderState() {return new MinnowRenderState();}
     @Override protected void scale(MinnowRenderState state,PoseStack poseStack) {
-        float s=scaleOf(state.individual);
+        float s=scaleOf(state.bucketSizeSample>=0?state.bucketSizeSample:state.individual);
         poseStack.scale(s,s,s);
     }
     @Override protected void setupRotations(MinnowRenderState state,PoseStack poseStack,float bodyRot,float scale) {
@@ -65,6 +66,7 @@ public final class MinnowRenderer extends MobRenderer<Minnow,MinnowRenderState,M
     }
     @Override public void extractRenderState(Minnow entity,MinnowRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.bucketSizeSample=BucketFishSize.captured(entity);
         fill(state,state.walkAnimationPos,entity.swim(),Mth.lerp(partialTicks,entity.burstO,entity.burst),
                 Mth.wrapDegrees(entity.yBodyRot-entity.yBodyRotO),entity.school(),entity.individual());
     }

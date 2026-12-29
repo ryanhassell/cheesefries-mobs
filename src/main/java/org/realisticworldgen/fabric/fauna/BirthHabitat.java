@@ -25,6 +25,8 @@ import org.realisticworldgen.fabric.Squirrel;
 /** A local bias at first insertion. A saved coat never depends on the animal's current position. */
 final class BirthHabitat {
     private static final Identifier FYNBOS = Identifier.fromNamespaceAndPath("realistic_worldgen", "fynbos");
+    private static final Identifier HEATHER_MOOR = Identifier.fromNamespaceAndPath("realistic_worldgen", "heather_moor");
+    private static final Identifier RAINBOW_MOUNTAINS = Identifier.fromNamespaceAndPath("realistic_worldgen", "rainbow_mountains");
     private static final Identifier PAHOEHOE = Identifier.fromNamespaceAndPath("realistic_worldgen", "pahoehoe_basalt");
     private BirthHabitat() {}
 
@@ -34,7 +36,7 @@ final class BirthHabitat {
         NONE(0, 0), OPEN_SAVANNA(12, 2), WOODLAND(2, 13),
         SPRUCE(13, 0), RED_SOIL(14, 0), GRAY_SOIL(0, 14),
         LAVA_FIELD(12, 0), DESERT_RANGE(8, 0),
-        COOL_HEDGE(8, 0), WARM_HEDGE(0, 8);
+        COOL_HEDGE(8, 0), WARM_HEDGE(0, 8), DRY_PUNA(6, 0);
 
         private final int first, second;
         Bias(int first, int second) {
@@ -114,6 +116,8 @@ final class BirthHabitat {
             return biome(chunk, pos).unwrapKey().map(BirthHabitat::opossum).orElse(Bias.NONE);
         }
         var habitat = biome(chunk, pos);
+        if (animal instanceof Vicuna)
+            return habitat.unwrapKey().map(BirthHabitat::vicuna).orElse(Bias.NONE);
         if (animal instanceof Bighorn)
             return habitat.unwrapKey().map(BirthHabitat::bighorn).orElse(Bias.NONE);
         if (animal instanceof Squirrel) {
@@ -127,6 +131,37 @@ final class BirthHabitat {
                     || habitat.is(Biomes.WINDSWEPT_SAVANNA)) return Bias.OPEN_SAVANNA;
         }
         return Bias.NONE;
+    }
+
+    // Only the first four native UUID buckets can gain a rufous breast.
+    static boolean barnCandidate(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 4;
+    }
+
+    static boolean coolMeadow(ResourceKey<Biome> habitat) {
+        return habitat == Biomes.MEADOW || HEATHER_MOOR.equals(habitat.identifier());
+    }
+
+    static boolean coolMeadow(org.realisticworldgen.planet.PlanetModel planet, int x, int z) {
+        // meadowColumn already checks the owl's moisture, relief and temperature bounds.
+        return MobSpawns.meadowColumn(planet, x, z) && MobSpawns.thermal(planet, x, z) < 0;
+    }
+
+    static boolean rufousBreast(HuntingOwl owl, ServerLevel level, ChunkAccess generated) {
+        if (owl.snowy() || !owl.claimFreshCoat() || !barnCandidate(owl.getUUID())) return false;
+        var pos = owl.blockPosition();
+        var chunk = local(level, generated, pos);
+        if (chunk == null) return false;
+        var planet = MobSpawns.planet(owl.level());
+        if (planet != null) return coolMeadow(planet, pos.getX(), pos.getZ());
+        return biome(chunk, pos).unwrapKey().map(BirthHabitat::coolMeadow).orElse(false);
+    }
+
+    // Two dry highland habitats already support vicuñas. The wetter páramo
+    // and ordinary mountain meadows keep the usual mix.
+    static Bias vicuna(ResourceKey<Biome> habitat) {
+        return habitat == FaunaBiomes.SALAR || RAINBOW_MOUNTAINS.equals(habitat.identifier())
+                ? Bias.DRY_PUNA : Bias.NONE;
     }
 
     // Only the ends of the existing hedge range. The first (historically "warm")

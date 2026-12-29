@@ -13,4 +13,5 @@ public final class SculpinRenderState extends LivingEntityRenderState {
     public float fins=1;
     /** A number of its own, 0 to 1 (from the UUID), that puts its fins, its tail and its breath out of step with the next. */
     public float individual;
+    public float bucketSizeSample=-1;
 }

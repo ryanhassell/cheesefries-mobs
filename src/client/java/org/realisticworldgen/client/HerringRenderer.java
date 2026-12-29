@@ -8,6 +8,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Herring;
+import org.realisticworldgen.fabric.fauna.BucketFishSize;
 
 /** SMALL FAUNA SF-10 look B, installed by SF-29. Draws a herring with {@link HerringModel}: the silver skin, and the FLASH skin
  *  (the same net, the flank near white) while the flash of a turn is above .5. The entity has no colour variants.
@@ -44,7 +45,7 @@ public final class HerringRenderer extends MobRenderer<Herring,HerringRenderStat
     @Override public Identifier getTextureLocation(HerringRenderState state) {return texture(state.flash);}
     @Override public HerringRenderState createRenderState() {return new HerringRenderState();}
     @Override protected void scale(HerringRenderState state,PoseStack poseStack) {
-        float s=scaleOf(state.individual);
+        float s=scaleOf(state.bucketSizeSample>=0?state.bucketSizeSample:state.individual);
         poseStack.scale(s,s,s);
     }
     @Override protected void setupRotations(HerringRenderState state,PoseStack pose,float bodyRot,float scale) {
@@ -56,6 +57,7 @@ public final class HerringRenderer extends MobRenderer<Herring,HerringRenderStat
     }
     @Override public void extractRenderState(Herring entity,HerringRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.bucketSizeSample=BucketFishSize.captured(entity);
         fill(state,entity.swim(),entity.flee(),entity.bank(partialTicks),entity.inWater(),entity.individual());
     }
 }

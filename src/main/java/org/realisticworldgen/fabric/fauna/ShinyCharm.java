@@ -104,6 +104,7 @@ public final class ShinyCharm {
         rescued = AttachmentRegistry.create(Identifier.parse("realistic_worldgen:rescued_horse"),
                 builder -> builder.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.all()));
         ShoulderCoats.install();
+        BucketFishSize.install();
         // Vanilla statue loot only includes the name. Retain the finish when
         // mining and moving a statue, including weathered and waxed blocks.
         var statues = new HashSet<ResourceKey<LootTable>>();
@@ -164,7 +165,7 @@ public final class ShinyCharm {
     }
 
     // Barn and snowy owls share their Java class. Only the snowy owl uses a
-    // new persistent field draw. Barn owls keep their two original UUID slots.
+    // new persistent field draw. Barn owls store only a local change to their original UUID result.
     private static boolean freshFieldHost(Entity entity) {
         return entity instanceof FreshFieldHost && (!(entity instanceof HuntingOwl owl) || owl.snowy());
     }
@@ -413,8 +414,9 @@ public final class ShinyCharm {
     public static void insertGenerated(ServerLevelAccessor level, Entity animal, Runnable insert) {
         // These new field coats have no UUID fallback after the proto record is loaded.
         boolean fieldHost = (freshFieldHost(animal) && admitsField(animal)) || animal instanceof Gharial;
+        boolean barn = animal instanceof HuntingOwl owl && !owl.snowy();
         if (level instanceof WorldGenRegion region && saved != null && !(animal instanceof TropicalFish)
-                && (WildlifeMorphs.minecraft(animal) || fieldHost || animal instanceof DwarfChameleon
+                && (WildlifeMorphs.minecraft(animal) || fieldHost || barn || animal instanceof DwarfChameleon
                     || animal instanceof LocalHost host && !host.restoredLocalCoat())
                 && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && !restoredMount(animal)
                 && WildlifeMorphs.canRoll(animal)
@@ -423,7 +425,13 @@ public final class ShinyCharm {
                 && !(chunk instanceof ImposterProtoChunk)) {
             byte choice;
             if (animal instanceof LocalHost) choice = localChoice(animal, null, chunk);
-            else if (animal instanceof DwarfChameleon dwarf) {
+            else if (barn) {
+                if (!BirthHabitat.rufousBreast((HuntingOwl) animal, null, chunk)) {
+                    insert.run();
+                    return;
+                }
+                choice = 1;
+            } else if (animal instanceof DwarfChameleon dwarf) {
                 if (!dwarf.claimFreshCoat()) {
                     insert.run();
                     return;
@@ -522,6 +530,10 @@ public final class ShinyCharm {
                 remember(animal, localChoice(animal, level, null));
             return;
         }
+        if (animal instanceof HuntingOwl owl && !owl.snowy()) {
+            if (WildlifeMorphs.canRoll(owl) && BirthHabitat.rufousBreast(owl, level, null)) remember(owl, (byte) 1);
+            return;
+        }
         boolean freshOnly = freshField(animal) && admitsField(animal);
         // Restored fish keep their old UUID-only result even in the charm window.
         if (freshOnly || animal instanceof BrookTrout || animal instanceof ReefShark || animal instanceof Catfish) {
@@ -591,6 +603,7 @@ public final class ShinyCharm {
     }
 
     public static void saveBucket(Mob mob, ItemStack stack) {
+        BucketFishSize.save(mob, stack);
         if (saved == null || (!WildlifeMorphs.hasRoll(mob) && !(mob instanceof Canary))) return;
         if (mob instanceof TropicalFish) {
             // The native dye components are copied onto the stack only after this hook.
@@ -625,6 +638,7 @@ public final class ShinyCharm {
     }
 
     public static void loadBucket(Mob mob, CompoundTag tag) {
+        BucketFishSize.load(mob, tag);
         // Only MobBucketItem.spawn has the original stack to validate all three components.
         if (mob instanceof TropicalFish) return;
         if (mob instanceof Canary bird) {

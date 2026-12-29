@@ -88,7 +88,9 @@ public final class WormRain {
         int count=0;
         for(int i=0;i<20&&near.size()<LOCAL_LIMIT&&count<2;i++) {
             var q=at.offset(level.getRandom().nextInt(25)-12,0,level.getRandom().nextInt(25)-12);
-            if(!level.hasChunkAt(q)||!shower.damp(q,now))continue;
+            // Terrain can load before its entities. A worm added there may be invisible
+            // to the next player's local count, allowing the same spot to exceed the cap.
+            if(!shower.damp(q,now)||!level.hasChunkAt(q)||!level.isPositionEntityTicking(q))continue;
             var pos=level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING,q);
             double dist=pos.distSqr(at);
             if(dist<9||dist>196||Math.abs(pos.getY()-at.getY())>6||!exposedSoil(level,pos)

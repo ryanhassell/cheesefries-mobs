@@ -2573,6 +2573,70 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void southernVicunaKeepsItsBirthCoatThroughGrowthAndShearing(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(3, 2, 3));
+        var center = ChunkPos.containing(pos);
+        var mother = VicunaContent.VICUNA.create(level, EntitySpawnReason.NATURAL);
+        mother.setMale(false);
+        for (String path : java.util.List.of("salar", "rainbow_mountains", "paramo")) {
+            // Supply just the named biome, even when the separate biomes pack is absent.
+            var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                    net.minecraft.resources.Identifier.fromNamespaceAndPath("realistic_worldgen", path));
+            var habitat = net.minecraft.core.Holder.Reference.createStandAlone(
+                    new net.minecraft.core.HolderOwner<net.minecraft.world.level.biome.Biome>() {}, key);
+            var chunk = new ProtoChunk(center, UpgradeData.EMPTY, level,
+                    PalettedContainerFactory.create(level.registryAccess()), null) {
+                @Override public net.minecraft.core.Holder<net.minecraft.world.level.biome.Biome> getBiome(int x, int y, int z) {
+                    return habitat;
+                }
+            };
+            var holder = new GenerationChunkHolder(center) {
+                @Override public ProtoChunk getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+                @Override protected void addSaveDependency(java.util.concurrent.CompletableFuture<?> future) {}
+                @Override public int getTicketLevel() { return 0; }
+                @Override public int getQueueLevel() { return 0; }
+            };
+            var cache = StaticCache2D.<GenerationChunkHolder>create(center.x(), center.z(), 0, (x, z) -> holder);
+            var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
+            var sire = VicunaContent.VICUNA.create(level, EntitySpawnReason.NATURAL);
+            sire.setMale(true);
+            var cria = (Vicuna) mother.getBreedOffspring(level, sire);
+            cria.setBaby(true);
+            cria.snapTo(Vec3.atBottomCenterOf(pos));
+            cria.setUUID(new UUID(1000 ^ 5, 1000));
+            h.assertTrue(ExtraCoats.ordinary(cria.getUUID()) == 0 && !WildlifeMorphs.eligible(cria), "plain control");
+            for (int raw : new int[]{-1, 0, 1, 2, 3}) {
+                var old = (Vicuna) withOldCoat(h, cria, raw);
+                ShinyCharm.onSpawn(level, old);
+                h.assertTrue(old.restoredLocalCoat() && savedFieldCoat(h, old) == raw && !RareCoat.present(old)
+                        && WildlifeJournal.form("vicuna", old).equals(raw == 1 ? "warm" : "base"), "old coat " + raw);
+            }
+            ShinyCharm.insertGenerated(region, cria, () -> region.addFreshEntityWithPassengers(cria));
+            var row = chunk.getEntities().getFirst();
+            h.assertTrue(savedFieldCoat(h, cria) == -1 && mother.getUUID().toString().equals(row.getStringOr("Mother", "")),
+                    "only the generated record is marked and the mother is retained");
+            var animal = VicunaContent.VICUNA.create(level, EntitySpawnReason.LOAD);
+            animal.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), row));
+            ShinyCharm.onSpawn(level, animal);
+            String expected = path.equals("paramo") ? "base" : "warm";
+            h.assertTrue(animal.isBaby() && savedFieldCoat(h, animal) == (path.equals("paramo") ? 0 : 1)
+                    && WildlifeJournal.form("vicuna", animal).equals(expected), path + " cria");
+            animal.setAge(0);
+            animal.snapTo(Vec3.atBottomCenterOf(pos.above(12)));
+            animal.shear(level, SoundSource.PLAYERS, new ItemStack(Items.SHEARS));
+            collectWool(animal);
+            var shorn = (Vicuna) reload(h, animal);
+            ShinyCharm.onSpawn(level, shorn);
+            h.assertTrue(shorn.shorn() && WildlifeJournal.form("vicuna", shorn).equals(expected), path + " shorn adult");
+            for (int i = 0; i < 6; i++) shorn.bite(1);
+            h.assertTrue(shorn.regrowIfDue(shorn.shornAt() + 24000)
+                    && WildlifeJournal.form("vicuna", reload(h, shorn)).equals(expected), path + " new fleece");
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void newFieldCoatsPersistBeforeFirstChunkAdmission(GameTestHelper h) {
         var level = h.getLevel();
         var pos = h.absolutePos(new BlockPos(3, 2, 3));
@@ -2894,6 +2958,26 @@ public class FormLifecycleGameTests {
             checkBurrowingOwl(h, loaded, hit ? 9 : 8);
             loaded.setAge(0);
             checkBurrowingOwl(h, loaded, hit ? 9 : 8);
+        }
+        var biomes = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        for (var habitat : java.util.List.of(net.minecraft.world.level.biome.Biomes.MEADOW,
+                net.minecraft.world.level.biome.Biomes.PLAINS)) {
+            chunk.fillBiomes((x, y, z) -> biomes.getOrThrow(habitat));
+            for (int slot : new int[]{3, 4, 75, 95}) {
+                var owl = HuntingOwls.BARN.create(level, EntitySpawnReason.CHUNK_GENERATION);
+                owl.setUUID(new UUID(77 ^ slot, 77));
+                owl.snapTo(Vec3.atBottomCenterOf(pos));
+                int index = rows.size();
+                ShinyCharm.insertGenerated(region, owl, () -> region.addFreshEntityWithPassengers(owl));
+                boolean changed = slot == 3 && habitat == net.minecraft.world.level.biome.Biomes.MEADOW;
+                h.assertTrue(rows.size() == index + 1 && savedFieldCoat(h, owl) == -1, "one barn owl proto row");
+                var loaded = HuntingOwls.BARN.create(level, EntitySpawnReason.LOAD);
+                loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+                ShinyCharm.onSpawn(level, loaded);
+                String expected = changed || slot == 75 ? "warm" : slot == 95 ? "pale" : "base";
+                h.assertTrue(savedFieldCoat(h, loaded) == (changed ? 1 : -1)
+                        && expected.equals(WildlifeJournal.form("barn_owl", loaded)), "barn owl " + habitat + slot);
+            }
         }
         h.succeed();
     }
@@ -3995,6 +4079,55 @@ public class FormLifecycleGameTests {
             } finally {
                 animal.discard();
             }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void onlyFreshBarnOwlsCanGainARufousBreastInAMeadow(GameTestHelper h) {
+        var level = h.getLevel();
+        var pos = h.absolutePos(new BlockPos(3, 2, 3));
+        var chunk = level.getChunkAt(pos);
+        var section = chunk.getSection(chunk.getSectionIndex(pos.getY()));
+        var original = section.copy();
+        var biomes = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME);
+        var meadow = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.MEADOW);
+        var plains = biomes.getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS);
+        h.assertTrue(meadow.value().getBaseTemperature() < plains.value().getBaseTemperature(), "cooler meadow");
+        var chick = HuntingOwls.BARN.create(level, EntitySpawnReason.BREEDING);
+        chick.snapTo(Vec3.atBottomCenterOf(pos));
+        chick.setAge(-24000);
+        chick.setUUID(new UUID(77 ^ 3, 77));
+        try {
+            section.fillBiome((x, y, z) -> plains, 0, 0, 0);
+            var visitor = HuntingOwls.BARN.create(level, EntitySpawnReason.NATURAL);
+            visitor.snapTo(Vec3.atBottomCenterOf(pos));
+            visitor.setUUID(new UUID(77 ^ 2, 77));
+            ShinyCharm.onSpawn(level, visitor);
+            section.fillBiome((x, y, z) -> meadow, 0, 0, 0);
+            ShinyCharm.onSpawn(level, visitor);
+            h.assertTrue(savedFieldCoat(h, visitor) == -1 && "base".equals(WildlifeJournal.form("barn_owl", visitor)),
+                    "moving into a meadow cannot reroll an unmarked bird");
+            for (int raw : new int[]{-1, 0, 1, 2, 3}) {
+                var old = withOldCoat(h, chick, raw);
+                String prior = WildlifeJournal.form("barn_owl", old);
+                ShinyCharm.onSpawn(level, old);
+                h.assertTrue(savedFieldCoat(h, old) == raw && prior.equals(WildlifeJournal.form("barn_owl", old)),
+                        "old barn owl " + raw);
+            }
+            h.assertTrue(level.addFreshEntity(chick), "admit barn owl chick");
+            h.assertTrue(chick.isBaby() && savedFieldCoat(h, chick) == 1 && !RareCoat.present(chick)
+                    && "warm".equals(WildlifeJournal.form("barn_owl", chick)), "local marking visible at birth");
+            section.fillBiome((x, y, z) -> plains, 0, 0, 0);
+            chick.setAge(0);
+            var adult = reload(h, chick);
+            ShinyCharm.onSpawn(level, adult);
+            h.assertTrue(savedFieldCoat(h, adult) == 1 && !WildlifeMorphs.eligible(adult)
+                    && "barn_owl.warm".equals(WildlifeMorphs.skinPalette(adult).design())
+                    && "warm".equals(WildlifeJournal.form("barn_owl", adult)), "rufous adult in plains");
+        } finally {
+            chick.discard();
+            section.fillBiome(original::getBiome, 0, 0, 0);
         }
         h.succeed();
     }

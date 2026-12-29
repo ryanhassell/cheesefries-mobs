@@ -511,6 +511,8 @@ public abstract class PerchBird extends AgeableMob implements Mind.Holder,BirdBe
     public NestingGoal nestingPhase() {return nesting;}
     /** The nesting phase ordinal the bird was saved in (the nest program reads it to resume). */
     public int savedPhase() {return savedPhase;}
+    /** Same resume hint as a save during SIT when the home chunk unloads first. */
+    public void rememberIncubation() {savedPhase=NestingGoal.Phase.SIT.ordinal();}
 
     /** The nest is the only way to breed. */
     @Override public AgeableMob getBreedOffspring(ServerLevel level,AgeableMob partner) {return null;}

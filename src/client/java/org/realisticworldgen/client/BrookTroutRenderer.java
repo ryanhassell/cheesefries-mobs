@@ -9,6 +9,7 @@ import net.minecraft.util.Mth;
 import org.realisticworldgen.client.mob.MobAnimations;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.BrookTrout;
+import org.realisticworldgen.fabric.fauna.BucketFishSize;
 
 /** SMALL FAUNA 2.6 (SF-25). Draws the brook trout with the picked look A ({@link BrookTroutModel}, seven parts) in
  *  {@code textures/entity/brook_trout/brook_trout.png}. The renderer copies the animal's render contract (the eased public
@@ -43,7 +44,7 @@ public final class BrookTroutRenderer extends MobRenderer<BrookTrout,BrookTroutR
     @Override public Identifier getTextureLocation(BrookTroutRenderState state) {return SKIN;}
     @Override public BrookTroutRenderState createRenderState() {return new BrookTroutRenderState();}
     @Override protected void scale(BrookTroutRenderState state,PoseStack poseStack) {
-        float s=scaleOf(state.individual);
+        float s=scaleOf(state.bucketSizeSample>=0?state.bucketSizeSample:state.individual);
         poseStack.scale(s,s,s);
     }
     @Override protected void setupRotations(BrookTroutRenderState state,PoseStack poseStack,float bodyRot,float scale) {
@@ -57,6 +58,7 @@ public final class BrookTroutRenderer extends MobRenderer<BrookTrout,BrookTroutR
     }
     @Override public void extractRenderState(BrookTrout entity,BrookTroutRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.bucketSizeSample=BucketFishSize.captured(entity);
         var move=entity.getDeltaMovement();
         fill(state,state.walkAnimationPos,(float)move.horizontalDistance(),entity.flee(),
                 Mth.lerp(partialTicks,entity.holdO,entity.hold),Mth.lerp(partialTicks,entity.leapO,entity.leap),

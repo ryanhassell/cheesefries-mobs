@@ -28,6 +28,7 @@ class BirthHabitatTests {
         ratios(BirthHabitat.Bias.GRAY_SOIL, 56, 15, 29);
         ratios(BirthHabitat.Bias.COOL_HEDGE, 62, 23, 15);
         ratios(BirthHabitat.Bias.WARM_HEDGE, 62, 15, 23);
+        ratios(BirthHabitat.Bias.DRY_PUNA, 64, 21, 15);
         ratios(BirthHabitat.Bias.LAVA_FIELD, 58, 27, 15);
         ratios(BirthHabitat.Bias.DESERT_RANGE, 62, 23, 15);
     }
@@ -46,6 +47,54 @@ class BirthHabitatTests {
         assertTrue(WildlifeMorphs.legacyRoll("opossum"));
         for (String slot : java.util.List.of("warm", "pale"))
             assertEquals("opossum." + slot, WildlifeMorphs.skinPalette("opossum", slot).design());
+    }
+
+    @Test void barnOwlsGainRufousBreastsOnlyFromFourNativeBuckets() {
+        assertEquals(java.util.List.of("base", "warm", "pale"), WildlifeMorphs.forms().get("barn_owl"));
+        int[] counts = new int[3];
+        for (int i = 0; i < 100; i++) {
+            var id = new UUID(77 ^ i, 77);
+            int slot = ExtraCoats.ordinary(id);
+            assertEquals(i < 4, BirthHabitat.barnCandidate(id));
+            if (BirthHabitat.barnCandidate(id)) assertEquals(0, slot);
+            counts[BirthHabitat.barnCandidate(id) ? 1 : slot]++;
+        }
+        assertArrayEquals(new int[]{66, 19, 15}, counts);
+        assertTrue(BiomeResidents.includes("meadow", "barn_owl"));
+        assertTrue(BiomeResidents.includes("heather_moor", "barn_owl"));
+        assertTrue(BirthHabitat.coolMeadow(Biomes.MEADOW));
+        for (var key : java.util.List.of(Biomes.PLAINS, Biomes.SUNFLOWER_PLAINS, Biomes.SNOWY_PLAINS))
+            assertFalse(BirthHabitat.coolMeadow(key));
+        for (String namespace : java.util.List.of("realistic_worldgen", "other")) {
+            for (String path : java.util.List.of("heather_moor", "gale_steppe", "prairie_potholes", "limnic_gas")) {
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath(namespace, path));
+                assertEquals(namespace.equals("realistic_worldgen") && path.equals("heather_moor"),
+                        BirthHabitat.coolMeadow(key));
+            }
+        }
+    }
+
+    @Test void southernVicunasGainOnlySixNativeOutcomesInTwoDryHighlands() {
+        for (String path : java.util.List.of("salar", "rainbow_mountains", "paramo")) {
+            assertTrue(BiomeResidents.includes(path, "vicuna"));
+            for (String namespace : java.util.List.of("realistic_worldgen", "other")) {
+                var key = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.BIOME,
+                        net.minecraft.resources.Identifier.fromNamespaceAndPath(namespace, path));
+                var expected = namespace.equals("realistic_worldgen") && !path.equals("paramo")
+                        ? BirthHabitat.Bias.DRY_PUNA : BirthHabitat.Bias.NONE;
+                assertEquals(expected, BirthHabitat.vicuna(key));
+            }
+        }
+        for (var key : java.util.List.of(Biomes.DESERT, Biomes.BADLANDS, Biomes.MEADOW, Biomes.SNOWY_SLOPES))
+            assertEquals(BirthHabitat.Bias.NONE, BirthHabitat.vicuna(key));
+        assertEquals(java.util.List.of("base", "warm"), WildlifeMorphs.forms().get("vicuna"));
+        for (int i = 0; i < 100; i++) {
+            var id = new UUID(1000 ^ i, 1000);
+            String usual = WildlifeMorphs.rolledForm("vicuna", ExtraCoats.ordinary(id));
+            String local = WildlifeMorphs.rolledForm("vicuna", BirthHabitat.Bias.DRY_PUNA.ordinary(id));
+            assertEquals(i < 6 ? "warm" : usual, local);
+        }
     }
 
     @Test void lavaFieldPikasFavorBasaltRatherThanEveryDarkOrRockySurface() {

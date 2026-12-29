@@ -15,6 +15,7 @@ public final class MinnowRenderState extends LivingEntityRenderState {
     public float scatter;
     /** A number of its own, 0 to 1 (from the UUID), that puts its fins and its beat out of step with the next. */
     public float individual;
+    public float bucketSizeSample=-1;
 
     /** Roll past which the school-turn FLASH skin is drawn: the flank is turned to the light. */
     public static final float FLASH_ROLL=.30F;

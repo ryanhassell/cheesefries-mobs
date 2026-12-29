@@ -245,6 +245,8 @@ For some animals, the [habitat](https://fauna-minecraftia.reliableion7.chatgpt.s
 - The Fynbos pattern turns up twice as often on new Cape Dwarf Chameleons in the Fynbos biome. Their colors can change with their mood, but the markings stay the same.
 - Search basalt flows for the Lava-field pika and badlands or slot canyons for the Slate desert bighorn.
 - Stoats usually have a white coat on snow or where it snows. The Chestnut coat is more common elsewhere.
+- Watch cool, damp meadows at dusk for barn owls with russet breasts. On worlds without planet climate data, try Meadow or Heather Moor. [Barn owl research](https://doi.org/10.1111/geb.12870) links darker underparts to wetter, cooler climates.
+- Look for Southern vicuñas in the Rainbow Mountains and the Salar. Pale fur reaches halfway up their flanks and over the hips. These dry highlands echo the [dry puna of the Andes](https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2019.00445/full).
 - Check shore crabs on exposed rock beside open water near sea level. Their Mottled shell turns up twice as often there (2 in 16 instead of 1 in 16). [Researchers in Cornwall](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0115586) found more contrasting shell markings in the rock pools at St Mawes than on the Helford mudflats.
 
 ## Finding Minecraft field variants

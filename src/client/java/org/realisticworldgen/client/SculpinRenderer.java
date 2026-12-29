@@ -7,6 +7,7 @@ import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
 import org.realisticworldgen.fabric.RealisticWorldgen;
 import org.realisticworldgen.fabric.fauna.Sculpin;
+import org.realisticworldgen.fabric.fauna.BucketFishSize;
 import org.realisticworldgen.fabric.fauna.SculpinRules;
 
 /** SMALL FAUNA 2.13 (SF-25). Draws the sculpin with the picked look B, the bullhead ({@link SculpinModel}, eight parts) in
@@ -55,7 +56,7 @@ public final class SculpinRenderer extends MobRenderer<Sculpin,SculpinRenderStat
     @Override public Identifier getTextureLocation(SculpinRenderState state) {return SKIN;}
     @Override public SculpinRenderState createRenderState() {return new SculpinRenderState();}
     @Override protected void scale(SculpinRenderState state,PoseStack poseStack) {
-        float s=scaleOf(state.individual);
+        float s=scaleOf(state.bucketSizeSample>=0?state.bucketSizeSample:state.individual);
         poseStack.scale(s,s,s);
     }
     @Override protected void setupRotations(SculpinRenderState state,PoseStack poseStack,float bodyRot,float scale) {
@@ -64,6 +65,7 @@ public final class SculpinRenderer extends MobRenderer<Sculpin,SculpinRenderStat
     }
     @Override public void extractRenderState(Sculpin entity,SculpinRenderState state,float partialTicks) {
         super.extractRenderState(entity,state,partialTicks);
+        state.bucketSizeSample=BucketFishSize.captured(entity);
         fill(state,entity.hop(partialTicks),entity.hopTicks(),entity.fins(partialTicks),entity.flee(),partialTicks,entity.individual());
     }
 }

@@ -773,7 +773,7 @@ class FaunaIndexTests {
         var expected = java.util.Set.of("texas_horned_lizard.warm", "texas_horned_lizard.pale",
                 "sidewinder.warm", "sidewinder.pale", "african_wild_dog.warm", "african_wild_dog.pale",
                 "squirrel.warm", "dwarf_chameleon.field_a", "american_pika.warm", "bighorn_sheep.warm",
-                "stoat.base", "stoat.field_a", "crab.field_a", "opossum.warm", "opossum.pale");
+                "stoat.base", "stoat.field_a", "crab.field_a", "opossum.warm", "opossum.pale", "vicuna.warm", "barn_owl.warm");
         var found = new HashSet<String>();
         var journal = new FaunaIndex();
         journal.refresh(publishedForms(), WORLD);
@@ -838,7 +838,7 @@ class FaunaIndexTests {
             var hidden = new Entry(e.species(),e.form(),false,WORLD,3,8);
             assertFalse(FaunaMinecraftiaScreen.localNoteAt(hidden,234,27), e::toString);
         }
-        for (String species : List.of("american_pika","bighorn_sheep")) {
+        for (String species : List.of("american_pika","bighorn_sheep","vicuna","barn_owl")) {
             var journal = new FaunaIndex(java.util.Set.of(species));
             var base = new Entry(species,"base",true,WORLD,3,8);
             var coat = new Entry(species,"warm",true,"",0,0);

@@ -58,7 +58,7 @@ public class NestingGoal extends Goal {
     private static final int APPROACH_LIMIT=240,VISIT_TICKS=60;
     private int approach,visit;
     private BlockPos visiting,unreachable;
-    private long retryAfter;
+    private long retryAfter,clutchWaitUntil;
     private BlockState original;
     private BirdNestBlock.Kind selected;
     private boolean raised;
@@ -93,7 +93,7 @@ public class NestingGoal extends Goal {
         if(own!=null&&level.hasChunkAt(own)) {
             var state=level.getBlockState(own);
             if(Nests.anyNest(state)&&Nests.eggs(state)>0&&Nests.speciesOf(state)==nester.kind().species()) return true;
-        }
+        } else if(own!=null&&deferIncubation(level,own)) return false;
         if(homeBird()) checkPair(level,level.getGameTime());
         // An unpaired bird must yield MOVE to courtship. A brief visit, even out of season,
         // does not reserve a breeding slot, change a block or persist a temporary animal.
@@ -152,7 +152,8 @@ public class NestingGoal extends Goal {
         if(!adult()) {if(phase==Phase.VISIT) finishVisit();else leave(level);return;}
         if(phase==Phase.VISIT) {visit(level,kind);return;}
         if(nester.nest()!=null&&(!level.hasChunkAt(nester.nest())||!level.getWorldBorder().isWithinBounds(nester.nest()))) {
-            leave(level);return;
+            if(!deferIncubation(level,nester.nest())) leave(level);
+            return;
         }
         // A bank burrow and a ground burrow use the same block. A replacement at the
         // same address belongs to the new pair, including any plan in the ledger.
@@ -190,6 +191,7 @@ public class NestingGoal extends Goal {
     }
     /** Lets go of the nest: the claim, and the ledger's plan when nothing was ever laid in it. */
     private void forget(ServerLevel level) {
+        clutchWaitUntil=0;
         var nest=nester.nest();
         if(nest==null) return;
         // A parent that failed to arrive must not release the other parent's active claim.
@@ -203,6 +205,36 @@ public class NestingGoal extends Goal {
         if(plan!=null&&plan.planned()&&plan.species()==nester.kind().species()
                 &&!NestClaims.claimed(level,nest)) ledger.remove(nest);
         nester.setNest(null);
+    }
+
+    /** A saved parent may be ready before its clutch or its only entrance. Keep the address for at most
+     * one claim lifetime per load without holding MOVE, refreshing the claim or treating missing blocks as air. */
+    private boolean deferIncubation(ServerLevel level,BlockPos at) {
+        if(at==null||!(bird instanceof PerchBird perch)||!homeBird()
+                ||phase==Phase.SIT&&!BirdHomes.accepts(nester.kind().species(),selected)
+                ||phase!=Phase.SIT&&perch.savedPhase()!=Phase.SIT.ordinal()
+                ||!level.getWorldBorder().isWithinBounds(at)
+                ||!NestClaims.free(level,at,bird.getUUID(),nester.mate())) return false;
+        if(level.hasChunkAt(at)) {
+            var state=level.getBlockState(at);
+            if(!Nests.anyNest(state)||!BirdHomes.accepts(nester.kind().species(),Nests.kindOf(state))
+                    ||Nests.speciesOf(state)!=nester.kind().species()||Nests.eggs(state)==0||!Nests.finished(state)) return false;
+            var face=state.getBlock() instanceof TreeHollowBlock?state.getValue(TreeHollowBlock.FACING):null;
+            // Only defer a failed entrance if an unknown cell could actually open a route.
+            if(BirdHomes.entrance(at,face,p->level.hasChunkAt(p)&&level.getBlockState(p).isAir())
+                    ||!BirdHomes.entrance(at,face,p->!level.hasChunkAt(p)||level.getBlockState(p).isAir())) return false;
+        }
+        long now=level.getGameTime();
+        if(clutchWaitUntil==0) clutchWaitUntil=now+NestClaims.TTL;
+        if(now>=clutchWaitUntil) return false;
+        if(phase==Phase.SIT) perch.rememberIncubation();
+        if(phase!=Phase.NONE) {
+            phase=Phase.NONE;
+            nester.setSitting(false);
+            bird.getNavigation().stop();
+        }
+        look=HOLD_EVERY;
+        return true;
     }
 
     private void leave(ServerLevel level) {
@@ -226,7 +258,7 @@ public class NestingGoal extends Goal {
         var mate=nester.mate();
         var own=nester.nest();
         if(own!=null) {
-            if(take(level,own,kind,true,false)) return;
+            if(take(level,own,kind,true,false)||deferIncubation(level,own)) return;
             forget(level);
             // A failed attempt to resume a saved clutch is not permission to start a new clutch.
             if(homeBird()&&(!BirdSeason.nesting(level,bird.blockPosition())||raised
@@ -296,6 +328,7 @@ public class NestingGoal extends Goal {
         if(!NestClaims.claim(level,at,bird.getUUID(),nester.mate())) return false;
         if(Nests.eggs(state)==0) NestLedger.of(level).plan(at,species,actual,level.getGameTime());
         else NestLedger.touch(level,at);
+        clutchWaitUntil=0;
         selected=actual;original=existing?null:state;
         // Only resume incubation after validating and reclaiming this bird's own occupied home.
         // A partly collected clutch must not gain another egg on reload.
@@ -426,7 +459,10 @@ public class NestingGoal extends Goal {
     private void sit(ServerLevel level,BirdBehaviour.Kind kind) {
         var nest=nester.nest();
         var state=current(level,kind);
-        if(state==null) {leave(level);return;}
+        if(state==null) {
+            if(!deferIncubation(level,nest)) leave(level);
+            return;
+        }
         int eggs=Nests.eggs(state);
         seenHatch=Math.max(seenHatch,Nests.hatch(state));
         if(eggs<=0) {

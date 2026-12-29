@@ -15,5 +15,6 @@ public final class HerringRenderState extends LivingEntityRenderState {
     public float turnSide=1F;
     /** A number of its own, 0 to 1 (from the UUID): individual beat and amplitude. */
     public float individual;
+    public float bucketSizeSample=-1;
     public boolean inWater;
 }

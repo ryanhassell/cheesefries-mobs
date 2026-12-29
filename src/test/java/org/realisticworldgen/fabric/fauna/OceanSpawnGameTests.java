@@ -33,6 +33,38 @@ import java.lang.reflect.Proxy;
  * block queries, including the complete spawn column, still use the real level. */
 public class OceanSpawnGameTests {
     @GameTest
+    public void bucketKeepsFishSizeAcrossNewIdsAndRecapture(GameTestHelper h) {
+        var types=java.util.List.of(SmallFaunaContent.MINNOW,SculpinContent.SCULPIN,HerringContent.HERRING,
+                SmallFaunaContent.FLOUNDER,BrookTroutContent.BROOK_TROUT);
+        var low=new java.util.UUID(0x4000L,0x8000400000000000L);
+        var high=new java.util.UUID(0xffffff0000004000L,0x8000bf000000ffffL);
+        for(var type:types) {
+            AbstractFish original=type.create(h.getLevel(),EntitySpawnReason.COMMAND);
+            original.setUUID(low);
+            var bucket=original.getBucketItemStack();
+            original.saveToBucketTag(bucket);
+            var data=bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+            h.assertTrue(data.getFloatOr(BucketFishSize.KEY,-1)==0,"captures the smallest draw");
+            AbstractFish released=type.create(h.getLevel(),EntitySpawnReason.BUCKET);
+            released.setUUID(high);
+            released.loadFromBucketTag(data);
+            released.setFromBucket(true);
+            h.assertTrue(released.getUUID().equals(high)&&BucketFishSize.captured(released)==0,
+                    "release keeps its new UUID and the original body size");
+            var next=released.getBucketItemStack();
+            released.saveToBucketTag(next);
+            h.assertTrue(next.get(DataComponents.BUCKET_ENTITY_DATA).copyTag().getFloatOr(BucketFishSize.KEY,-1)==0,
+                    "recapture does not resample the new UUID");
+            data.remove(BucketFishSize.KEY);
+            AbstractFish legacy=type.create(h.getLevel(),EntitySpawnReason.BUCKET);
+            legacy.loadFromBucketTag(data);
+            legacy.setFromBucket(true);
+            h.assertTrue(BucketFishSize.captured(legacy)<0,"old buckets retain their original size fallback");
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void namedAndBucketedFishLeaveTheBaitBall(GameTestHelper helper) {
         var level=helper.getLevel();
         var player=helper.makeMockPlayer(GameType.SURVIVAL);

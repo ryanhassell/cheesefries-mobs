@@ -1170,7 +1170,15 @@ public class WildlifeBreedingGameTests {
             rules.set(flag,false,level.getServer());
             helper.assertTrue(WormRain.surface(level,at,shower)==0,"mob spawning off");
             rules.set(flag,true,level.getServer());
-            for(int pass=0;pass<5;pass++) WormRain.surface(level,at,shower);
+            int spawned=0;
+            for(int pass=0;pass<5;pass++) {
+                spawned+=WormRain.surface(level,at,shower);
+                var visible=level.getEntitiesOfClass(Earthworm.class,boxes);
+                helper.assertTrue(spawned==visible.size()&&spawned<=WormRain.LOCAL_LIMIT,
+                        "Every surfaced worm must be visible to the next count, added "+spawned+" visible "+visible.size());
+                helper.assertTrue(visible.stream().allMatch(w->level.isPositionEntityTicking(w.blockPosition())),
+                        "All worms must be in ticking terrain");
+            }
             var worms=level.getEntitiesOfClass(Earthworm.class,boxes);
             helper.assertTrue(worms.size()==WormRain.LOCAL_LIMIT,"small shared local cap");
             var player=helper.makeMockPlayer(GameType.SURVIVAL);

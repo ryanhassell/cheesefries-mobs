@@ -41,7 +41,7 @@ public final class HuntingOwl extends PerchBird implements SmallFauna, ShinyChar
         // BirdFlight multiplies these speed and lift coefficients by 11.5 and 9 respectively.
         super(type,level,snowy?4:2.5,snowy?.061:.049,snowy?.050:.041);
         this.snowy=snowy;
-        freshCoat=snowy;
+        freshCoat=true;
         patrol=60+random.nextInt(100);
     }
 

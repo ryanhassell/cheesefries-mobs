@@ -71,7 +71,10 @@ import java.util.UUID;
  *  </ul>
  *  Wolves hunt it through {@link Herd} (SCATTER). It never attacks. The render contract is {@link #work()}, {@link #shorn()},
  *  {@link #male()} and {@link #individual()}; the client reads them in {@code VicunaRenderState}. */
-public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeaderGoal.Follower,MobBehaviour.Busy,MobBehaviour.Alarmable,Shearable {
+public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeaderGoal.Follower,MobBehaviour.Busy,MobBehaviour.Alarmable,Shearable,ShinyCharm.LocalHost {
+    private boolean restoredLocalCoat;
+    @Override public boolean restoredLocalCoat() {return restoredLocalCoat;}
+
     /** Every state the model draws (page 9). The server decides all of them; the gaits come from its own speed. */
     public enum Work {IDLE,WALK,PACE,GALLOP,GRAZE,DRINK,WATCH,ALARM,DUST_ROLL,KUSH,SLEEP}
     private static final EntityDataAccessor<Byte> WORK=SynchedEntityData.defineId(Vicuna.class,EntityDataSerializers.BYTE);
@@ -404,6 +407,7 @@ public final class Vicuna extends Animal implements Mind.Holder,Herd,FollowLeade
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        restoredLocalCoat=true;
         super.readAdditionalSaveData(input);
         entityData.set(MALE,input.getBooleanOr("Male",false));
         entityData.set(SHORN,input.getBooleanOr("Shorn",false));

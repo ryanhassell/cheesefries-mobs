@@ -17,4 +17,5 @@ public final class BrookTroutRenderState extends LivingEntityRenderState {
     public float climb;
     /** A number of its own, 0 to 1 (from the UUID), that puts its fins and its beat out of step with the next, and picks the side the C-bend goes. */
     public float individual;
+    public float bucketSizeSample=-1;
 }

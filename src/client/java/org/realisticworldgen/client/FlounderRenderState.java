@@ -22,5 +22,6 @@ public final class FlounderRenderState extends LivingEntityRenderState {
     public float strike;
     /** A number of its own, 0 to 1 (from the UUID), that puts its sway out of step with the next flounder's. */
     public float individual;
+    public float bucketSizeSample=-1;
     public boolean inWater;
 }
