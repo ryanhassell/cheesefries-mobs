@@ -306,6 +306,113 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void reefSharkDiscoveryFollowsTheVisibleFinAndKeepsPiebaldPups(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var guide = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = guide.getCriterion("reef_shark.base");
+        var cap = guide.getCriterion("reef_shark.field_a");
+        var rare = journal.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2"))).getCriterion("reef_shark");
+        var first = journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        for (int low : new int[]{37005, 29001}) {
+            var shark = ReefSharkContent.type().create(level, EntitySpawnReason.NATURAL);
+            shark.setUUID(new UUID(0x152454546L, low));
+            shark.setAge(-24000);
+            shark.snapTo(origin.add(0, player.getEyeHeight() - .1, 2));
+            try {
+                h.assertTrue(level.addFreshEntity(shark), "admit pup");
+                level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                if (low == 37005) {
+                    h.assertTrue(base.isDone() && !cap.isDone() && !rare.isDone(), "pup conceals the adult cap");
+                    shark.setAge(0);
+                    shark.snapTo(origin.add(0, player.getEyeHeight() - .17, 2));
+                    level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                    WildlifeJournal.observe(level, player);
+                    h.assertFalse(cap.isDone(), "no cap credit through stone");
+                    level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                    WildlifeJournal.observe(level, player);
+                    h.assertTrue(cap.isDone() && !rare.isDone() && !first.isDone(), "visible adult cap is ordinary");
+                } else {
+                    h.assertTrue(rare.isDone() && first.isDone(), "piebald pup keeps rare credit");
+                }
+            } finally {
+                level.setBlockAndUpdate(wall, before);
+                shark.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void catfishSpotsCountOnlyWhenVisibleAfterBucketRelease(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var guide = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = guide.getCriterion("catfish.base");
+        var spots = guide.getCriterion("catfish.field_a");
+        var piebald = journal.getOrStartProgress(registry.get(id("wildlife/rare_sightings_v2"))).getCriterion("catfish");
+        var first = journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand")));
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var target = origin.add(0, player.getEyeHeight() - .2, 2);
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        for (int low : new int[]{42005, 5, 39001}) {
+            var fish = CatfishContent.CATFISH.create(level, EntitySpawnReason.NATURAL);
+            fish.setUUID(new UUID(0x143415446L, low));
+            fish.setSize(1.1F);
+            fish.snapTo(target);
+            Catfish released = null;
+            try {
+                h.assertTrue(level.addFreshEntity(fish), "admit catfish");
+                player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.WATER_BUCKET));
+                player.interactOn(fish, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                var bucket = player.getMainHandItem();
+                h.assertTrue(fish.isRemoved() && bucket.is(CatfishContent.BUCKET_OF_CATFISH), "caught catfish");
+                var at = from.south(2);
+                ((net.minecraft.world.item.MobBucketItem) bucket.getItem()).checkExtraContent(player, level, bucket, at);
+                var fishHere = level.getEntitiesOfClass(Catfish.class, new net.minecraft.world.phys.AABB(at).inflate(1));
+                h.assertTrue(fishHere.size() == 1, "one released catfish");
+                released = fishHere.getFirst();
+                h.assertTrue(released.fromBucket() && !released.getUUID().equals(fish.getUUID()), "fresh release UUID");
+                h.assertTrue(released.scale() == 1.1F, "release keeps size");
+                released.snapTo(target);
+                level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                var slot = low == 42005 ? spots : low == 5 ? base : piebald;
+                h.assertFalse(slot.isDone(), "capture and hidden release grant no credit");
+                level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+                WildlifeJournal.observe(level, player);
+                h.assertTrue(spots.isDone() && base.isDone() == (low != 42005)
+                        && piebald.isDone() == (low == 39001) && first.isDone() == (low == 39001),
+                        "only the exposed catfish earns its own entry " + low);
+            } finally {
+                level.setBlockAndUpdate(wall, before);
+                if (!fish.isRemoved()) fish.discard();
+                if (released != null) released.discard();
+            }
+        }
+        h.succeed();
+    }
+
+    @GameTest
     public void brookTroutSightingsFollowVisibleFishAfterBucketRelease(GameTestHelper h) {
         var level = h.getLevel();
         var player = h.makeMockServerPlayerInLevel();

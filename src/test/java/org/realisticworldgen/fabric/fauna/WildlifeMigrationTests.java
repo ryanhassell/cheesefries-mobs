@@ -84,6 +84,14 @@ class WildlifeMigrationTests {
         assertNewMarkNeedsSighting("sable");
     }
 
+    @Test void catfishImportsKeepPiebaldAndDoNotRevealSpots() throws IOException {
+        assertNewMarkNeedsSighting("catfish");
+    }
+
+    @Test void reefSharkRecordsDoNotRevealTheDorsalCapOrReplacePiebald() throws IOException {
+        assertNewMarkNeedsSighting("reef_shark");
+    }
+
     @Test void brookTroutRecordsDoNotRevealMarblingOrReplaceAurora() throws IOException {
         assertNewMarkNeedsSighting("brook_trout");
     }

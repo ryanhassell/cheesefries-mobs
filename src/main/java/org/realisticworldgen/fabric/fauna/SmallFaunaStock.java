@@ -175,7 +175,7 @@ public final class SmallFaunaStock {
                     Rules.ANY,6,2,1,1),
 
             // SLOT minnow (SF-5)
-            row("minnow","minnow",MC,Pool.SHARED,Spot.WATER,MobSpawns::freshWaterColumn,
+            row("minnow","minnow",MC,Pool.SHARED,Spot.WATER,SmallFaunaStock::freshStockColumn,
                     (l,p)->Rules.water(l,p)&&Rules.depthIn(l,p,1,6)&&Rules.flowBelow(l,p,SpeedClass.FAST),
                     Rules.DAY,24,8,6,10),
 
@@ -215,7 +215,7 @@ public final class SmallFaunaStock {
                     Rules.DAY,12,4,2,5),
 
             // SLOT eel (SF-12)
-            row("eel","eel",MC,Pool.SHARED,Spot.BED,MobSpawns::freshWaterColumn,
+            row("eel","eel",MC,Pool.SHARED,Spot.BED,SmallFaunaStock::freshStockColumn,
                     (l,p)->Rules.water(l,p)&&Rules.depthIn(l,p,2,12)&&Rules.flowBelow(l,p,SpeedClass.RUN),
                     Rules.NIGHT,4,1,1,1),
 
@@ -234,7 +234,7 @@ public final class SmallFaunaStock {
                     Rules.DAY,6,2,1,3),
 
             // SLOT shrimp (SF-15)
-            row("shrimp","shrimp_swarm",MC,Pool.SHARED,Spot.BED,MobSpawns::freshWaterColumn,
+            row("shrimp","shrimp_swarm",MC,Pool.SHARED,Spot.BED,SmallFaunaStock::freshStockColumn,
                     (l,p)->Rules.water(l,p)&&Rules.depthIn(l,p,1,2)&&Rules.flowBelow(l,p,SpeedClass.SLOW),
                     Rules.ANY,8,2,1,1),
 
@@ -276,6 +276,11 @@ public final class SmallFaunaStock {
         var all=new ArrayList<Species>(base.size()+more.size());
         all.addAll(base);all.addAll(more);
         return List.copyOf(all);
+    }
+
+    // The general margin rule includes banks and estuaries. Only exclude actual alkaline lake water.
+    private static boolean freshStockColumn(PlanetModel planet,int x,int z) {
+        return MobSpawns.freshWaterColumn(planet,x,z)&&!MobSpawns.sodaWaterColumn(planet,x,z);
     }
 
     /** The row of an id (the table's, e.g. {@code newt_eft}), or null. */

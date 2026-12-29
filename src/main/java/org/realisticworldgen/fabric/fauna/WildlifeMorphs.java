@@ -67,6 +67,9 @@ public final class WildlifeMorphs {
                     && (hare.isBaby() || hare.coat() == org.realisticworldgen.planet.season.SeasonCoat.Coat.WINTER)) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Saiga saiga
                     && (saiga.isBaby() || saiga.coat() != SaigaCoat.SUMMER)) return 0;
+            if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Catfish fish
+                    && !CatfishRules.normalScale(fish.scale())) return 0;
+            if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof ReefShark shark && shark.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof BrookTrout trout && trout.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && animal instanceof Gemsbok calf && calf.isBaby()) return 0;
             if (coat == ShinyCharm.FRESH_FIELD_A && (animal instanceof BurrowingOwl owl && owl.isBaby()
@@ -129,7 +132,7 @@ public final class WildlifeMorphs {
                 boolean singleBase = hasBaseMarking(row[0]);
                 boolean wolfField = row[0].equals("maned_wolf");
                 boolean sharedRare = row[0].equals("sable") || row[0].equals("brook_trout")
-                        || row[0].equals("red_deer") || wolfField;
+                        || row[0].equals("red_deer") || row[0].equals("reef_shark") || row[0].equals("catfish") || wolfField;
                 boolean freshField = (singleBase || sharedRare) && ordinary.equals(List.of("base", "field_a"));
                 if (singleBase && !freshField)
                     throw new IllegalStateException("Expected base and one independent marking for " + row[0]);

@@ -17,6 +17,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.FloatTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.Identifier;
@@ -337,7 +338,10 @@ public final class ShinyCharm {
 
     private static boolean admitsField(Entity animal) {
         if (animal instanceof ManedWolf) return manedWolfFieldCandidate(animal.getUUID());
-        if (animal instanceof Sable || animal instanceof BrookTrout) return standardFieldCandidate(animal.getUUID());
+        if (animal instanceof Catfish fish)
+            return CatfishRules.normalScale(fish.scale()) && standardFieldCandidate(animal.getUUID());
+        if (animal instanceof Sable || animal instanceof BrookTrout || animal instanceof ReefShark)
+            return standardFieldCandidate(animal.getUUID());
         return !(animal instanceof PlainsZebra) || zebraFieldCandidate(animal.getUUID());
     }
 
@@ -493,8 +497,8 @@ public final class ShinyCharm {
             return;
         }
         boolean freshOnly = freshField(animal) && admitsField(animal);
-        // Even a trout on the original Aurora path must not gain a charm roll when restored.
-        if (freshOnly || animal instanceof BrookTrout) {
+        // Restored fish keep their old UUID-only result even in the charm window.
+        if (freshOnly || animal instanceof BrookTrout || animal instanceof ReefShark || animal instanceof Catfish) {
             boolean fresh = animal instanceof DwarfChameleon c ? c.claimFreshCoat()
                     : animal instanceof Tiger tiger ? tiger.claimFreshCoat()
                     : animal instanceof GardenEel eel ? eel.claimFreshCoat()
@@ -580,8 +584,8 @@ public final class ShinyCharm {
             });
             return;
         }
-        // A trout's visible base decodes to zero. Carry its explicit ordinary miss too.
-        byte choice = mob instanceof BrookTrout && Byte.valueOf(FRESH_BASE).equals(stored(mob))
+        // A visible base decodes to zero. Carry the explicit ordinary miss too.
+        byte choice = (mob instanceof BrookTrout || mob instanceof Catfish) && Byte.valueOf(FRESH_BASE).equals(stored(mob))
                 ? FRESH_BASE : encoded(mob, coat(mob));
         CustomData.update(DataComponents.BUCKET_ENTITY_DATA, stack, tag -> tag.putByte(STORED_COAT, choice));
     }
@@ -603,10 +607,14 @@ public final class ShinyCharm {
         }
         if (saved != null && WildlifeMorphs.hasRoll(mob)) {
             byte value = tag.getByteOr(STORED_COAT, (byte) -1);
-            if (mob instanceof BrookTrout) {
-                // A release UUID must not turn a blank or retired tag into a new Aurora trout.
+            if (mob instanceof BrookTrout || mob instanceof Catfish) {
+                // A release UUID must not turn a blank or retired tag into a new appearance.
                 boolean known = tag.get(STORED_COAT) instanceof ByteTag
                         && (value >= 0 && value <= SHINY || value == FRESH_BASE || value == FRESH_FIELD_A);
+                // This hook runs before Catfish restores its scale from the same bucket.
+                if (mob instanceof Catfish && value == FRESH_FIELD_A)
+                    known = known && tag.get("CatfishScale") instanceof FloatTag
+                            && CatfishRules.normalScale(tag.getFloatOr("CatfishScale", Float.NaN));
                 remember(mob, known ? value : (byte) 0);
                 return;
             }

@@ -61,7 +61,8 @@ import org.realisticworldgen.fabric.mob.Tell;
  *
  *  <p>The render contract is {@link Act} with {@link #act()}, {@link #beat()}, {@link #tellTicks()} and {@code isBaby()}; the
  *  server writes them into synced data every few ticks, the client only reads. */
-public final class ReefShark extends AgeableWaterCreature implements Mind.Holder,SmallFauna {
+public final class ReefShark extends AgeableWaterCreature implements Mind.Holder,SmallFauna,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat=true;
     private boolean stocked;
     @Override public boolean stocked() {return stocked;}
     @Override public void setStocked(boolean value) {stocked=value;}
@@ -334,7 +335,15 @@ public final class ReefShark extends AgeableWaterCreature implements Mind.Holder
         super.addAdditionalSaveData(output);
         mind().save(output);
     }
+    @Override public boolean claimFreshCoat() {
+        boolean first=freshCoat;
+        freshCoat=false;
+        return first;
+    }
+
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // Older sharks may have only their original UUID-based appearance.
+        freshCoat=false;
         super.readAdditionalSaveData(input);
         mind().load(input);
     }

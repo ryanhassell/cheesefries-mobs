@@ -27,6 +27,7 @@ import org.realisticworldgen.fabric.mob.OtterPrey;
 import org.realisticworldgen.planet.Freezing;
 import org.realisticworldgen.planet.PlanetModel;
 import org.realisticworldgen.planet.SalmonRuns;
+import org.realisticworldgen.planet.SodaLakes;
 
 /** MORE FAUNA MF-B17 (design/more-fauna/sturgeon.md 3, 4 and 7). The sturgeon's entity type, spawn egg, foods and bucket, its two
  *  column rules, and the lines that put it in the game: the registry, the river's push on it, the stock's rows
@@ -111,7 +112,9 @@ public final class SturgeonContent {
         return river||lake;
     }
     public static boolean sturgeonWaterColumn(PlanetModel planet,int blockX,int blockZ) {
-        return sturgeonWater(planet.column(blockX,blockZ),planet.config.seaLevel(),MobSpawns.thermal(planet,blockX,blockZ));
+        var column=planet.column(blockX,blockZ);
+        return sturgeonWater(column,planet.config.seaLevel(),MobSpawns.thermal(planet,blockX,blockZ))
+                &&!SodaLakes.of(planet).water(column,blockX,blockZ);
     }
     /** {@link #sturgeonRunColumn} pure: the water rule AND the salmon model runs this reach AND the progress is 0 to .6. */
     public static boolean sturgeonRun(boolean water,boolean reaches,double progress) {

@@ -252,6 +252,16 @@ class FaunaIndexTests {
         assertRareSelectionSurvivesNewMark("maned_wolf");
     }
 
+    @Test void aBoundCatfishPageHidesSpotsAndKeepsASelectedPiebald() {
+        assertHiddenUntilSeen("catfish");
+        assertRareSelectionSurvivesNewMark("catfish");
+    }
+
+    @Test void aBoundSharkPageHidesTheCapAndKeepsASelectedPiebald() {
+        assertHiddenUntilSeen("reef_shark");
+        assertRareSelectionSurvivesNewMark("reef_shark");
+    }
+
     @Test void aBoundTroutPageHidesMarblingAndKeepsASelectedAurora() {
         assertHiddenUntilSeen("brook_trout");
         assertRareSelectionSurvivesNewMark("brook_trout");

@@ -36,6 +36,7 @@ canary.field_a	field	base	Olive streaks	Look for dark streaks down an olive back
 canyon_wren.warm	field	*	Mexican plateau	This Mexican plateau wren has a deep brown crown above a clean white throat.	https://repository.si.edu/server/api/core/bitstreams/e0c4a478-731b-42f7-b7c4-279f0a4ba3e1/content#page=1
 capybara.warm	field	*	Gray-brown	A gray-brown coat runs from the head over the shoulders, with warmer brown showing through.	https://sib.gob.ar/especies/hydrochoerus-hydrochaeris-subsp.-dabbenei
 capybara.pale	field	*	Yellow-brown	The coarse yellow-brown coat contrasts with dark eyelids and a dark nose.	https://sib.gob.ar/especies/hydrochoerus-hydrochaeris-subsp.-dabbenei
+catfish.field_a	field	*	Scattered ink spots	Dark spots lie along the back and sides. Look for a close pair below the dorsal fin and a gap before the tail.	https://mdc.mo.gov/discover-nature/field-guide/channel-catfish
 catfish.shiny	field	*	Piebald	Broad white patches interrupt the spotted gray sides.	https://cccnews.info/journalpress/salem-2025-15.pdf#page=24
 chimpanzee.warm	field	*	Western eye mask	A blue-black mask crosses the bridge of the nose between the eyes.	https://eazawebsite-prod.s3.nl-ams.scw.cloud/uploads/Chimpanzee_BPG_22_doi_cb263b4e23.pdf#page=17
 chimpanzee.pale	field	*	Eastern bronze face	Dark hair frames the bronze-brown skin of the cheeks and mouth.	https://eazawebsite-prod.s3.nl-ams.scw.cloud/uploads/Chimpanzee_BPG_22_doi_cb263b4e23.pdf#page=17
@@ -181,6 +182,7 @@ red_deer.shiny	field	*	White blaze	A broad white blaze runs between the eyes.	ht
 red_deer.field_a	field	*	Broken dorsal stripe	A dark stripe follows the back of the adult's neck and reappears over the hips.	https://www.doc.govt.nz/parks-and-recreation/things-to-do/hunting/what-to-hunt/deer/red-deer/
 red_kangaroo.field_a	field	base	Tail bands	Look along the outer tail of an adult. Four soft brown bands cross the fur just before the dark tip.	https://academic.oup.com/mspecies/article/52/998/143/6046133
 red_panda.field_a	field	base	Triangular cheek marks	A russet wedge points into each cream cheek. A pale strip separates it from the stripe below the eye.	https://cza.nic.in/uploads/documents/publications/hindi/IZYB_2025.pdf#page=115
+reef_shark.field_a	field	*	Deep dorsal cap	The black tip of the first dorsal fin dips into the pale band below it. The dark patch reaches farther forward on one side.	https://www.mdpi.com/2673-1924/1/4/19
 reef_shark.shiny	field	*	Piebald	Irregular white patches break up the dark back and sides.	https://boa.unimib.it/retrieve/46ab09b0-9957-45b4-b77d-87fcb698c136/Whitehead%20et%20al-2025-Ecology%20and%20Evolution-VoR.pdf#page=5
 reindeer.field_a	field	base	White nose	A patch of white fur crosses the top of the nose and wraps around the sides of the muzzle.	https://septentrio.uit.no/index.php/rangifer/article/download/2039/1899/7666#page=3
 rhinoceros_hornbill.warm	field	*	Javan broad tail band	On Java, these hornbills have a broad black band across the middle of the white tail.	https://iucnhornbills.org/rhinoceros-hornbill/

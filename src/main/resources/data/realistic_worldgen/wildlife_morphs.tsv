@@ -33,7 +33,7 @@ burrowing_owl	base,field_a	-	ink	-	-
 canary	base,field_a	-	ink	-	-
 canyon_wren	base,warm	-	ink	-	-
 capybara	base,warm,pale	-	ink	ink	-
-catfish	base	shiny	-	-	standard
+catfish	base,field_a	shiny	ink	-	standard
 cave_cricket	base	-	-	-	-
 cave_olm	base	-	-	-	-
 cave_swiftlet	base	-	-	-	-
@@ -194,7 +194,7 @@ red_crowned_crane	base	-	-	-	-
 red_deer	base,field_a	shiny	ink	-	standard
 red_kangaroo	base,field_a	-	ink	-	-
 red_panda	base,field_a	-	ink	-	-
-reef_shark	base	shiny	-	-	standard
+reef_shark	base,field_a	shiny	ink	-	standard
 reindeer	base,field_a	-	ink	-	-
 rhinoceros_hornbill	base,warm	-	ink	-	-
 rift_bound	base,warm,pale	shiny	indigo	sea_glass	legacy

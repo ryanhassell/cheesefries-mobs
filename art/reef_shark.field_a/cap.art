@@ -1,0 +1,27 @@
+@art 1
+@name cap
+@kind flat
+@size 64x32
+@palette-limit 6-10
+@style deep charcoal cap above a bent pale band on the first dorsal fin of an adult blacktip reef shark
+
+[palette base]
+k = 131417 charcoal.deep
+d = 1c1c1c charcoal.mid
+m = 33302f charcoal.turn
+w = e9e4d9 pearl.high
+h = d7cfc1 pearl.mid
+a = bcb4a5 pearl.shade
+b = 93887b base.upper
+s = 736b63 base.mid
+n = 615c56 base.low
+
+[port 5x3 @ 30,17]
+md...
+dkah.
+.hwbs
+
+[starboard 5x3 @ 35,17]
+...dm
+.hdkd
+nbwh.

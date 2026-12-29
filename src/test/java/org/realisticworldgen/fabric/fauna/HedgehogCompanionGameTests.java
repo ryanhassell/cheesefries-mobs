@@ -454,6 +454,52 @@ public class HedgehogCompanionGameTests {
     }
 
     @GameTest
+    public void aimedBeddingAlsoRequiresClearanceAndStableSupport(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var origin=helper.absolutePos(new BlockPos(3,5,3));
+        var at=Vec3.atBottomCenterOf(origin);
+        var spot=origin.south(2);
+        var target=Vec3.atBottomCenterOf(spot);
+        for(int x=-2;x<=2;x++)for(int z=-2;z<=2;z++)
+            level.setBlockAndUpdate(origin.offset(x,-1,z),Blocks.STONE.defaultBlockState());
+        level.setBlockAndUpdate(spot.above(2),Blocks.OAK_LEAVES.defaultBlockState());
+        var owner=player(helper,at);
+        for(String mode:List.of("boat","drop","backed")) {
+            owner.setShiftKeyDown(false);
+            owner.setItemInHand(MAIN_HAND,ItemStack.EMPTY);
+            owner.snapTo(at,0,0);
+            owner.setOnGround(true);
+            var hog=carry(helper,owner);
+            var boat=mode.equals("boat")?EntityTypes.OAK_BOAT.create(level,EntitySpawnReason.COMMAND):null;
+            if(boat!=null) {
+                // Leave the centre in view while the gunwale overlaps one side of the pet.
+                boat.snapTo(target.add(boat.getBbWidth()*.5+.1,0,0));
+                helper.assertTrue(level.addFreshEntity(boat),"parked boat");
+            } else {
+                for(int i=2;i<=4;i++)level.setBlockAndUpdate(spot.below(i),
+                        (mode.equals("drop")?Blocks.AIR:Blocks.STONE).defaultBlockState());
+                level.setBlockAndUpdate(spot.below(),Blocks.BRITTLE_ICE.defaultBlockState());
+            }
+            var litter=Blocks.LEAF_LITTER.defaultBlockState().setValue(BlockStateProperties.SEGMENT_AMOUNT,3);
+            level.setBlockAndUpdate(spot,litter);
+            owner.setItemInHand(MAIN_HAND,new ItemStack(Items.STRAW_BED));
+            owner.setShiftKeyDown(true);
+            owner.setYHeadRot(0);
+            owner.setXRot((float)Math.toDegrees(Math.atan2(owner.getEyeY()-at.y-.04,2)));
+            boolean stable=mode.equals("backed")||mode.equals("drop")
+                    &&!level.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING);
+            hog.aiStep();
+            helper.assertTrue(hog.position().equals(target)==stable&&level.noEntityCollision(hog,hog.getBoundingBox()),
+                    "safe bed placement "+mode);
+            helper.assertTrue(!hog.onShoulder()&&hog.isOwnedBy(owner)&&hog.isOrderedToSit()
+                    &&level.getBlockState(spot)==litter&&owner.getMainHandItem().is(Items.STRAW_BED),"keep order and bed "+mode);
+            if(boat!=null)boat.discard();
+            hog.discard();
+        }
+        helper.succeed();
+    }
+
+    @GameTest
     public void crouchingInMidairWithABedDoesNotOrderStay(GameTestHelper helper) {
         var at=floor(helper);
         var owner=player(helper,at);
@@ -573,6 +619,27 @@ public class HedgehogCompanionGameTests {
                 pet->pet.isAlive()&&pet.getOwnerReference()!=null&&pet.getOwnerReference().matches(owner));
         helper.assertTrue(level.getEntity(id)==restored&&nearby.size()==1&&nearby.getFirst()==restored,"one live pet after reload");
         restored.discard();
+        helper.succeed();
+    }
+
+    @GameTest
+    public void lostCarrierPrefersOpenFloorToSealedPocket(GameTestHelper helper) {
+        var at=floor(helper);
+        var level=helper.getLevel();
+        var pocket=BlockPos.containing(at).east(2).above();
+        for(var side:net.minecraft.core.Direction.values())
+            level.setBlockAndUpdate(pocket.relative(side),Blocks.STONE.defaultBlockState());
+        var owner=player(helper,at);
+        var hog=add(helper,at.add(0,0,1));
+        hog.tame(owner);
+        helper.assertTrue(use(hog,owner,MAIN_HAND)&&hog.onShoulder(),"boards beside the wall");
+        var id=hog.getUUID();
+        owner.discard();
+        hog.aiStep();
+        helper.assertFalse(hog.blockPosition().equals(pocket),"release avoids sealed pocket");
+        checkLanding(helper,hog,at.y);
+        helper.assertTrue(level.getEntity(id)==hog&&hog.getOwnerReference().matches(owner),"same pet and owner");
+        hog.discard();
         helper.succeed();
     }
 

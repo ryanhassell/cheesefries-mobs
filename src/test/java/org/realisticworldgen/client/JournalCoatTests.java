@@ -213,6 +213,8 @@ class JournalCoatTests {
                     || key.equals("duck.field_a")
                     || key.equals("mudskipper.field_a")
                     || key.equals("oilbird.field_a")
+                    || key.equals("catfish.field_a")
+                    || key.equals("reef_shark.field_a")
                     || key.equals("oarfish.field_a")
                     || key.equals("elephant.field_a")
                     || key.equals("peacock_mantis_shrimp.field_a")
@@ -464,6 +466,73 @@ class JournalCoatTests {
         for (int face : marks) assertTrue(face > 0);
         assertEquals(original.getRGB(3,7), changed.getRGB(3,7), "left wing line");
         assertEquals(original.getRGB(12,7), changed.getRGB(12,7), "right wing line");
+    }
+
+    @Test void channelCatfishSpotsStayOnUpperTrunkFacesAndLeavePiebaldAlone() throws IOException {
+        var nativeSkin = CatfishRenderer.TEXTURE;
+        var spots = WildlifeMorphs.skinPalette("catfish", "field_a");
+        var drawn = MorphTextures.paintedId(nativeSkin, spots);
+        assertEquals("textures/coat/catfish.field_a/catfish.png", drawn.getPath());
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", nativeSkin.getPath()), spots));
+        assertNull(MorphTextures.paintedId(nativeSkin.withPath("textures/entity/catfish.png"), spots));
+        assertEquals("textures/coat/catfish/catfish.png",
+                MorphTextures.paintedId(nativeSkin, WildlifeMorphs.skinPalette("catfish", "shiny")).getPath());
+        var original = open(nativeSkin);
+        var marked = open(drawn);
+        assertEquals(32, marked.getWidth());
+        assertEquals(64, marked.getHeight());
+        var ink = new HashSet<Integer>();
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 32; x++) {
+            int before = original.getRGB(x, y), after = marked.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            assertTrue((after & 255) <= 71);
+            ink.add(y * 32 + x);
+        }
+        // UV cells from the two tops and the four flanks in spots.art.
+        assertEquals(Set.of(1 * 32 + 9, 4 * 32 + 11, 6 * 32 + 9,
+                8 * 32 + 2, 8 * 32 + 5, 9 * 32 + 7, 10 * 32 + 2,
+                8 * 32 + 17, 9 * 32 + 15, 9 * 32 + 20, 10 * 32 + 17,
+                33 * 32 + 7, 38 * 32 + 1, 39 * 32 + 3, 38 * 32 + 11, 39 * 32 + 13), ink);
+    }
+
+    @Test void reefSharkCapOnlyChangesTheTwoFacesOfTheAdultFirstDorsal() throws IOException {
+        var cap = WildlifeMorphs.skinPalette("reef_shark", "field_a");
+        var piebald = WildlifeMorphs.skinPalette("reef_shark", "shiny");
+        var skin = ReefSharkRenderer.TEXTURE;
+        assertNull(MorphTextures.paintedId(ReefSharkRenderer.PUP_TEXTURE, cap));
+        assertNull(MorphTextures.paintedId(Identifier.fromNamespaceAndPath("other", skin.getPath()), cap));
+        assertNull(MorphTextures.paintedId(skin.withPath("textures/entity/reef_shark.png"), cap));
+        for (var act : org.realisticworldgen.fabric.fauna.ReefShark.Act.values()) {
+            assertEquals(ReefSharkRenderer.PUP_TEXTURE, ReefSharkRenderer.textureOf(true, act));
+            var host = ReefSharkRenderer.textureOf(false, act);
+            assertNotNull(MorphTextures.paintedId(host, cap), act::name);
+        }
+        for (var host : java.util.List.of(skin, ReefSharkRenderer.STRIKE_TEXTURE, ReefSharkRenderer.PUP_TEXTURE)) {
+            var filename = host.getPath().substring(host.getPath().lastIndexOf('/') + 1);
+            assertEquals("textures/coat/reef_shark/" + filename, MorphTextures.paintedId(host, piebald).getPath());
+            if (host.equals(ReefSharkRenderer.PUP_TEXTURE)) continue;
+            var drawn = MorphTextures.paintedId(host, cap);
+            assertEquals("textures/coat/reef_shark.field_a/" + filename, drawn.getPath());
+            var nativeSkin = open(host);
+            var marked = open(drawn);
+            assertEquals(64, marked.getWidth());
+            assertEquals(32, marked.getHeight());
+            int changed = 0;
+            int[] dark = new int[2];
+            for (int y = 0; y < 32; y++) for (int x = 0; x < 64; x++) {
+                int before = nativeSkin.getRGB(x, y), after = marked.getRGB(x, y);
+                if (before == after) continue;
+                assertTrue(x >= 30 && x < 40 && y >= 17 && y < 20);
+                assertEquals(255, before >>> 24);
+                assertEquals(255, after >>> 24);
+                if ((after >> 8 & 255) < 65) dark[x < 35 ? 0 : 1]++;
+                changed++;
+            }
+            assertEquals(20, changed);
+            assertArrayEquals(new int[]{4, 5}, dark);
+        }
     }
 
     @Test void brookTroutMarblingStaysAboveTheRedAndBlueSpots() throws IOException {

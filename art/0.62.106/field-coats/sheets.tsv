@@ -388,3 +388,6 @@ crested_porcupine	field_a	realistic_worldgen:textures/entity/crested_porcupine.p
 brook_trout	field_a	realistic_worldgen:textures/entity/brook_trout/brook_trout.png	32	16	selected
 aardvark	field_a	realistic_worldgen:textures/entity/aardvark.png	64	64	selected
 oilbird	field_a	realistic_worldgen:textures/entity/oilbird.png	64	64	selected
+reef_shark	field_a	realistic_worldgen:textures/entity/reef_shark/reef_shark.png	64	32	selected
+reef_shark	field_a	realistic_worldgen:textures/entity/reef_shark/reef_shark_strike.png	64	32	selected
+catfish	field_a	realistic_worldgen:textures/entity/catfish/catfish.png	32	64	selected

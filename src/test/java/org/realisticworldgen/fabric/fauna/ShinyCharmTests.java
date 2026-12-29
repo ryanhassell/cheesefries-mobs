@@ -336,6 +336,51 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void catfishSpotsOnlyUseTheNormalBandAndLeavePiebaldAndCharmDrawsAlone() {
+        String id = "catfish";
+        assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertEquals("Scattered ink spots", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("Piebald", WildlifeMorphs.label(id, "shiny"));
+        assertFalse(WildlifeMorphs.legacyRoll(id));
+        for (String form : List.of("field_a", "shiny")) assertEquals("*", FieldMarks.get(id, form).host());
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : raw == 3 ? "shiny" : "base",
+                    WildlifeMorphs.rolledForm(id, (byte) raw), "slot " + raw);
+        for (float scale : new float[]{.8F, 1F, 1.2F}) assertTrue(CatfishRules.normalScale(scale));
+        for (float scale : new float[]{Math.nextDown(.8F), Math.nextUp(1.2F), 1.3F, 1.6F, 2F, 2.6F, Float.NaN})
+            assertFalse(CatfishRules.normalScale(scale));
+        int roll = 0;
+        for (int low : new int[]{39001, 8000, 8003, 12002, 42005}) {
+            var idHit = new UUID(0x143415446L, low);
+            assertEquals(9, ShinyCharm.freshFieldChoice(idHit));
+            assertEquals(roll, ShinyCharm.roll(idHit, false));
+            assertEquals(roll == 4, ShinyCharm.standardFieldCandidate(idHit));
+            roll++;
+        }
+        assertEquals(8, ShinyCharm.freshFieldChoice(new UUID(0x143415446L, 5)));
+    }
+
+    @Test void sharkCapLeavesTheStandardPiebaldDrawAndFullCharmWindowAlone() {
+        String id = "reef_shark";
+        assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));
+        assertEquals("Deep dorsal cap", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("Piebald", WildlifeMorphs.label(id, "shiny"));
+        assertFalse(WildlifeMorphs.legacyRoll(id));
+        for (String form : List.of("field_a", "shiny")) assertEquals("*", FieldMarks.get(id, form).host());
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : raw == 3 ? "shiny" : "base",
+                    WildlifeMorphs.rolledForm(id, (byte) raw), "slot " + raw);
+        // All five would draw the new cap. Only the last clears the protected window.
+        int roll = 0;
+        for (int low : new int[]{29001, 0, 13003, 11002, 37005}) {
+            var uuid = new UUID(0x152454546L, low);
+            assertEquals(9, ShinyCharm.freshFieldChoice(uuid));
+            assertEquals(roll, ShinyCharm.roll(uuid, false));
+            assertEquals(roll == 4, ShinyCharm.standardFieldCandidate(uuid));
+            roll++;
+        }
+    }
+
     @Test void brookTroutMarblingDoesNotTakeAnAuroraOrCharmRoll() {
         String id = "brook_trout";
         assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));

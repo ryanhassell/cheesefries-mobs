@@ -141,6 +141,9 @@ public final class MorphTextures {
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
         if (key.equals("hippo") && !HippoRenderer.ADULT.equals(source) && !HippoRenderer.CALF.equals(source)) return null;
         if (key.equals("platypus.field_a") && !source.getPath().equals("textures/entity/platypus.png")) return null;
+        if (key.equals("catfish.field_a") && !CatfishRenderer.TEXTURE.equals(source)) return null;
+        if (key.equals("reef_shark.field_a") && !ReefSharkRenderer.TEXTURE.equals(source)
+                && !ReefSharkRenderer.STRIKE_TEXTURE.equals(source)) return null;
         if (key.equals("oilbird.field_a") && !OilbirdModel.SKIN.equals(source)) return null;
         if (key.equals("aardvark.field_a") && (!source.getNamespace().equals(RealisticWorldgen.ID)
                 || !source.getPath().equals("textures/entity/aardvark.png"))) return null;

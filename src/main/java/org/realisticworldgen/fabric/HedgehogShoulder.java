@@ -13,6 +13,7 @@ import org.realisticworldgen.fabric.fauna.WildCompanions;
 import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.vehicle.DismountHelper;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
@@ -125,7 +126,7 @@ public final class HedgehogShoulder {
                 ||pet instanceof Hedgehog hog&&hog.isTame()
                 ||pet instanceof SugarGlider glider&&glider.isTame();
         var size=pet.getDimensions(pet.getPose());
-        Vec3 underOwner=null,shared=null;
+        Vec3 underOwner=null,shared=null,enclosed=null;
         for(int dy:landingHeights(anchor==pet)) {
             for(var cell:BlockPos.spiralAround(origin.above(dy),2,Direction.EAST,Direction.SOUTH)) {
                 if(!level.isInWorldBounds(cell)||!level.isLoaded(cell)||!level.getFluidState(cell).isEmpty()) continue;
@@ -143,6 +144,11 @@ public final class HedgehogShoulder {
                     if(shared==null) shared=feet;
                     continue;
                 }
+                // After carrier loss the shoulder-height search can reach sealed cavities before open ground.
+                if(companion&&anchor==pet&&enclosedCell(level,cell)) {
+                    if(enclosed==null) enclosed=feet;
+                    continue;
+                }
                 if(anchor!=pet&&box.intersects(anchor.getBoundingBox())) {
                     if(underOwner==null) underOwner=feet;
                     continue;
@@ -151,8 +157,18 @@ public final class HedgehogShoulder {
             }
         }
         if(underOwner!=null) return new Landing(underOwner,false);
+        if(enclosed!=null) return new Landing(enclosed,false);
         if(shared!=null) return new Landing(shared,false);
         return new Landing(fallback(pet,origin,companion),false);
+    }
+
+    private static boolean enclosedCell(Level level,BlockPos cell) {
+        for(var side:Direction.values()) {
+            var wall=cell.relative(side);
+            if(!level.isInWorldBounds(wall)||!level.isLoaded(wall)
+                    ||!level.getBlockState(wall).isCollisionShapeFullBlock(level,wall)) return false;
+        }
+        return true;
     }
 
     private static Vec3 fallback(Mob pet,BlockPos origin,boolean companion) {

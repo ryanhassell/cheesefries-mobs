@@ -1127,11 +1127,14 @@ public final class Hedgehog extends TamableAnimal implements Mind.Holder,SmallFa
         if(at.getY()!=origin.getY()||!at.closerThan(origin,2.5)
                 ||!bedding(level().getBlockState(at))||!nest(level(),at)) return null;
         var floor=level().getBlockState(at.below());
-        if(floor.is(Blocks.MAGMA_BLOCK)||getType().isBlockDangerous(floor)) return null;
+        // A pointed bed bypasses landingSite. Apply the same support and hull checks here.
+        if(floor.is(Blocks.MAGMA_BLOCK)||getType().isBlockDangerous(floor)
+                ||WildCompanions.unsafeSupport(this,at,floor)) return null;
         var feet=DismountHelper.findSafeDismountLocation(getType(),level(),at,true);
         if(feet==null||!feet.equals(Vec3.atBottomCenterOf(at))) return null;
         var box=getDimensions(getPose()).makeBoundingBox(feet);
         if(box.intersects(owner.getBoundingBox())||!DismountHelper.canDismountTo(level(),this,box)
+                ||!level().noEntityCollision(this,box)
                 ||level().clip(new ClipContext(getEyePosition(),feet.add(0,.15,0),
                         ClipContext.Block.COLLIDER,ClipContext.Fluid.ANY,this)).getType()!=HitResult.Type.MISS
                 ||!level().getEntitiesOfClass(LivingEntity.class,box,

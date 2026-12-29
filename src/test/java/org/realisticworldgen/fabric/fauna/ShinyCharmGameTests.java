@@ -341,6 +341,45 @@ public class ShinyCharmGameTests {
                 h.assertTrue(RareCoat.present(restored) == expected, "saved pair result " + mask + " roll " + roll);
                 mob.discard();
             }
+            for (float scale : new float[]{1F, 2F}) for (int low : new int[]{39001, 8000, 8003, 12002, 42005}) {
+                var fish = CatfishContent.CATFISH.create(level, EntitySpawnReason.NATURAL);
+                fish.snapTo(pos);
+                fish.setUUID(new UUID(0x143415446L, low));
+                fish.setSize(scale);
+                int roll = (low ^ 1) % 1000;
+                var old = FormLifecycleGameTests.reload(h, fish);
+                ShinyCharm.onSpawn(level, old);
+                h.assertTrue(WildlifeJournal.form("catfish", old).equals(roll == 0 ? "shiny" : "base"),
+                        "restored catfish keeps the old result near carriers " + roll);
+                ShinyCharm.onSpawn(level, fish);
+                boolean rare = roll == 0 || mask != 0 && roll < 4;
+                String expected = rare ? "shiny" : roll == 4 && scale == 1F ? "field_a" : "base";
+                var restored = FormLifecycleGameTests.reload(h, fish);
+                ShinyCharm.onSpawn(level, restored);
+                h.assertTrue(RareCoat.present(restored) == rare
+                        && WildlifeJournal.form("catfish", restored).equals(expected),
+                        "catfish scale " + scale + " carrier mask " + mask + " roll " + roll);
+            }
+
+            for (int low : new int[]{29001, 0, 13003, 11002, 37005}) {
+                var shark = ReefSharkContent.type().create(level, EntitySpawnReason.NATURAL);
+                shark.snapTo(pos);
+                shark.setUUID(new UUID(0x152454546L, low));
+                int roll = (low ^ 1) % 1000;
+                var resident = FormLifecycleGameTests.reload(h, shark);
+                ShinyCharm.onSpawn(level, resident);
+                h.assertTrue(WildlifeJournal.form("reef_shark", resident).equals(roll == 0 ? "shiny" : "base"),
+                        "loaded UUID-only shark keeps its original roll " + roll);
+                ShinyCharm.onSpawn(level, shark);
+                boolean rare = roll == 0 || mask != 0 && roll < 4;
+                String expected = rare ? "shiny" : roll == 4 ? "field_a" : "base";
+                var restored = FormLifecycleGameTests.reload(h, shark);
+                ShinyCharm.onSpawn(level, restored);
+                h.assertTrue(RareCoat.present(restored) == rare
+                        && WildlifeJournal.form("reef_shark", restored).equals(expected),
+                        "shark carrier mask " + mask + " roll " + roll);
+            }
+
             // All five would draw marbling. Only the last is outside the Aurora window.
             for (int low : new int[]{6000, 3001, 7002, 15003, 7004}) {
                 var fish = BrookTroutContent.BROOK_TROUT.create(level, EntitySpawnReason.NATURAL);

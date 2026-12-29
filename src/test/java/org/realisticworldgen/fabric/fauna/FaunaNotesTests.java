@@ -50,6 +50,13 @@ class FaunaNotesTests {
         assertTrue(tip.contains("dripstone") && tip.contains("still"));
     }
 
+    @Test void sableBreedingExplainsHowToAvoidGivingAnotherTreat() {
+        var tip = FaunaNotes.tip("sable").toLowerCase(java.util.Locale.ROOT);
+        assertTrue(tip.contains("three treats"));
+        assertTrue(tip.contains("sneak") || tip.contains("crouch"), "Ordinary feeding heals instead of breeding");
+        assertTrue(tip.contains("raw chicken") && tip.contains("follow"));
+    }
+
     @Test void obsoletePagesHaveNoInventedNotes() {
         assertEquals("", FaunaNotes.habitat("removed_species"));
         assertEquals("", FaunaNotes.tip("removed_species"));

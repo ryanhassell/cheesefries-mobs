@@ -40,6 +40,7 @@ public final class CatfishRules {
         if(!giantNear&&random.nextFloat()<GIANT_CHANCE) return GIANT_MIN+random.nextFloat()*(GIANT_MAX-GIANT_MIN);
         return NORMAL_MIN+random.nextFloat()*(NORMAL_MAX-NORMAL_MIN);
     }
+    public static boolean normalScale(float scale) {return scale>=NORMAL_MIN&&scale<=NORMAL_MAX;}
     public static boolean isGiant(float scale) {return scale>=GIANT_SCALE;}
     /** A bucket takes only a catfish under 1.4. */
     public static boolean bucketable(float scale) {return scale<BUCKET_MAX_SCALE;}

@@ -31,6 +31,7 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.ServerLevelAccessor;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.Mind;
 import org.realisticworldgen.fabric.mob.Minds;
@@ -62,7 +63,7 @@ import org.realisticworldgen.fabric.mob.SnapPreyGoal;
  *  {@link #individual()}, {@link #inWater()}, {@link #swim()}, {@link #flee()}, {@link #variant()}, and the three of its own:
  *  {@link #barbels()} (the sweep phase, radians), {@link #settled()} (0..1) and {@link #scale()} (the renderer scale is the
  *  attribute). All of them are eased on the client from the synchronised settle counter and mode. */
-public final class Catfish extends AbstractFish implements Mind.Holder,SmallFauna {
+public final class Catfish extends AbstractFish implements Mind.Holder,SmallFauna,ShinyCharm.FreshFieldHost {
     /** What it is doing: lying in its hole, roaming the bed, swimming to a deeper place, or getting away. */
     public enum Mode {SETTLED,ROAM,GO,FLEE}
     static final EntityDataAccessor<Integer> SETTLE=SynchedEntityData.defineId(Catfish.class,EntityDataSerializers.INT);
@@ -91,6 +92,7 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     public static final int BED_REACH=8,CLIMB_REACH=10;
 
     private boolean stocked,spawnSizeRolled;
+    private boolean freshCoat=true;
     private Mind mind;
     private int fleeing,legLeft,stuck;
     private double headingX=1,headingZ,fleeX=1,fleeZ,lastGap=Double.MAX_VALUE;
@@ -138,6 +140,18 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
     java.util.Set<WrappedGoal> goals() {return goalSelector.getAvailableGoals();}
 
     // ---------------------------------------------------------------- size
+
+    @Override public boolean claimFreshCoat() {
+        boolean fresh=freshCoat&&!fromBucket();
+        freshCoat=false;
+        return fresh;
+    }
+
+    @Override public void readAdditionalSaveData(ValueInput input) {
+        // An older saved catfish can have its original UUID roll with no attachment.
+        freshCoat=false;
+        super.readAdditionalSaveData(input);
+    }
 
     /** The size, which is the attribute: the renderer and the hitbox both read it. */
     public float scale() {return getScale();}
@@ -191,6 +205,7 @@ public final class Catfish extends AbstractFish implements Mind.Holder,SmallFaun
         CustomData.update(DataComponents.BUCKET_ENTITY_DATA,stack,tag->tag.putFloat("CatfishScale",getScale()));
     }
     @Override public void loadFromBucketTag(CompoundTag tag) {
+        freshCoat=false;
         super.loadFromBucketTag(tag);
         float scale=tag.getFloatOr("CatfishScale",1F);
         if(scale>=CatfishRules.NORMAL_MIN-1e-3F&&CatfishRules.bucketable(scale)) setSize(scale);

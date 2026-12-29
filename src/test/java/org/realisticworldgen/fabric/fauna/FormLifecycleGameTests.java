@@ -2589,6 +2589,36 @@ public class FormLifecycleGameTests {
         var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
         var rows = chunk.getEntities();
         String key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        for (int low : new int[]{5, 37005, 29001, 0, 13003, 11002}) {
+            var shark = ReefSharkContent.type().create(level, EntitySpawnReason.CHUNK_GENERATION);
+            shark.snapTo(Vec3.atBottomCenterOf(pos));
+            shark.setUUID(new UUID(0x152454546L, low));
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, shark, () -> region.addFreshEntityWithPassengers(shark));
+            int expected = low == 5 ? 8 : low == 37005 ? 9 : -1;
+            h.assertTrue(rows.size() == index + 1 && savedFieldCoat(h, shark) == -1
+                    && rows.get(index).getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == expected,
+                    "shark proto coat respects the original rare and charm window " + low);
+            var loaded = ReefSharkContent.type().create(level, EntitySpawnReason.LOAD);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            ShinyCharm.onSpawn(level, loaded);
+            checkShark(h, loaded, low == 29001 ? "shiny" : low == 37005 ? "field_a" : "base");
+        }
+        for (float scale : new float[]{1.2F, 2F}) for (int low : new int[]{5, 42005, 39001, 8000, 8003, 12002}) {
+            var fish = CatfishContent.CATFISH.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            fish.snapTo(Vec3.atBottomCenterOf(pos));
+            fish.setSize(scale);
+            fish.setUUID(new UUID(0x143415446L, low));
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, fish, () -> region.addFreshEntityWithPassengers(fish));
+            int expected = scale == 2F ? -1 : low == 5 ? 8 : low == 42005 ? 9 : -1;
+            h.assertTrue(rows.size() == index + 1 && savedFieldCoat(h, fish) == -1
+                    && rows.get(index).getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == expected,
+                    "generated catfish size and piebald path " + low);
+            var loaded = CatfishContent.CATFISH.create(level, EntitySpawnReason.LOAD);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            checkCatfish(h, loaded, scale, low == 39001 ? "shiny" : expected == 9 ? "field_a" : "base");
+        }
         for (int low : new int[]{4, 7004, 6000, 3001, 7002, 15003}) {
             var fish = BrookTroutContent.BROOK_TROUT.create(level, EntitySpawnReason.CHUNK_GENERATION);
             fish.snapTo(Vec3.atBottomCenterOf(pos));
@@ -5118,6 +5148,159 @@ public class FormLifecycleGameTests {
             h.assertTrue(released.size() == 1 && released.getFirst().fromBucket(), "one mudskipper from blank bucket");
             checkFieldMark(h, "mudskipper", released.getFirst(), -1, false);
         } finally { released.forEach(Entity::discard); }
+        h.succeed();
+    }
+
+    private static void checkShark(GameTestHelper h, ReefShark shark, String expected) {
+        h.assertTrue(expected.equals(WildlifeJournal.form("reef_shark", shark))
+                && RareCoat.present(shark) == expected.equals("shiny")
+                && java.util.Objects.equals(WildlifeMorphs.skinPalette("reef_shark", expected),
+                        WildlifeMorphs.skinPalette(shark)), "shark appearance " + expected);
+    }
+
+    @GameTest
+    public void reefSharksKeepTheirFirstChoiceThroughGrowthAndReload(GameTestHelper h) {
+        var level = h.getLevel();
+        for (int low : new int[]{5, 37005, 29001}) {
+            var shark = ReefSharkContent.type().create(level, EntitySpawnReason.NATURAL);
+            shark.snapTo(center(h));
+            shark.setUUID(new UUID(0x152454546L, low));
+            for (int raw = -1; raw < 8; raw++) {
+                var resident = (ReefShark) withOldCoat(h, shark, raw);
+                ShinyCharm.onSpawn(level, resident);
+                boolean rare = raw == 3 || (raw == -1 || raw > 3) && low == 29001;
+                checkShark(h, resident, rare ? "shiny" : "base");
+                h.assertFalse(resident.claimFreshCoat(), "legacy shark never redraws");
+            }
+            shark.setStocked(true);
+            shark.setAge(-24000);
+            h.assertTrue(level.addFreshEntity(shark), "admit nursery shark");
+            try {
+                String pup = low == 29001 ? "shiny" : "base";
+                String adult = low == 37005 ? "field_a" : pup;
+                checkShark(h, shark, pup);
+                h.assertFalse(shark.claimFreshCoat(), "first admission decides");
+                shark.setCustomName(net.minecraft.network.chat.Component.literal("Reef"));
+                h.assertTrue(shark.shouldBeSaved(), "named shark persists");
+                var saved = (ReefShark) reload(h, shark);
+                h.assertTrue(saved.isBaby(), "pup retained");
+                checkShark(h, saved, pup);
+                if (low != 29001) {
+                    h.assertTrue(savedFieldCoat(h, saved) == (low == 37005 ? 9 : 8), "saved adult decision");
+                    saved.setUUID(new UUID(0x152454546L, 29001));
+                }
+                saved.setAge(0);
+                ShinyCharm.onSpawn(level, saved);
+                checkShark(h, saved, adult);
+                checkShark(h, (ReefShark) reload(h, saved), adult);
+            } finally { shark.discard(); }
+        }
+        h.succeed();
+    }
+
+    private static void checkCatfish(GameTestHelper h, Catfish fish, float scale, String expected) {
+        ShinyCharm.onSpawn(h.getLevel(), fish);
+        h.assertTrue(fish.scale() == scale && expected.equals(WildlifeJournal.form("catfish", fish))
+                && RareCoat.present(fish) == expected.equals("shiny")
+                && java.util.Objects.equals(WildlifeMorphs.skinPalette("catfish", expected),
+                        WildlifeMorphs.skinPalette(fish)), "catfish at " + scale + " should be " + expected);
+    }
+
+    private static Catfish releaseCatfish(GameTestHelper h, CompoundTag tag, int low) {
+        var fish = CatfishContent.CATFISH.create(h.getLevel(), EntitySpawnReason.BUCKET);
+        fish.setUUID(new UUID(0x143415446L, low));
+        fish.loadFromBucketTag(tag);
+        fish.setFromBucket(true);
+        h.assertTrue(fish.shouldBeSaved() && !fish.claimFreshCoat(), "released catfish cannot redraw");
+        return fish;
+    }
+
+    private static void catfishBucket(GameTestHelper h, Catfish fish, int code, String expected) {
+        var bucket = fish.getBucketItemStack();
+        fish.saveToBucketTag(bucket);
+        var tag = bucket.get(DataComponents.BUCKET_ENTITY_DATA).copyTag();
+        h.assertTrue(tag.getByteOr("realistic_worldgen:coat", (byte) -1) == code
+                && tag.getFloatOr("CatfishScale", 0F) == fish.scale(), "stored catfish scale and coat " + code);
+        var released = releaseCatfish(h, tag, code == 3 ? 42005 : 39001);
+        checkCatfish(h, released, fish.scale(), expected);
+        h.assertTrue(savedFieldCoat(h, released) == code, "exact catfish release code " + code);
+        checkCatfish(h, (Catfish) reload(h, released), fish.scale(), expected);
+    }
+
+    @GameTest
+    public void catfishPreserveSizePiebaldSpotsAndMissesThroughReloadsAndBuckets(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        player.setGameMode(GameType.SURVIVAL);
+        player.snapTo(center(h));
+        for (int low : new int[]{5, 42005, 39001}) {
+            var fish = CatfishContent.CATFISH.create(level, EntitySpawnReason.NATURAL);
+            fish.snapTo(center(h));
+            fish.setUUID(new UUID(0x143415446L, low));
+            float scale = low == 42005 ? .8F : 1.2F;
+            fish.setSize(scale);
+            for (int raw = -1; raw < 8; raw++) {
+                var old = (Catfish) withOldCoat(h, fish, raw);
+                boolean rare = raw == 3 || (raw == -1 || raw > 3) && low == 39001;
+                checkCatfish(h, old, scale, rare ? "shiny" : "base");
+                if (raw >= 0 && raw <= 3) catfishBucket(h, old, raw, rare ? "shiny" : "base");
+            }
+            fish.setStocked(true);
+            h.assertTrue(level.addFreshEntity(fish), "admit stocked catfish");
+            try {
+                h.assertFalse(fish.shouldBeSaved(), "stock remains temporary");
+                var name = new ItemStack(Items.NAME_TAG);
+                name.set(DataComponents.CUSTOM_NAME, net.minecraft.network.chat.Component.literal("River"));
+                player.setItemInHand(InteractionHand.MAIN_HAND, name);
+                player.interactOn(fish, InteractionHand.MAIN_HAND, Vec3.ZERO);
+                h.assertTrue(fish.hasCustomName() && fish.shouldBeSaved(), "named stock persists");
+                String expected = low == 39001 ? "shiny" : low == 42005 ? "field_a" : "base";
+                int code = low == 39001 ? 3 : low == 42005 ? 9 : 8;
+                checkCatfish(h, fish, scale, expected);
+                var copy = (Catfish) reload(h, fish);
+                if (code != 3) {
+                    h.assertTrue(savedFieldCoat(h, copy) == code, "saved catfish hit or miss");
+                    copy.setUUID(new UUID(0x143415446L, 39001));
+                }
+                checkCatfish(h, copy, scale, expected);
+                catfishBucket(h, copy, code, expected);
+                if (code == 9) {
+                    copy.setSize(2F);
+                    checkCatfish(h, copy, 2F, "base");
+                    copy.setSize(1.2F);
+                    checkCatfish(h, copy, 1.2F, "field_a");
+                }
+            } finally { fish.discard(); }
+        }
+        h.succeed();
+    }
+
+    @GameTest
+    public void oversizedCatfishAndInvalidBucketsCannotMintSpots(GameTestHelper h) {
+        var water = new ItemStack(Items.WATER_BUCKET);
+        for (float scale : new float[]{.7F, 1.3F, 1.6F, 2F, 2.6F}) {
+            var fish = CatfishContent.CATFISH.create(h.getLevel(), EntitySpawnReason.NATURAL);
+            fish.setSize(scale);
+            fish.setUUID(new UUID(0x143415446L, 42005));
+            checkCatfish(h, fish, scale, "base");
+            if (fish.isGiant()) h.assertFalse(fish.canBePickedUpWithBucket(water), "giants stay free");
+            if (scale == 1.3F) h.assertTrue(fish.canBePickedUpWithBucket(water), "bucketable outside normal band");
+            fish.setSize(1F);
+            checkCatfish(h, fish, 1F, "base");
+        }
+        var tag = new CompoundTag();
+        checkCatfish(h, releaseCatfish(h, tag, 39001), 1F, "base");
+        tag.putByte("realistic_worldgen:coat", (byte) 9);
+        checkCatfish(h, releaseCatfish(h, tag, 42005), 1F, "base");
+        tag.putFloat("CatfishScale", 2F);
+        checkCatfish(h, releaseCatfish(h, tag, 39001), 1F, "base");
+        tag.putFloat("CatfishScale", 1.3F);
+        checkCatfish(h, releaseCatfish(h, tag, 42005), 1.3F, "base");
+        tag.putFloat("CatfishScale", 1F);
+        tag.putInt("realistic_worldgen:coat", 9);
+        checkCatfish(h, releaseCatfish(h, tag, 39001), 1F, "base");
+        tag.putByte("realistic_worldgen:coat", (byte) 7);
+        checkCatfish(h, releaseCatfish(h, tag, 42005), 1F, "base");
         h.succeed();
     }
 
