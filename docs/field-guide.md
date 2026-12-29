@@ -245,8 +245,11 @@ For some animals, the [habitat](https://fauna-minecraftia.reliableion7.chatgpt.s
 - The Fynbos pattern turns up twice as often on new Cape Dwarf Chameleons in the Fynbos biome. Their colors can change with their mood, but the markings stay the same.
 - Search basalt flows for the Lava-field pika and badlands or slot canyons for the Slate desert bighorn.
 - Stoats usually have a white coat on snow or where it snows. The Chestnut coat is more common elsewhere.
+- On planets with latitude, try tundra from 70° N northward for White-faced muskoxen. Look for a cream forehead and a pale saddle. This game range draws on [herds in the Canadian Arctic islands and Greenland](https://scholarworks.alaska.edu/bitstream/11122/9423/1/Groves_P_1995.pdf#page=23). The amount of white varies between animals. Both coats can turn up elsewhere.
 - Watch cool, damp meadows at dusk for barn owls with russet breasts. On worlds without planet climate data, try Meadow or Heather Moor. [Barn owl research](https://doi.org/10.1111/geb.12870) links darker underparts to wetter, cooler climates.
+- On planets with latitude, try hot savannas from 15° S southward for Shadow stripes. Look for faint brown bands between the black stripes on the flanks and rump. This game range reflects the [southern pattern in plains zebras](https://ielc.libguides.com/sdzg/factsheets/plains_zebra/characteristics). Zebras elsewhere can still show it.
 - Look for Southern vicuñas in the Rainbow Mountains and the Salar. Pale fur reaches halfway up their flanks and over the hips. These dry highlands echo the [dry puna of the Andes](https://www.frontiersin.org/journals/genetics/articles/10.3389/fgene.2019.00445/full).
+- On planets, purple ochre stars are a little more common in cool, sheltered tide pools. Orange stars still turn up there. This clue draws on [surveys of protected and open Pacific shores](https://www.journals.uchicago.edu/doi/full/10.2307/4134547). The cause of the color differences is uncertain.
 - Check shore crabs on exposed rock beside open water near sea level. Their Mottled shell turns up twice as often there (2 in 16 instead of 1 in 16). [Researchers in Cornwall](https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0115586) found more contrasting shell markings in the rock pools at St Mawes than on the Helford mudflats.
 
 ## Finding Minecraft field variants

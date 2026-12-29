@@ -22,9 +22,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.phys.Vec3;
 import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.planet.BioBays;
+import org.realisticworldgen.planet.PlanetModel;
+import org.realisticworldgen.planet.Shores;
 
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 public class Starfish extends FlatSprite implements FlatSpriteVariant {
@@ -69,7 +73,7 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
 
     // ---------------------------------------------------------------- the pure rules (a test calls these)
 
-    /** The colour: below {@link #WARM} ochre orange or ochre purple, at or above it red or blue, the UUID choosing within the pair.
+    /** The baseline colour: below {@link #WARM} ochre orange or ochre purple, at or above it red or blue, the UUID choosing within the pair.
      *  A NaN thermal (no planet model: a vanilla world, a bare test level) takes any of the four by the UUID. Pure. */
     public static Variant variantOf(double thermal,UUID id) {
         int bits=(int)((id.getLeastSignificantBits()>>>16)&3);
@@ -77,6 +81,15 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
         boolean second=(bits&1)==1;
         if(thermal>=WARM) return second?Variant.BLUE:Variant.RED;
         return second?Variant.OCHRE_PURPLE:Variant.OCHRE_ORANGE;
+    }
+
+    /** Protected shores in the Salish Sea have more purple ochre stars. Use shelter as a regional clue.
+     *  Only one eighth of cool orange draws need a lookup. Bits 8..10 are separate from colour, face, yaw and phase. */
+    static Variant settlementVariant(double thermal,UUID id,BooleanSupplier sheltered) {
+        Variant ordinary=variantOf(thermal,id);
+        if(ordinary==Variant.OCHRE_ORANGE&&Double.isFinite(thermal)
+                &&((id.getMostSignificantBits()>>>8)&7)==7&&sheltered.getAsBoolean()) return Variant.OCHRE_PURPLE;
+        return ordinary;
     }
 
     /** The face it lies on: {@link Direction#UP} (the bed) unless the UUID is one of the one in {@link #WALL_ONE_IN} that
@@ -146,6 +159,25 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
         return planet==null?Double.NaN:MobSpawns.thermal(planet,Mth.floor(getX()),Mth.floor(getZ()));
     }
 
+    /** The planet's tide-pool shore and interpolated wave fetch. Inland cells can have zero fetch too. */
+    static boolean shelteredCoast(PlanetModel planet,BlockPos cell) {
+        if(planet==null) return false;
+        int depth=planet.config.seaLevel()-cell.getY()+1;
+        if(depth<1||depth>Shores.SHALLOW) return false;
+        int x=cell.getX(),z=cell.getZ();
+        var at=planet.grid.facePoint(x,z);
+        double fetch=planet.grid.interpolate(planet.coasts.exposureField(),at.face(),at.u(),at.v());
+        return fetch>0&&fetch<=BioBays.SHELTERED&&MobSpawns.tidePoolColumn(planet,x,z);
+    }
+    protected boolean shelteredHere(BlockPos cell) {
+        return shelteredCoast(MobSpawns.planet(level()),cell);
+    }
+    private boolean shallowWater(BlockPos cell) {
+        if(!level().hasChunkAt(cell)||!wetAt(cell)) return false;
+        int depth=MobSpawns.waterDepth(level(),cell,(int)Shores.SHALLOW+1);
+        return depth>=1&&depth<=Shores.SHALLOW;
+    }
+
     /** Decides the colour and the face, once, from the column's {@code thermal} (NaN where unknown) and {@code rockAt}, whether the block
      *  at a position is rock. The cell is the one the stock handed in (the water cell over the bed); the neighbours asked are its four
      *  horizontal ones. */
@@ -153,7 +185,7 @@ public class Starfish extends FlatSprite implements FlatSpriteVariant {
         if(settled) return;
         settled=true;
         var cell=cell();
-        setVariant(variantOf(thermal,getUUID()));
+        setVariant(settlementVariant(thermal,getUUID(),()->shelteredHere(cell)&&shallowWater(cell)));
         Direction face=faceFor(getUUID(),d->rockAt.test(cell.relative(d)));
         if(face==Direction.UP) {
             setPos(getX(),cell.getY(),getZ());

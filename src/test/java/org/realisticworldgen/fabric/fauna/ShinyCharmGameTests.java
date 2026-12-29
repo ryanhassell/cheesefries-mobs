@@ -390,6 +390,62 @@ public class ShinyCharmGameTests {
         }
     }
 
+    private static void checkZebraPair(GameTestHelper h, Vec3 pos, int mask) {
+        var level = h.getLevel();
+        var center = ChunkPos.containing(BlockPos.containing(pos));
+        var chunk = new ProtoChunk(center, UpgradeData.EMPTY, level,
+                PalettedContainerFactory.create(level.registryAccess()), null);
+        var holder = new GenerationChunkHolder(center) {
+            @Override public ProtoChunk getChunkIfPresentUnchecked(ChunkStatus status) { return chunk; }
+            @Override protected void addSaveDependency(java.util.concurrent.CompletableFuture<?> future) {}
+            @Override public int getTicketLevel() { return 0; }
+            @Override public int getQueueLevel() { return 0; }
+        };
+        var cache = StaticCache2D.<GenerationChunkHolder>create(center.x(), center.z(), 0, (x, z) -> holder);
+        var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
+        var key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        // The four reserved residues and the existing warm zebra (112) all hit field draw one.
+        for (int low : new int[]{0, 31001, 1002, 14003, 112, 5, 29, 4}) {
+            var id = new UUID(0x714752, low);
+            boolean rare = low == 0 || mask != 0 && low % 1000 < 4;
+            String expected = rare ? "shiny" : low == 112 ? "warm" : low == 29 ? "field_a" : "base";
+            var live = PlainsZebraContent.TYPE.create(level, EntitySpawnReason.BREEDING);
+            live.setUUID(id);
+            live.setBaby(true);
+            live.snapTo(pos);
+            ShinyCharm.onSpawn(level, live);
+            var herd = PlainsZebraContent.TYPE.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            herd.setUUID(id);
+            herd.setBaby(true);
+            herd.snapTo(pos);
+            ShinyCharm.insertGenerated(region, herd, () -> region.addFreshEntityWithPassengers(herd));
+            var row = chunk.getEntities().getLast();
+            int saved = row.getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1);
+            h.assertTrue(saved == (low == 29 ? 9 : low == 5 || low == 4 ? 8 : -1), "zebra proto slot " + low);
+            var admitted = PlainsZebraContent.TYPE.create(level, EntitySpawnReason.LOAD);
+            admitted.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), row));
+            for (var foal : List.of(live, admitted)) {
+                ShinyCharm.onSpawn(level, foal);
+                h.assertTrue(foal.isBaby() && expected.equals(WildlifeJournal.form("plains_zebra", foal))
+                        && RareCoat.present(foal) == rare, "zebra priority " + mask + "/" + low);
+            }
+            if (low != 5) continue;
+            // Replay the southern result on the flat test level, then grow and reload far from its birth column.
+            var local = row.copy();
+            local.getCompoundOrEmpty(key).putByte(ShinyCharm.COAT_KEY, ShinyCharm.zebraChoice(id, () -> true));
+            var moved = PlainsZebraContent.TYPE.create(level, EntitySpawnReason.LOAD);
+            moved.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), local));
+            h.assertTrue(moved.isBaby() && "warm".equals(WildlifeJournal.form("plains_zebra", moved)), "shadow foal");
+            moved.setAge(0);
+            moved.snapTo(pos.add(250, 0, 0));
+            var adult = FormLifecycleGameTests.reload(h, moved);
+            ShinyCharm.onSpawn(level, adult);
+            h.assertTrue("warm".equals(WildlifeJournal.form("plains_zebra", adult))
+                    && "plains_zebra.warm".equals(WildlifeMorphs.skinPalette(adult).design())
+                    && !RareCoat.present(adult), "stored shadow stripes outlast the birthplace");
+        }
+    }
+
     private static void checkPair(GameTestHelper h, Vec3 pos, ServerPlayer a, ServerPlayer b) {
         var charm = new ItemStack(BuiltInRegistries.ITEM.getOptional(ID).orElseThrow());
         var level = h.getLevel();
@@ -398,6 +454,7 @@ public class ShinyCharmGameTests {
         for (int mask = 0; mask < 4; mask++) {
             a.setItemInHand(InteractionHand.OFF_HAND, (mask & 1) != 0 ? charm.copy() : ItemStack.EMPTY);
             b.getInventory().setItem(3, (mask & 2) != 0 ? charm.copy() : ItemStack.EMPTY);
+            checkZebraPair(h, pos, mask);
             checkOpossumPair(h, pos, a, mask, charm);
             for (int roll = 0; roll < 6; roll++) {
                 var mob = add(h, EntityTypes.FOX, pos, 8001 + mask * 10 + roll, roll);

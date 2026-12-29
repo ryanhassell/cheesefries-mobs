@@ -55,10 +55,14 @@ import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ItemLore;
 import net.minecraft.world.item.component.TypedEntityData;
 import org.realisticworldgen.fabric.Crab;
+import org.realisticworldgen.fabric.MuskOx;
+import org.realisticworldgen.fabric.mob.MobSpawns;
+import org.realisticworldgen.planet.PlanetModel;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.BooleanSupplier;
 
 /** A single choice at insertion or rescue. Equipment changes, views and reloads cannot reroll it. */
 public final class ShinyCharm {
@@ -352,6 +356,17 @@ public final class ShinyCharm {
         return fieldDraw(id) == 0 ? FRESH_FIELD_A : FRESH_BASE;
     }
 
+    // Only five native slots can gain a white face. Keep the reserved residues
+    // untouched, including zero, which a musk ox still displays as base.
+    static boolean muskOxCandidate(UUID id) {
+        return Integer.remainderUnsigned(id.hashCode(), 100) < 5 && standardFieldCandidate(id);
+    }
+
+    static boolean whiteFace(MuskOx ox, PlanetModel planet) {
+        return ox.claimFreshCoat() && muskOxCandidate(ox.getUUID())
+                && BirthHabitat.northernTundra(planet, ox.blockPosition());
+    }
+
     // Both are ordinary coats. One draw in sixteen keeps the less local coat.
     static byte stoatChoice(UUID id, boolean snow) {
         boolean exception = fieldDraw(id) == 0;
@@ -368,7 +383,18 @@ public final class ShinyCharm {
                 generated, pos, world.getSeaLevel()) ? FRESH_FIELD_A : FRESH_BASE;
     }
 
+    // zebraFieldCandidate already reserved Shadow stripes and all four legacy rare outcomes.
+    // Keep the fork at draw zero. Only one previously plain draw needs the birth column.
+    static byte zebraChoice(UUID id, BooleanSupplier southernSavanna) {
+        int draw = fieldDraw(id);
+        if (draw == 0) return FRESH_FIELD_A;
+        if (draw == 1 && southernSavanna.getAsBoolean()) return 1;
+        return FRESH_BASE;
+    }
+
     private static byte freshFieldChoice(Entity animal, ServerLevelAccessor world, ChunkAccess generated) {
+        if (animal instanceof PlainsZebra) return zebraChoice(animal.getUUID(),
+                () -> BirthHabitat.southernSavanna(MobSpawns.planet(world), animal.blockPosition()));
         if (animal instanceof Crab) return crabChoice(animal.getUUID(), world, generated, animal.blockPosition());
         if (animal instanceof CaveColony colony) return freshFieldChoice(colony.oilbirdCoatKey());
         if (animal instanceof Stoat) {
@@ -416,7 +442,7 @@ public final class ShinyCharm {
         boolean fieldHost = (freshFieldHost(animal) && admitsField(animal)) || animal instanceof Gharial;
         boolean barn = animal instanceof HuntingOwl owl && !owl.snowy();
         if (level instanceof WorldGenRegion region && saved != null && !(animal instanceof TropicalFish)
-                && (WildlifeMorphs.minecraft(animal) || fieldHost || barn || animal instanceof DwarfChameleon
+                && (WildlifeMorphs.minecraft(animal) || fieldHost || barn || animal instanceof MuskOx || animal instanceof DwarfChameleon
                     || animal instanceof LocalHost host && !host.restoredLocalCoat())
                 && WildlifeMorphs.hasRoll(animal) && stored(animal) == null && !restoredMount(animal)
                 && WildlifeMorphs.canRoll(animal)
@@ -425,7 +451,13 @@ public final class ShinyCharm {
                 && !(chunk instanceof ImposterProtoChunk)) {
             byte choice;
             if (animal instanceof LocalHost) choice = localChoice(animal, null, chunk);
-            else if (barn) {
+            else if (animal instanceof MuskOx ox) {
+                if (!whiteFace(ox, MobSpawns.planet(region))) {
+                    insert.run();
+                    return;
+                }
+                choice = 1;
+            } else if (barn) {
                 if (!BirthHabitat.rufousBreast((HuntingOwl) animal, null, chunk)) {
                     insert.run();
                     return;
@@ -528,6 +560,10 @@ public final class ShinyCharm {
         if (animal instanceof LocalHost host) {
             if (!host.restoredLocalCoat() && WildlifeMorphs.canRoll(animal))
                 remember(animal, localChoice(animal, level, null));
+            return;
+        }
+        if (animal instanceof MuskOx ox) {
+            if (WildlifeMorphs.canRoll(ox) && whiteFace(ox, MobSpawns.planet(level))) remember(ox, (byte) 1);
             return;
         }
         if (animal instanceof HuntingOwl owl && !owl.snowy()) {

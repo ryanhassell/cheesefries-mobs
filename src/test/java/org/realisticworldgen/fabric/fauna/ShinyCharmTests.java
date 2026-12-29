@@ -336,6 +336,48 @@ class ShinyCharmTests {
         }
     }
 
+    @Test void southernZebrasKeepTheRareAndCharmWindowAndEveryExistingFork() {
+        for (boolean charmed : new boolean[]{false, true}) {
+            int rare = 0, changed = 0, checked = 0;
+            var local = new HashSet<String>();
+            var ordinary = new HashSet<String>();
+            for (int low = 0; low < 16000; low++) {
+                var id = new UUID(0x714752, low);
+                int residue = low % 1000;
+                boolean eligible = ShinyCharm.zebraFieldCandidate(id);
+                assertEquals(residue >= 4 && ExtraCoats.ordinary(id) != 1, eligible);
+                byte before = ShinyCharm.natural(id, true), after = before;
+                if (eligible) {
+                    before = ShinyCharm.freshFieldChoice(id);
+                    assertEquals(before, ShinyCharm.zebraChoice(id, () -> false));
+                    boolean[] sampled = {false};
+                    after = ShinyCharm.zebraChoice(id, () -> {
+                        assertFalse(sampled[0]);
+                        sampled[0] = true;
+                        return true;
+                    });
+                    if (sampled[0]) checked++;
+                    if (before != after) {
+                        assertEquals(8, before);
+                        assertEquals(1, after);
+                        changed++;
+                    }
+                } else if (charmed && ShinyCharm.bonusCandidate(RareCoat.roll(id))) {
+                    before = after = ShinyCharm.SHINY;
+                }
+                assertEquals(residue < (charmed ? 4 : 1), after == ShinyCharm.SHINY);
+                if (after == ShinyCharm.SHINY) rare++;
+                ordinary.add(WildlifeMorphs.rolledForm("plains_zebra", before));
+                local.add(WildlifeMorphs.rolledForm("plains_zebra", after));
+            }
+            assertEquals(charmed ? 64 : 16, rare);
+            assertTrue(changed > 0);
+            assertEquals(changed, checked);
+            assertEquals(Set.of("base", "warm", "field_a", "shiny"), ordinary);
+            assertEquals(ordinary, local);
+        }
+    }
+
     @Test void catfishSpotsOnlyUseTheNormalBandAndLeavePiebaldAndCharmDrawsAlone() {
         String id = "catfish";
         assertEquals(List.of("base", "field_a", "shiny"), WildlifeMorphs.forms().get(id));

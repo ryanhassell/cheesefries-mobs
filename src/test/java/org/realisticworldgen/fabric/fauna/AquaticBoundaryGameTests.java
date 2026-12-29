@@ -2,6 +2,7 @@ package org.realisticworldgen.fabric.fauna;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleOptions;
@@ -512,6 +513,51 @@ public class AquaticBoundaryGameTests {
         helper.assertTrue(route.get()==null,"no path over a blocked bank");
         blocks.put(bank,Blocks.WATER.defaultBlockState());
         helper.assertTrue(route.get()==null,"a flooded bank joins the original pond");
+        helper.succeed();
+    }
+
+    @GameTest
+    public void ochreStarsUseTheWaterCellOnceBeforeClimbingTheWall(GameTestHelper helper) {
+        var level=helper.getLevel();
+        var cell=helper.absolutePos(new BlockPos(3,2,3));
+        var cells=java.util.List.of(cell.below(),cell,cell.above(),cell.above(2),cell.above(3),cell.west());
+        var before=cells.stream().map(level::getBlockState).toList();
+        class PoolStar extends Starfish {
+            int checks;
+            PoolStar() {
+                super(StarfishContent.STARFISH,helper.getLevel());
+                setUUID(new UUID(7L<<8,0)); // orange, wall, eligible for a local draw
+            }
+            @Override protected double thermalHere(net.minecraft.server.level.ServerLevel world) {return .1;}
+            @Override protected boolean shelteredHere(BlockPos pos) {
+                helper.assertTrue(pos.equals(cell),"sample the water cell before moving to rock");
+                checks++;
+                return true;
+            }
+        }
+        try {
+            level.setBlock(cell.below(),Blocks.STONE.defaultBlockState(),18);
+            level.setBlock(cell.west(),Blocks.STONE.defaultBlockState(),18);
+            for(int depth:new int[]{1,3,4,0}) {
+                for(int i=0;i<4;i++) level.setBlock(cell.above(i),(i<depth?Blocks.WATER:Blocks.AIR).defaultBlockState(),18);
+                var star=new PoolStar();
+                var start=Vec3.atBottomCenterOf(cell);
+                if(depth==3) {
+                    star.setPos(start);
+                    star.tick();
+                } else star.snapTo(start,0,0);
+                String expected=depth==1||depth==3?"ochre_purple":"ochre_orange";
+                helper.assertTrue(star.settled()&&star.face()==Direction.EAST,"same rock wall at depth "+depth);
+                helper.assertTrue(WildlifeJournal.form("starfish",star).equals(expected),"discovery at depth "+depth);
+                helper.assertTrue(star.spriteVariant()==star.variant().ordinal(),"sprite follows the discovery");
+                star.settle(1,p->false);
+                star.tick();
+                helper.assertTrue(star.checks==1&&WildlifeJournal.form("starfish",star).equals(expected),"no second choice");
+                helper.assertFalse(star.shouldBeSaved(),"starfish stay transient");
+            }
+        } finally {
+            for(int i=0;i<cells.size();i++) level.setBlock(cells.get(i),before.get(i),18);
+        }
         helper.succeed();
     }
 

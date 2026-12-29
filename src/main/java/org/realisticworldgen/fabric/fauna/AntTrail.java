@@ -79,7 +79,10 @@ public final class AntTrail extends FlatSprite {
         int x=at.getX()&~15,z=at.getZ()&~15;
         for(int i=-32;i<=32;i+=16)for(int j=-32;j<=32;j+=16) {
             var site=AntHills.candidate(planet.seed,x+i,z+j);
-            if(site==null||!level.isLoaded(new BlockPos(site.x(),at.getY(),site.z())))continue;
+            if(site==null)continue;
+            // A trail stays in its mound's chunk. Wait until the next player's count can see it.
+            var column=new BlockPos(site.x(),at.getY(),site.z());
+            if(!level.isLoaded(column)||!level.isPositionEntityTicking(column))continue;
             var home=new BlockPos(site.x(),Heights.top(level,Heightmap.Types.WORLD_SURFACE,site.x(),site.z()),site.z());
             if(home.distSqr(at)>28*28||!level.getBlockState(home).is(AntContent.MOUND)
                     ||!level.canSeeSky(home.above()))continue;

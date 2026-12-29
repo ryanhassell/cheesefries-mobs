@@ -99,6 +99,14 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
     /** How long a graze lasts and how long it is between them. */
     public static final int GRAZE_TICKS=90,GRAZE_EVERY=340;
 
+    private boolean freshCoat=true;
+    /** A move or reload cannot earn the local coat, even if the first draw left no attachment. */
+    public boolean claimFreshCoat() {
+        boolean fresh=freshCoat;
+        freshCoat=false;
+        return fresh;
+    }
+
     private int charging,grazing,grazeIn,alarm,powder;
     private MuskOxSalt salt;
     private static final byte BROWSE=-1;
@@ -346,6 +354,7 @@ public final class MuskOx extends Animal implements Herd,MobBehaviour.Displays,M
         output.putInt("GrazeIn",grazeIn);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        freshCoat=false;
         endSalt();
         endBrowse();
         super.readAdditionalSaveData(input);

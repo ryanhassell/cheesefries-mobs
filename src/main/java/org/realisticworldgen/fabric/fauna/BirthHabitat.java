@@ -21,6 +21,9 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import org.realisticworldgen.fabric.Crab;
 import org.realisticworldgen.fabric.mob.MobSpawns;
 import org.realisticworldgen.fabric.Squirrel;
+import org.realisticworldgen.planet.PlanetConfig;
+import org.realisticworldgen.planet.PlanetModel;
+import org.realisticworldgen.planet.season.SeasonHemisphere;
 
 /** A local bias at first insertion. A saved coat never depends on the animal's current position. */
 final class BirthHabitat {
@@ -131,6 +134,35 @@ final class BirthHabitat {
                     || habitat.is(Biomes.WINDSWEPT_SAVANNA)) return Bias.OPEN_SAVANNA;
         }
         return Bias.NONE;
+    }
+
+    // A modest southern range for plains zebras. Grid latitude is in quarter turns
+    // and the compass sign on a cube is the reverse of the two flat layouts.
+    static boolean southernZebraRange(PlanetConfig config, double latitude) {
+        return config.latitude() && Math.abs(latitude) >= 15.0 / 90.0
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.SOUTH;
+    }
+
+    static boolean southernSavanna(PlanetModel planet, BlockPos pos) {
+        if (planet == null) return false;
+        int x = pos.getX(), z = pos.getZ();
+        // Reuse the zebra stock rule. Only the generator model is read, even in proto chunks.
+        return southernZebraRange(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
+                && MobSpawns.hotSavannaColumn(planet, x, z);
+    }
+
+    // Approximate the High Arctic range of white-faced muskoxen. Latitude alone
+    // would also include the ice cap, open sea and polar desert.
+    static boolean highArctic(PlanetConfig config, double latitude) {
+        return config.latitude() && Math.abs(latitude) >= 70.0 / 90.0
+                && SeasonHemisphere.compassSide(config.topology(), latitude) == SeasonHemisphere.Side.NORTH;
+    }
+
+    static boolean northernTundra(PlanetModel planet, BlockPos pos) {
+        if (planet == null) return false;
+        int x = pos.getX(), z = pos.getZ();
+        return highArctic(planet.config, planet.grid.latitude(planet.grid.cellAt(x, z)))
+                && MobSpawns.tundraColumn(planet, x, z);
     }
 
     // Only the first four native UUID buckets can gain a rufous breast.

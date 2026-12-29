@@ -9,6 +9,9 @@ import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import java.lang.reflect.Proxy;
+import java.util.UUID;
+import org.realisticworldgen.planet.PlanetConfig;
+import org.realisticworldgen.planet.PlanetModel;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.realisticworldgen.fabric.fauna.StarfishExposure.*;
@@ -17,6 +20,42 @@ class StarfishExposureTests {
     @BeforeAll static void bootstrap() {
         net.minecraft.SharedConstants.tryDetectVersion();
         net.minecraft.server.Bootstrap.bootStrap();
+    }
+
+    @Test void shelterOnlyShiftsOneCoolOrangeSlotAndSkipsUnneededLookups() {
+        int purple=0,orange=0;
+        double cool=Math.nextDown(Starfish.WARM);
+        for(int bits=0;bits<4;bits++) for(int band=0;band<8;band++) {
+            var id=new UUID((long)band<<8,(long)bits<<16);
+            for(double thermal:new double[]{Starfish.WARM,1,Double.NaN,Double.NEGATIVE_INFINITY,Double.POSITIVE_INFINITY})
+                assertEquals(Starfish.variantOf(thermal,id),Starfish.settlementVariant(thermal,id,()->fail("no coast lookup")));
+            var usual=Starfish.variantOf(cool,id);
+            assertEquals(usual,Starfish.settlementVariant(cool,id,()->false));
+            int[] checks={0};
+            var local=Starfish.settlementVariant(cool,id,()->{checks[0]++;return true;});
+            assertEquals(usual==local?0:1,checks[0]);
+            if(usual!=local) {
+                assertEquals(Starfish.Variant.OCHRE_ORANGE,usual);
+                assertEquals(Starfish.Variant.OCHRE_PURPLE,local);
+            }
+            if(local==Starfish.Variant.OCHRE_PURPLE) purple++;
+            if(local==Starfish.Variant.OCHRE_ORANGE) orange++;
+        }
+        assertEquals(18,purple);
+        assertEquals(14,orange);
+    }
+
+    @Test void lowFetchNeedsACoastalTidePoolAtSeaLevel() {
+        var config=new PlanetConfig(12288,32,8,.50,1.35,.25,63,PlanetConfig.Topology.BOUNDED,true,.4,.5);
+        var planet=new PlanetModel(847,config);
+        var pool=new BlockPos(1264,63,-2320);
+        assertTrue(Starfish.shelteredCoast(planet,pool)); // stony shore
+        assertTrue(Starfish.shelteredCoast(planet,new BlockPos(1648,62,3952))); // beach
+        assertFalse(Starfish.shelteredCoast(planet,new BlockPos(-5328,63,2480))); // open stony shore
+        assertFalse(Starfish.shelteredCoast(planet,new BlockPos(-4496,63,-2448))); // low fetch, deep seabed
+        assertFalse(Starfish.shelteredCoast(planet,pool.above()));
+        assertFalse(Starfish.shelteredCoast(planet,pool.below(3)));
+        assertFalse(Starfish.shelteredCoast(null,pool));
     }
 
     private static final class Pool {

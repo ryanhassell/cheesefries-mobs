@@ -3,6 +3,9 @@ package org.realisticworldgen.fabric.fauna;
 import java.util.UUID;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.core.BlockPos;
+import org.realisticworldgen.planet.PlanetConfig;
+import org.realisticworldgen.planet.PlanetModel;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -47,6 +50,71 @@ class BirthHabitatTests {
         assertTrue(WildlifeMorphs.legacyRoll("opossum"));
         for (String slot : java.util.List.of("warm", "pale"))
             assertEquals("opossum." + slot, WildlifeMorphs.skinPalette("opossum", slot).design());
+    }
+
+    @Test void highArcticMeansTheFarNorthOnlyWhenLatitudeIsEnabled() {
+        double edge = 70.0 / 90.0;
+        for (var topology : PlanetConfig.Topology.values()) {
+            double north = topology == PlanetConfig.Topology.CUBE ? 1 : -1;
+            var enabled = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+            var disabled = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+            assertTrue(BirthHabitat.highArctic(enabled, north * edge));
+            assertFalse(BirthHabitat.highArctic(enabled, north * Math.nextDown(edge)));
+            assertFalse(BirthHabitat.highArctic(enabled, -north * .9));
+            assertFalse(BirthHabitat.highArctic(enabled, 0));
+            assertFalse(BirthHabitat.highArctic(disabled, north * .9));
+        }
+        assertFalse(BirthHabitat.northernTundra(null, BlockPos.ZERO));
+    }
+
+    @Test void whiteFacesUseFiveNativeBucketsOutsideAllReservedDraws() {
+        assertEquals(java.util.List.of("base", "warm"), WildlifeMorphs.forms().get("musk_ox"));
+        int changed = 0;
+        for (int draw = 0; draw < 1000; draw++) for (int slot = 0; slot < 100; slot++) {
+            var id = new UUID(draw ^ slot, draw);
+            assertEquals(draw, ShinyCharm.roll(id, false));
+            boolean candidate = ShinyCharm.muskOxCandidate(id);
+            assertEquals(slot < 5 && draw >= 4, candidate);
+            if (candidate) {
+                assertEquals(0, ShinyCharm.natural(id, false));
+                changed++;
+            }
+        }
+        assertEquals(5 * 996, changed);
+        // Zero on the mixed roll even though the low word alone would allow this UUID.
+        assertFalse(ShinyCharm.muskOxCandidate(new UUID(5L << 32, 5)));
+        assertTrue(BiomeResidents.includes("patterned_ground", "musk_ox"));
+    }
+
+    @Test void zebraLatitudeFollowsTheCompassAcrossAllLayouts() {
+        double edge = 15.0 / 90.0;
+        for (var topology : PlanetConfig.Topology.values()) {
+            double south = topology == PlanetConfig.Topology.CUBE ? -1 : 1;
+            var enabled = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, true);
+            var disabled = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, topology, false);
+            assertTrue(BirthHabitat.southernZebraRange(enabled, south * edge));
+            assertFalse(BirthHabitat.southernZebraRange(enabled, south * Math.nextDown(edge)));
+            assertFalse(BirthHabitat.southernZebraRange(enabled, -south * edge));
+            assertFalse(BirthHabitat.southernZebraRange(enabled, 0));
+            assertFalse(BirthHabitat.southernZebraRange(disabled, south * .5));
+        }
+        assertFalse(BirthHabitat.southernSavanna(null, BlockPos.ZERO));
+    }
+
+    @Test void zebraPreferenceNeedsTheActualHotSavannaColumn() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var config = new PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63, PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new PlanetModel(847, config);
+        var id = new UUID(0x714752, 5);
+        assertTrue(ShinyCharm.zebraFieldCandidate(id));
+        // Southern hot thorn, then northern and equatorial savanna, hot desert, warm scrub and cool steppe.
+        var south = new BlockPos(-4496, 64, 1328);
+        assertEquals(1, ShinyCharm.zebraChoice(id, () -> BirthHabitat.southernSavanna(planet, south)));
+        for (var pos : java.util.List.of(new BlockPos(-5136, 64, -208), new BlockPos(-5136, 64, 48),
+                new BlockPos(304, 64, 1200), new BlockPos(-5008, 64, 1840), new BlockPos(-5008, 64, 2096))) {
+            assertEquals(8, ShinyCharm.zebraChoice(id, () -> BirthHabitat.southernSavanna(planet, pos)), pos::toString);
+        }
     }
 
     @Test void barnOwlsGainRufousBreastsOnlyFromFourNativeBuckets() {

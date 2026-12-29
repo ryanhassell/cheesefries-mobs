@@ -42,6 +42,8 @@ import org.realisticworldgen.fabric.Crayfish;
 import org.realisticworldgen.fabric.CrayfishContent;
 import org.realisticworldgen.fabric.CrayfishVariant;
 import org.realisticworldgen.fabric.GliderContent;
+import org.realisticworldgen.fabric.HerdContent;
+import org.realisticworldgen.fabric.MuskOx;
 import org.realisticworldgen.fabric.Ibex;
 import org.realisticworldgen.fabric.PlatypusContent;
 import org.realisticworldgen.fabric.StreamLife;
@@ -2573,6 +2575,65 @@ public class FormLifecycleGameTests {
     }
 
     @GameTest
+    public void onlyFreshMuskOxenCanGainAWhiteFaceOnNorthernTundra(GameTestHelper h) {
+        var level = h.getLevel();
+        var config = new org.realisticworldgen.planet.PlanetConfig(12288, 32, 8, .50, 1.35, .25, 63,
+                org.realisticworldgen.planet.PlanetConfig.Topology.BOUNDED, true, .4, .5);
+        var planet = new org.realisticworldgen.planet.PlanetModel(847, config);
+        var north = new BlockPos(-720, 66, -5328);
+        var id = new UUID(77 ^ 4, 77);
+        // Lower northern tundra, southern tundra and unsuitable far northern land.
+        for (var pos : java.util.List.of(new BlockPos(1584, 119, -4560), new BlockPos(-3792, 111, 4656),
+                new BlockPos(-1744, 67, -5264))) {
+            var ox = HerdContent.MUSK_OX.create(level, EntitySpawnReason.NATURAL);
+            ox.setUUID(id);
+            ox.snapTo(Vec3.atBottomCenterOf(pos));
+            h.assertFalse(ShinyCharm.whiteFace(ox, planet), "outside northern tundra " + pos);
+            ox.snapTo(Vec3.atBottomCenterOf(north));
+            h.assertFalse(ShinyCharm.whiteFace(ox, planet), "walking north cannot retry a miss");
+        }
+        var visitor = HerdContent.MUSK_OX.create(level, EntitySpawnReason.NATURAL);
+        visitor.setUUID(id);
+        visitor.snapTo(Vec3.atBottomCenterOf(north));
+        ShinyCharm.onSpawn(level, visitor);
+        h.assertTrue(savedFieldCoat(h, visitor) == -1 && !ShinyCharm.whiteFace(visitor, planet),
+                "first admission without a planet still closes the draw");
+        var calf = HerdContent.MUSK_OX.create(level, EntitySpawnReason.BREEDING);
+        calf.snapTo(Vec3.atBottomCenterOf(north));
+        calf.setUUID(id);
+        calf.setAge(-24000);
+        h.assertFalse(WildlifeMorphs.eligible(calf) || WildlifeMorphs.legacySlots(calf), "ordinary mixed UUID profile");
+        for (int raw : new int[]{-1, 0, 1, 2, 3}) {
+            var old = (MuskOx) withOldCoat(h, calf, raw);
+            ShinyCharm.onSpawn(level, old);
+            h.assertFalse(ShinyCharm.whiteFace(old, planet), "reload closed the draw");
+            h.assertTrue(savedFieldCoat(h, old) == raw && !RareCoat.present(old)
+                    && (raw == 1 ? "warm" : "base").equals(WildlifeJournal.form("musk_ox", old)), "legacy slot " + raw);
+        }
+        h.assertTrue(ShinyCharm.whiteFace(calf, planet), "native slot gains a white face in the High Arctic");
+        h.assertFalse(ShinyCharm.whiteFace(calf, planet), "only once");
+        // Replay the model's win on the flat test level through the actual proto record writer.
+        var rows = new java.util.ArrayList<CompoundTag>();
+        var row = ShinyCharm.appendGenerated(rows, id, (byte) 1, () -> {
+            var out = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
+            h.assertTrue(calf.save(out), "serialize calf");
+            rows.add(out.buildResult());
+        });
+        var born = HerdContent.MUSK_OX.create(level, EntitySpawnReason.LOAD);
+        born.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), row));
+        h.assertTrue(born.isBaby() && "warm".equals(WildlifeJournal.form("musk_ox", born))
+                && "musk_ox.warm".equals(WildlifeMorphs.skinPalette(born).design()), "visible on calf");
+        born.setAge(0);
+        born.snapTo(Vec3.atBottomCenterOf(h.absolutePos(new BlockPos(3, 2, 3))));
+        var grown = (MuskOx) reload(h, born);
+        ShinyCharm.onSpawn(level, grown);
+        h.assertTrue(!grown.isBaby() && id.equals(grown.getUUID()) && savedFieldCoat(h, grown) == 1
+                && "warm".equals(WildlifeJournal.form("musk_ox", grown))
+                && "musk_ox.warm".equals(WildlifeMorphs.skinPalette(grown).design()), "same adult after travel and reload");
+        h.succeed();
+    }
+
+    @GameTest
     public void southernVicunaKeepsItsBirthCoatThroughGrowthAndShearing(GameTestHelper h) {
         var level = h.getLevel();
         var pos = h.absolutePos(new BlockPos(3, 2, 3));
@@ -2653,6 +2714,20 @@ public class FormLifecycleGameTests {
         var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
         var rows = chunk.getEntities();
         String key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        for (int slot : new int[]{0, 4, 75, 95}) {
+            var ox = HerdContent.MUSK_OX.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            ox.setUUID(new UUID(77 ^ slot, 77));
+            ox.snapTo(Vec3.atBottomCenterOf(pos));
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, ox, () -> region.addFreshEntityWithPassengers(ox));
+            h.assertTrue(rows.size() == index + 1 && !rows.get(index).getCompoundOrEmpty(key).contains(ShinyCharm.COAT_KEY),
+                    "flat level preserves UUID-only musk ox");
+            var loaded = HerdContent.MUSK_OX.create(level, EntitySpawnReason.LOAD);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            ShinyCharm.onSpawn(level, loaded);
+            h.assertTrue(savedFieldCoat(h, loaded) == -1
+                    && (slot == 75 ? "warm" : "base").equals(WildlifeJournal.form("musk_ox", loaded)), "flat herd " + slot);
+        }
         var shore = new BlockPos(center.x() * 16 + 8, region.getSeaLevel(), center.z() * 16 + 8);
         chunk.setBlockState(shore.below().east(), Blocks.WATER.defaultBlockState());
         for (var substrate : java.util.List.of(Blocks.MUD, Blocks.STONE)) {
