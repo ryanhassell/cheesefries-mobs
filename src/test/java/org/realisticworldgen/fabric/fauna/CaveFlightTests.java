@@ -51,4 +51,20 @@ final class CaveFlightTests {
             assertTrue(bats?spiral>=600:spiral==0);
         }
     }
+
+    @Test void onlyAnObservedExitStartsTheClimb() {
+        net.minecraft.SharedConstants.tryDetectVersion();
+        net.minecraft.server.Bootstrap.bootStrap();
+        var stream=BirdFlock.Mode.STREAM;
+        var spiral=BirdFlock.Mode.FEED;
+        assertEquals(-1,CaveColony.trackExit(spiral,1,-1));
+        int start=-1;
+        for(int tick=31;tick<=72;tick++)start=CaveColony.trackExit(stream,tick,start);
+        for(int tick=73;tick<680;tick++) {
+            start=CaveColony.trackExit(spiral,tick,start);
+            assertEquals(73,start);
+        }
+        assertEquals(-1,CaveColony.trackExit(BirdFlock.Mode.WHEEL,680,start));
+        assertEquals(-1,CaveColony.trackExit(BirdFlock.Mode.ROOST,680,start));
+    }
 }

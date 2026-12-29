@@ -2,7 +2,7 @@
 
 Aim at a living animal within 32 blocks for half a second. Solid block collision and nearer animals can obstruct the view. Harvester ant trails count even though they cannot be picked up. Spectating gives no credit. You can watch from shore, underwater or on land.
 
-Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 633 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
+Craft **Fauna Minecraftia** with a book and a feather. Its eleven index pages cover 259 species and 635 collectible forms. Each question mark becomes a model when you spot the animal or bind its field page. A bound page shows the ordinary appearance before your first sighting. Your sightings and coats stay private when you share the book.
 
 Press **N** for field notes. Click the animal above the habitat notes to enlarge it, drag to turn it, then click again to keep reading. Scroll over the right page to read longer entries.
 
@@ -23,7 +23,7 @@ Use the following commands in chat. You can only see your own progress.
 ## Advancements
 
 * **One in a Thousand** unlocks on your first rare sighting.
-* **The Complete Field Guide** requires 576 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
+* **The Complete Field Guide** requires 578 ordinary forms across 259 species. Age, sex, seasonal changes, food stains and temporary displays do not add entries.
 * **Against All Odds** requires all 57 rare forms. Of these, 46 belong to real animals and 11 to fantasy creatures. A rare sighting only fills the rare collection.
 
 The game saves your sightings as Minecraft advancement progress. Repeat sightings have no effect. Two players can both earn credit from the same animal.
@@ -208,6 +208,8 @@ Some animals only have one documented appearance in this edition. The following 
 | Minecraft horse | Bay dun or Bay roan on brown | — |
 | Gharial | Tail blotches | — |
 | Hippo | Pink feet | Freckled pink |
+| Crested porcupine | Dark rump stripe | — |
+| Saiga | Narrow back stripe on a summer adult | — |
 | Reindeer | White nose | — |
 | Ocean sunfish | Pale flank clusters | — |
 | Minecraft frog | Masked common frog on a temperate frog | — |
@@ -300,6 +302,10 @@ Offer cooked chicken or an earthworm. A hedgehog investigating a closed snail sh
 When your tamed glider settles on your shoulder, stand still with a brush in either hand. After half a second it chirps and washes its face with its paws. Just hold the brush. It keeps its durability. Moving or putting it away ends the wash. To cue another wash, put the brush away and show it again after five seconds.
 
 **A night garden.** Plant two flowers next to each other. After dusk, let a hungry sugar glider forage off your shoulder with its stay order off. Crouch nearby so it won't climb back on. A glider carrying pollen turns to a different blossom within reach. Look for three drops of nectar over the receiving flower. Both halves of a rose bush count as one plant.
+
+**Crested porcupine.** Look down between the banded quills for a [black stripe along the rump](https://repository.naturalis.nl/pub/504738/BEAU1979029356001.pdf#page=17). The ordinary mottled coat has pale flecks through the middle. The dark stripe stays visible when the quills rise or fold. Watch from a distance and give a rattling porcupine room.
+
+**Saiga.** Look down at the [summer coat](https://ru.djvu.online/file/n1AIhuVKhJ5z3) of an adult of either sex. A **Narrow back stripe** is darkest just ahead of the tail and tapers toward the shoulders. The local summer coat lasts from April through October. A lamb or a pale winter adult counts toward the base entry only. To record the stripe, spot it on the sandy adult coat. A marked animal shows the same stripe again next summer.
 
 **Sable coats.** Look for a [dark stripe down a buff back](https://www.dnazoo.org/post/martes_zibellina) and a [golden throat patch](https://academic.oup.com/mspecies/article-pdf/43/876/75/8269139/43-876-75.pdf#page=3). Kits keep their coats as they grow. The standard and striped coats both count toward the ordinary collection.
 

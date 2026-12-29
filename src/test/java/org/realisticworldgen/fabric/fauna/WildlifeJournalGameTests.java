@@ -388,6 +388,12 @@ public class WildlifeJournalGameTests {
     }
 
     @GameTest
+    public void darkPorcupineRumpStripeNeedsItsOwnUnobstructedSighting(GameTestHelper h) {
+        observeOrdinaryMark(h, "crested_porcupine", PorcupineContent.TYPE, .31,
+                new UUID(0x504f5243, 33000), new UUID(0x504f5243, 1000));
+    }
+
+    @GameTest
     public void slantedOarfishBarsRequireTheirOwnUnobstructedSighting(GameTestHelper h) {
         observeOrdinaryMark(h, "oarfish", OarfishContent.TYPE, .65,
                 new UUID(0x4f415246, 23000), new UUID(0x4f415246, 1000));
@@ -926,6 +932,55 @@ public class WildlifeJournalGameTests {
             badger.discard();
         }
         helper.succeed();
+    }
+
+    @GameTest
+    public void saigaStripeNeedsAClearAdultSummerSighting(GameTestHelper h) {
+        var level = h.getLevel();
+        var player = h.makeMockServerPlayerInLevel();
+        var registry = level.getServer().getAdvancements();
+        var journal = player.getAdvancements();
+        var guide = journal.getOrStartProgress(registry.get(id("wildlife/field_guide_v2")));
+        var base = guide.getCriterion("saiga.base");
+        var stripe = guide.getCriterion("saiga.field_a");
+        var rare = registry.get(id("wildlife/rare_sightings_v2"));
+        h.assertTrue(base != null && stripe != null && !rare.value().criteria().containsKey("saiga"),
+                "two ordinary saiga entries and no rare");
+        var from = h.absolutePos(new BlockPos(2, 2, 1));
+        var origin = Vec3.atBottomCenterOf(from);
+        player.snapTo(origin, 0, 0);
+        player.setYHeadRot(0);
+        player.yHeadRotO = 0;
+        var wall = from.south().above();
+        var before = level.getBlockState(wall);
+        var lamb = SaigaContent.SAIGA.create(level, EntitySpawnReason.BREEDING);
+        lamb.setAge(-24000);
+        lamb.setUUID(new UUID(0x53414947, 62000));
+        lamb.snapTo(origin.add(0, player.getEyeHeight() - .2, 3));
+        lamb.setCoat(SaigaCoat.SUMMER);
+        try {
+            h.assertTrue(level.addFreshEntity(lamb), "admit summer lamb");
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(base.isDone() && !stripe.isDone(), "lamb earns only the base entry");
+            lamb.setCoat(SaigaCoat.WINTER);
+            lamb.setAge(0);
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(stripe.isDone(), "winter coat hides the adult stripe");
+            level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+            lamb.setCoat(SaigaCoat.SUMMER);
+            WildlifeJournal.observe(level, player);
+            h.assertFalse(stripe.isDone(), "a coat change behind stone is not a sighting");
+            level.setBlockAndUpdate(wall, Blocks.AIR.defaultBlockState());
+            WildlifeJournal.observe(level, player);
+            h.assertTrue(stripe.isDone(), "visible adult summer stripe earns its own entry");
+            h.assertFalse(journal.getOrStartProgress(rare).hasProgress()
+                    || journal.getOrStartProgress(registry.get(id("wildlife/one_in_a_thousand"))).isDone(),
+                    "neither saiga appearance counts as rare");
+        } finally {
+            level.setBlockAndUpdate(wall, before);
+            lamb.discard();
+        }
+        h.succeed();
     }
 
     @GameTest

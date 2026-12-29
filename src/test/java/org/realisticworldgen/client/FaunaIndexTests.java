@@ -48,6 +48,14 @@ class FaunaIndexTests {
         assertHiddenUntilSeen("shoebill");
     }
 
+    @Test void aBoundPorcupinePageKeepsTheRumpStripePrivate() {
+        assertHiddenUntilSeen("crested_porcupine");
+    }
+
+    @Test void aBoundSaigaPageHidesTheStripeUntilSeen() {
+        assertHiddenUntilSeen("saiga");
+    }
+
     @Test void aBoundIbexPageHidesThePatchesUntilSeen() {
         assertHiddenUntilSeen("ibex");
     }

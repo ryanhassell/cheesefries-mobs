@@ -113,7 +113,7 @@ public final class FreshwaterMusselContent {
         if(!Rules.water(level,pos)) return false;
         var flow=RiverFlow.velocity(level,pos);
         double speed=flow==null?0:Math.hypot(flow.x,flow.z);
-        return acceptable(true,Rules.depth(level,pos,DEPTH_MOST+1),speed,Rules.bedIs(level,pos,FreshwaterMusselContent::bedBlock),
+        return acceptable(true,Rules.depth(level,pos,DEPTH_MOST+1),speed,Rules.onBed(level,pos,FreshwaterMusselContent::bedBlock),
                 MusselBeds.inBed(level.getSeed(),pos.getX(),pos.getZ()));
     }
 

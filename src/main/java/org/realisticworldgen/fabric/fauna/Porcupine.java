@@ -20,10 +20,25 @@ import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.phys.Vec3;
 
 /** The quills stay attached. After an audible warning only contact behind the animal can hurt. */
-public final class Porcupine extends PathfinderMob {
+public final class Porcupine extends PathfinderMob implements ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
+    @Override protected void readAdditionalSaveData(ValueInput input) {
+        // Loading a resident closes the draw even if it predates the coat tag.
+        freshCoat = false;
+        super.readAdditionalSaveData(input);
+    }
+
     public enum Work { CALM, RATTLE, BACK, ESCAPE, TUCK, REVERSE, DOZE }
     private static final Work[] ACTIONS=Work.values();
     private static final EntityDataAccessor<Integer> WORK=SynchedEntityData.defineId(Porcupine.class,EntityDataSerializers.INT);

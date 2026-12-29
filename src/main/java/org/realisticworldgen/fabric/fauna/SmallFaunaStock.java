@@ -294,6 +294,23 @@ public final class SmallFaunaStock {
 
     /** Small tests on the world a row's lambda is built from. Every one is a bounded local read. */
     public static final class Rules {
+        // Group geometry is independent of the species registry.
+        static List<BlockPos> group(BlockPos first,int size,Predicate<BlockPos> accepts) {
+            var out=new ArrayList<BlockPos>();
+            if(size<=0||!accepts.test(first)) return out;
+            var cells=new LinkedHashSet<BlockPos>();
+            cells.add(first);
+            for(int r=1;r<=2&&cells.size()<size;r++)
+                for(int dx=-r;dx<=r&&cells.size()<size;dx++) for(int dz=-r;dz<=r&&cells.size()<size;dz++) {
+                    if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
+                    var next=first.offset(dx,0,dz);
+                    if(accepts.test(next)) cells.add(next);
+                }
+            var list=new ArrayList<>(cells);
+            for(int i=0;i<size;i++) out.add(list.get(i%list.size()));
+            return out;
+        }
+
         private Rules() {}
         public static final BlockRule ANY=(l,p)->true,DAY=(l,p)->day(l),NIGHT=(l,p)->night(l);
         /** Dark, by the same clock and split the minds use ({@code Mind.awake}): light is 0 to 12300 and 23850 on. */
@@ -345,6 +362,11 @@ public final class SmallFaunaStock {
             int guard=0;
             while(water(level,m)&&guard++<80) m.move(Direction.DOWN);
             return bed.test(level.getBlockState(m));
+        }
+        /** A crawler needs an empty collision shape and the right substrate immediately below it.
+         *  Neighbours in a group share the first cell's Y, even on a sloping bed. */
+        static boolean onBed(LevelReader level,BlockPos pos,Predicate<BlockState> bed) {
+            return bed.test(level.getBlockState(pos.below()))&&level.getBlockState(pos).getCollisionShape(level,pos).isEmpty();
         }
         /** The live river flow at {@code pos} is under a speed class (no river flow there counts as slower). */
         public static boolean flowBelow(LevelReader level,BlockPos pos,SpeedClass limit) {
@@ -465,19 +487,7 @@ public final class SmallFaunaStock {
     /** The group put down at one place: {@code first} and as many accepted cells within two blocks of it as it takes, nearest
      *  first; if fewer cells are accepted than {@code size}, animals share them (fish do). Empty if {@code first} is refused. */
     public static List<BlockPos> group(BlockPos first,int size,Predicate<BlockPos> accepts) {
-        var out=new ArrayList<BlockPos>();
-        if(size<=0||!accepts.test(first)) return out;
-        var cells=new LinkedHashSet<BlockPos>();
-        cells.add(first);
-        for(int r=1;r<=2&&cells.size()<size;r++)
-            for(int dx=-r;dx<=r&&cells.size()<size;dx++) for(int dz=-r;dz<=r&&cells.size()<size;dz++) {
-                if(Math.max(Math.abs(dx),Math.abs(dz))!=r) continue;
-                var next=first.offset(dx,0,dz);
-                if(accepts.test(next)) cells.add(next);
-            }
-        var list=new ArrayList<>(cells);
-        for(int i=0;i<size;i++) out.add(list.get(i%list.size()));
-        return out;
+        return Rules.group(first,size,accepts);
     }
     /** Picks the places for one look: up to {@link #TRIES} candidates; the first that {@code accepts} gets a group of
      *  {@code groupMin} to {@code groupMax}, at most {@code toPut}. Null candidates count as tries. */

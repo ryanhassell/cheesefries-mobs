@@ -106,7 +106,7 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
     private final OilbirdModel bird;
     public static final class State extends EntityRenderState {
         boolean bats;
-        int count,seed;
+        int count,seed,spiralStart=-1;
         float yaw;
         List<Vec3> sites=List.of();
         BirdFlock.Mode mode;
@@ -134,12 +134,44 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
         s.bats=e.bats();
         s.count=Math.min(s.bats?120:24,e.count());
         s.seed=e.seed();
+        s.spiralStart=e.spiralStart();
         s.mode=e.mode();
         s.yaw=e.getYRot();
         if(s.mode==BirdFlock.Mode.ROOST) {
             s.sites=restSites(e);
             s.count=Math.min(s.count,s.sites.size());
         }
+    }
+
+    private static final int RISE=160;
+
+    // Start at the passage formation, then climb into the slots the full column
+    // will occupy eight seconds later. A moving modulo here would drop a bat
+    // from the leading edge back to the mouth partway through its ascent.
+    static float spiral(PoseStack stack,State s,int i,float phase) {
+        float t=s.ageInTicks;
+        float age=s.spiralStart<0?RISE:Math.max(0,t-s.spiralStart);
+        float clock=age<RISE?s.spiralStart+RISE:t;
+        float h=((i+.25F)/s.count+clock*.0045F)%1F;
+        if(age<RISE)h*=age/RISE;
+        float az=phase*.13F+25*h+t*.04F;
+        float radius=.35F+Math.min(h*9,1)*(2.2F+.8F*Mth.sin(phase));
+        float x=radius*Mth.cos(az),y=h*47,z=radius*Mth.sin(az);
+        float heading=az*Mth.RAD_TO_DEG;
+        if(age<20) {
+            float a=phase+t*.018F;
+            float blend=age/20;
+            blend=blend*blend*(3-2*blend);
+            x=Mth.lerp(blend,.62F*Mth.cos(a),x);
+            // Height already rises from zero. Fade just the passage bob.
+            y+=(1-blend)*.48F*Mth.sin(phase+t*.085F);
+            z=Mth.lerp(blend,.62F*Mth.sin(a),z);
+            // Pick the turn side once, even when the orbit crosses 180 degrees.
+            float start=(phase*.13F+s.spiralStart*.04F)*Mth.RAD_TO_DEG;
+            heading=s.yaw+blend*(Mth.wrapDegrees(start-s.yaw)+(heading-start));
+        }
+        stack.translate(x,y,z);
+        return heading;
     }
 
     @Override public void submit(State state,PoseStack stack,SubmitNodeCollector draw,CameraRenderState camera) {
@@ -155,11 +187,7 @@ public final class CaveColonyRenderer extends EntityRenderer<CaveColony,CaveColo
             float heading=state.yaw;
             stack.pushPose();
             if(spiral) {
-                float h=((i+.25F)/state.count+t*.0045F)%1F;
-                float az=phase*.13F+25*h+t*.04F;
-                float radius=.35F+Math.min(h*9,1)*(2.2F+.8F*Mth.sin(phase));
-                stack.translate(radius*Mth.cos(az),h*47,radius*Mth.sin(az));
-                heading=az*Mth.RAD_TO_DEG;
+                heading=spiral(stack,state,i,phase);
             } else if(rest) {
                 Vec3 at=state.sites.get(i);
                 stack.translate(at.x-state.x,at.y-state.y,at.z-state.z);

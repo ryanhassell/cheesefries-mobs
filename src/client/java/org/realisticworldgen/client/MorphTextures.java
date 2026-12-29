@@ -141,6 +141,9 @@ public final class MorphTextures {
         if (ClownfishLayer.DESIGN.equals(key) && !ClownfishLayer.PATTERN.equals(source)) return null;
         if (key.equals("hippo") && !HippoRenderer.ADULT.equals(source) && !HippoRenderer.CALF.equals(source)) return null;
         if (key.equals("platypus.field_a") && !source.getPath().equals("textures/entity/platypus.png")) return null;
+        if (key.equals("crested_porcupine.field_a") && (!source.getNamespace().equals("realistic_worldgen")
+                || !source.getPath().equals("textures/entity/crested_porcupine.png"))) return null;
+        if (key.equals("saiga.field_a") && !SaigaRenderer.SUMMER.equals(source)) return null;
         if (key.equals("secretarybird.field_a") && !source.getPath().equals("textures/entity/secretarybird.png")) return null;
         if (key.equals("peacock_mantis_shrimp.field_a")
                 && !source.getPath().equals("textures/entity/peacock_mantis_shrimp.png")) return null;

@@ -1,6 +1,7 @@
 package org.realisticworldgen.fabric.fauna;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.network.syncher.*;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.DifficultyInstance;
@@ -8,6 +9,8 @@ import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.goal.Goal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -105,6 +108,7 @@ public final class Maleo extends PerchBird implements SmallFauna {
     // PF-V5b. A startled lookout warns its own partner while she works the pit.
     @Override protected void flushed() {
         finishEmergence();
+        exit=null;
         if(level().isClientSide()||!cock||task()!=Task.WATCH||!flight().flying()||isSilent()
                 ||!isAlive()||isBaby()||isPassenger()||isVehicle()||isLeashed()||isNoAi())return;
         var hen=partner;
@@ -142,6 +146,7 @@ public final class Maleo extends PerchBird implements SmallFauna {
     @Override protected void registerBirdGoals() {
         goalSelector.addGoal(1,new Visit());
         goalSelector.addGoal(1,new Watch());
+        goalSelector.addGoal(1,new WalkOff());
         goalSelector.addGoal(2,new WaterAvoidingRandomStrollGoal(this,.9,55) {
             @Override public boolean canUse() {return scrape==null&&super.canUse();}
         });
@@ -169,6 +174,71 @@ public final class Maleo extends PerchBird implements SmallFauna {
         return partner!=null&&partner.partner==this&&partner.cock!=cock&&partner.level()==level()
                 &&readyToPair()&&partner.readyToPair()&&distanceToSqr(partner)<400
                 &&level().hasChunkAt(partner.blockPosition());
+    }
+
+    // A covered scrape needs no sitter. Take the pair away together on two
+    // short, parallel lanes of dry ground. Never route through the pool.
+    private record Exit(BlockPos from,Direction heading,BlockPos to,int until) {}
+    private Exit exit;
+
+    private boolean freeToWalk() {
+        return readyToPair()&&onGround()&&!isNoAi()&&!isLeashed()&&!isVehicle()
+                &&!isInWater()&&hurtTime==0&&!isOnFire();
+    }
+
+    private void leaveScrape(BlockPos pit,Maleo guard) {
+        if(!paired()||!freeToWalk()||!guard.freeToWalk()||!level().hasChunkAt(pit))return;
+        var ground=level().getBlockState(pit);
+        if(!ground.is(MaleoContent.GROUND)||ground.getValue(MaleoNestBlock.STAGE)!=1)return;
+        var a=blockPosition();
+        var b=guard.blockPosition();
+        var dir=departure(level(),pit,a,b,getDirection());
+        if(dir==null)return;
+        exit=new Exit(a,dir,a.relative(dir,3),tickCount+40);
+        guard.exit=new Exit(b,dir,b.relative(dir,3),guard.tickCount+40);
+    }
+
+    static Direction departure(LevelReader level,BlockPos pit,BlockPos a,BlockPos b,Direction first) {
+        if(a.getY()!=pit.getY()+1||a.getY()!=b.getY())return null;
+        var dir=first;
+        for(int i=0;i<4;i++,dir=dir.getClockWise()) {
+            if(dir.getStepX()==0?a.getX()==b.getX():a.getZ()==b.getZ())continue;
+            if(a.relative(dir).distSqr(pit)<a.distSqr(pit)||b.relative(dir).distSqr(pit)<b.distSqr(pit))continue;
+            if(dryLane(level,a,dir)&&dryLane(level,b,dir))return dir;
+        }
+        return null;
+    }
+
+    private static boolean dryLane(LevelReader level,BlockPos from,Direction step) {
+        for(int i=1;i<=3;i++) {
+            var p=from.relative(step,i);
+            if(!level.hasChunkAt(p)||!level.getWorldBorder().isWithinBounds(p)||!level.getBlockState(p).isAir())return false;
+            var floor=level.getBlockState(p.below());
+            if(!floor.is(Blocks.COARSE_DIRT)&&!floor.is(Blocks.GRAVEL)&&!floor.is(Blocks.DIRT)
+                    &&!floor.is(Blocks.GRASS_BLOCK)&&!floor.is(Blocks.STONE))return false;
+        }
+        return true;
+    }
+
+    private final class WalkOff extends Goal {
+        WalkOff() {setFlags(EnumSet.of(Flag.MOVE,Flag.LOOK));}
+        @Override public boolean requiresUpdateEveryTick() {return true;}
+        @Override public boolean canUse() {
+            if(exit==null)return false;
+            var here=blockPosition();
+            if(tickCount>=exit.until||!freeToWalk()||partner!=null
+                    ||here.distManhattan(exit.from)+here.distManhattan(exit.to)!=3
+                    ||distanceToSqr(exit.to.getX()+.5,exit.to.getY(),exit.to.getZ()+.5)<.16)exit=null;
+            return exit!=null;
+        }
+        @Override public void start() {getNavigation().stop();}
+        @Override public void stop() {exit=null;}
+        @Override public void tick() {
+            if(!canUse()||!dryLane(level(),exit.from,exit.heading)) {exit=null;return;}
+            var to=exit.to;
+            getLookControl().setLookAt(to.getX()+.5,getEyeY(),to.getZ()+.5);
+            getMoveControl().setWantedPosition(to.getX()+.5,to.getY(),to.getZ()+.5,.8);
+        }
     }
 
     private final class Watch extends Goal {
@@ -245,6 +315,7 @@ public final class Maleo extends PerchBird implements SmallFauna {
         @Override public void stop() {
             if(guard==null)return;
             rest=buried?12000:160;
+            if(buried)leaveScrape(pit,guard);
             if(guard.partner==Maleo.this) {
                 guard.partner=null;
                 guard.rest=rest;
@@ -265,6 +336,7 @@ public final class Maleo extends PerchBird implements SmallFauna {
         super.readAdditionalSaveData(input);
         cock=input.getBooleanOr("MaleoCock",false);
         rest=Math.clamp(input.getIntOr("MaleoRest",0),0,12000);
+        exit=null;
         finishEmergence();
     }
 }

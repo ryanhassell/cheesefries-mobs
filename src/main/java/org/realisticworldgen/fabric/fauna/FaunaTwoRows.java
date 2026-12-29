@@ -168,7 +168,9 @@ public final class FaunaTwoRows {
             row("seahorse",Pool.SHARED,Spot.WATER,FaunaTwoDomains::seagrassColumn,FaunaTwoDomains::inSeagrass,Rules.ANY,6,2,1,2),
 
             // SLOT sea_slug (SF2-28)
-            row("sea_slug",Pool.CRAWLERS,Spot.BED,FaunaTwoDomains::reefKelpColumn,FaunaTwoDomains::inReefKelp,Rules.ANY,SmallFaunaBudget.CRAWLERS,2,1,2),
+            row("sea_slug",Pool.CRAWLERS,Spot.BED,FaunaTwoDomains::reefKelpColumn,
+                    (l,p)->SeaSlug.foothold(l,p)&&FaunaTwoDomains.inReefKelp(l,p),
+                    Rules.ANY,SmallFaunaBudget.CRAWLERS,2,1,2),
 
             // SLOT octopus (SF2-29)
             row("octopus",Pool.SHARED,Spot.BED,FaunaTwoDomains::rockySeabedColumn,FaunaTwoDomains::inRockySeabed,Rules.ANY,2,1,1,1),

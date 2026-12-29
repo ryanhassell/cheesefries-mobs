@@ -16,6 +16,24 @@ public final class CaveColony extends BirdFlock {
     private BlockPos nest;
     private int seed;
 
+    // Only a client that followed the passage sees the column build. Joining a
+    // flight already above the mouth must not play a second departure.
+    private int spiralStart=-1;
+    public int spiralStart() {return spiralStart;}
+
+    static int trackExit(Mode mode,int tick,int start) {
+        return switch(mode) {
+            case STREAM -> tick+1;
+            case FEED -> start;
+            default -> -1;
+        };
+    }
+
+    @Override public void aiStep() {
+        super.aiStep();
+        if(level().isClientSide()&&bats())spiralStart=trackExit(mode(),tickCount,spiralStart);
+    }
+
     public CaveColony(EntityType<? extends CaveColony> type,Level level) {
         super(type,level);
         setNoGravity(true);

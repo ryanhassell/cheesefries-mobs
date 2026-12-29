@@ -383,3 +383,5 @@ ibex	field_a	realistic_worldgen:textures/entity/ibex_female.png	128	128	selected
 mudskipper	field_a	realistic_worldgen:textures/entity/mudskipper/mudskipper.png	64	32	selected
 hippo	shiny	realistic_worldgen:textures/entity/hippo/hippo.png	128	128	selected
 hippo	shiny	realistic_worldgen:textures/entity/hippo/hippo_young.png	64	64	selected
+saiga	field_a	realistic_worldgen:textures/entity/saiga/saiga.png	128	128	selected
+crested_porcupine	field_a	realistic_worldgen:textures/entity/crested_porcupine.png	128	64	selected

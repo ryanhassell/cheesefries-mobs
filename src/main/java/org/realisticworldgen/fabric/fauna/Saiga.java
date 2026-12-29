@@ -57,7 +57,14 @@ import org.realisticworldgen.fabric.season.Seasons;
  *
  *  THE RENDER CONTRACT: {@link Work} (the states of 1.6), {@link #coat()}, {@link #male()}, {@link #individual()}; the client half is
  *  {@code SaigaRenderState}. There is no renderer here: the install card (BF-I5) writes it. */
-public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,FollowLeaderGoal.Follower {
+public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour.Alarmable,MobBehaviour.Busy,FollowLeaderGoal.Follower,ShinyCharm.FreshFieldHost {
+    private boolean freshCoat = true;
+    @Override public boolean claimFreshCoat() {
+        boolean first = freshCoat;
+        freshCoat = false;
+        return first;
+    }
+
     /** BIG-FAUNA 1.6 and the PT-4 salt stop. New values go on the end to preserve synced ordinals. */
     public enum Work {IDLE,WALK,AMBLE,GALLOP,GRAZE,BOLT,ROAR,SLEEP,LICK}
     public enum Voice {NASAL_GRUNT,ROAR,LAMB_BLEAT}
@@ -223,7 +230,7 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
         Work next=workFor(roaring>0,bolting,doing,speed);
         setWork(next==Work.IDLE&&entityData.get(SALT)>=0&&!alarmed()&&!isBaby()?Work.LICK:next);
     }
-    private void setCoat(SaigaCoat coat) {if(coat()!=coat) entityData.set(COAT,(byte)coat.ordinal());}
+    void setCoat(SaigaCoat coat) {if(coat()!=coat) entityData.set(COAT,(byte)coat.ordinal());}
 
     // ---------------------------------------------------------------- spawning, breeding, dying
 
@@ -265,7 +272,11 @@ public final class Saiga extends Animal implements Herd,Mind.Holder,MobBehaviour
         mind().save(output);
     }
     @Override public void readAdditionalSaveData(ValueInput input) {
+        // Earlier residents keep the original skin even if they predate the coat tag.
+        freshCoat = false;
         super.readAdditionalSaveData(input);
+        // Restore the local season before the first observation, including winter reloads.
+        if (level() instanceof ServerLevel server) setCoat(SaigaCoat.at(Seasons.localPhase(server, blockPosition())));
         entityData.set(MALE,input.getBooleanOr("Male",false));
         mind().load(input);
         alarm=0;roaring=0;

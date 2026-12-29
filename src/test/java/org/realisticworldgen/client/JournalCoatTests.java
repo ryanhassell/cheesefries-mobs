@@ -205,6 +205,8 @@ class JournalCoatTests {
                     || key.equals("red_deer.field_a")
                     || key.equals("red_panda.field_a") || key.equals("tiger.field_a") || key.equals("seahorse.field_a")
                     || key.equals("ptarmigan.field_a") || key.equals("pupfish.field_a")
+                    || key.equals("crested_porcupine.field_a")
+                    || key.equals("saiga.field_a")
                     || key.equals("sable.field_a") || key.equals("maned_wolf.field_a")
                     || key.equals("hedgehog.field_a")
                     || key.equals("common_basilisk.field_a")
@@ -277,6 +279,72 @@ class JournalCoatTests {
         }
         assertEquals(BESPOKE.keySet(), direct);
         assertEquals(designs, selectedDesigns);
+    }
+
+    @Test void porcupineStripeFollowsTheRumpAndBothFacesOfTheQuillFan() throws IOException {
+        String id = "crested_porcupine";
+        var ink = WildlifeMorphs.skinPalette(id, "field_a");
+        var host = FaunaStudies.body(id, "base").texture();
+        assertEquals("Dark rump stripe", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("realistic_worldgen:textures/entity/crested_porcupine.png", host.toString());
+        assertEquals(host, FaunaStudies.body(id, "field_a").texture());
+        var target = MorphTextures.paintedId(host, ink);
+        assertEquals("realistic_worldgen:textures/coat/crested_porcupine.field_a/crested_porcupine.png",
+                target.toString());
+        assertNull(MorphTextures.paintedId(net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                "other", host.getPath()), ink));
+        assertNull(MorphTextures.paintedId(SaigaRenderer.SUMMER, ink));
+        var base = open(host);
+        var stripe = open(target);
+        assertEquals(128, stripe.getWidth());
+        assertEquals(64, stripe.getHeight());
+        int[] edits = new int[4];
+        for (int y = 0; y < 64; y++) for (int x = 0; x < 128; x++) {
+            int before = base.getRGB(x, y), after = stripe.getRGB(x, y);
+            if (after == before) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            if (x >= 94 && x <= 97 && y >= 1 && y <= 9) edits[0]++;
+            else if (x >= 100 && x <= 103 && y >= 1 && y <= 8) edits[1]++;
+            else if (x >= 12 && x <= 14 && y <= 5) edits[2]++;
+            else if (x >= 29 && x <= 31 && y >= 10 && y <= 12) edits[3]++;
+            else fail("outside the rump midline at " + x + "," + y);
+        }
+        assertArrayEquals(new int[]{26, 20, 14, 6}, edits);
+    }
+
+    @Test void narrowBackStripeIsConfinedToTheAdultSummerSaiga() throws IOException {
+        var palette = WildlifeMorphs.skinPalette("saiga", "field_a");
+        var source = SaigaRenderer.SUMMER;
+        assertEquals("Narrow back stripe", WildlifeMorphs.label("saiga", "field_a"));
+        assertEquals(source, FaunaStudies.body("saiga", "base").texture());
+        assertEquals(source, FaunaStudies.body("saiga", "field_a").texture());
+        var ink = MorphTextures.paintedId(source, palette);
+        assertEquals("realistic_worldgen:textures/coat/saiga.field_a/saiga.png", ink.toString());
+        for (var hidden : Set.of(SaigaRenderer.LAMB, SaigaRenderer.WINTER)) {
+            assertNotNull(open(hidden));
+            assertNull(MorphTextures.paintedId(hidden, palette));
+            assertNull(getClass().getResource("/assets/realistic_worldgen/textures/coat/saiga.field_a/"
+                    + hidden.getPath().substring(hidden.getPath().lastIndexOf('/') + 1)));
+        }
+        assertNull(MorphTextures.paintedId(net.minecraft.resources.Identifier.fromNamespaceAndPath(
+                "other", source.getPath()), palette));
+        var original = open(source);
+        var changed = open(ink);
+        assertEquals(128, changed.getWidth());
+        assertEquals(128, changed.getHeight());
+        int rump = 0, spine = 0;
+        for (int y = 0; y < 128; y++) for (int x = 0; x < 128; x++) {
+            int before = original.getRGB(x, y), after = changed.getRGB(x, y);
+            if (before == after) continue;
+            assertEquals(255, before >>> 24);
+            assertEquals(255, after >>> 24);
+            assertTrue(x >= 28 && x <= 31 && y < 20, "outside the dorsal midline at " + x + "," + y);
+            if (y < 10) rump++;
+            else spine++;
+        }
+        assertEquals(24, rump);
+        assertEquals(18, spine);
     }
 
     @Test void darkMottlingFitsOnlyTheAdultSummerPtarmigansUpperBody() throws IOException {

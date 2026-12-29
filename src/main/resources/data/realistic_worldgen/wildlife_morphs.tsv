@@ -44,7 +44,7 @@ comb_jelly	base	-	-	-	-
 common_basilisk	base,field_a	-	ink	-	-
 crab	base,field_a	-	ink	-	-
 crayfish	olive,rusty,red,blue,orange,ghost,white_river,calico	shiny	-	-	standard
-crested_porcupine	base	-	-	-	-
+crested_porcupine	base,field_a	-	ink	-	-
 crocodile	base,warm	-	ink	-	-
 cuttlefish	base	-	-	-	-
 dart_frog	strawberry,azureus,golden,green_black,yellow_banded	shiny	-	-	standard
@@ -204,7 +204,7 @@ robin	base,warm,pale	shiny	ink	ink	standard
 rock_dove	base,warm	-	ink	-	-
 rock_hyrax	base,warm	-	ink	-	-
 sable	base,field_a	shiny	ink	-	standard
-saiga	base	-	-	-	-
+saiga	base,field_a	-	ink	-	-
 sailfish	base	-	-	-	-
 satin_bowerbird	base	-	-	-	-
 sculpin	base	-	-	-	-

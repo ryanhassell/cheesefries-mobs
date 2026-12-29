@@ -53,6 +53,7 @@ import org.realisticworldgen.fabric.mob.Spots;
 import org.realisticworldgen.fabric.mob.TortoiseBurrow;
 import org.realisticworldgen.fabric.bird.BirdEggs;
 import org.realisticworldgen.fabric.mob.TradeRatGoal;
+import org.realisticworldgen.fabric.season.Seasons;
 import org.realisticworldgen.planet.season.SeasonCoat.Coat;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -574,6 +575,68 @@ public class FormLifecycleGameTests {
                 && (spotted ? "real_a" : "base").equals(WildlifeJournal.form("minecraft_mule", mule))
                 && (spotted ? palette != null && "minecraft_mule.real_a".equals(palette.design()) : palette == null),
                 "mule journal and visible coat agree, baby=" + mule.isBaby() + " spotted=" + spotted);
+    }
+
+    private static void checkSaigaSeasons(GameTestHelper h, Saiga animal, int stored) {
+        for (var season : new SaigaCoat[]{SaigaCoat.WINTER, SaigaCoat.SUMMER, SaigaCoat.WINTER}) {
+            animal.setCoat(season);
+            h.assertTrue(animal.coat() == season, "saiga wears the native seasonal coat");
+            checkFieldMark(h, "saiga", animal, stored, stored == 9 && !animal.isBaby() && season == SaigaCoat.SUMMER);
+        }
+    }
+
+    @GameTest
+    public void saigaKeepTheirOwnSummerStripeThroughGrowthAndReload(GameTestHelper h) {
+        var level = h.getLevel();
+        var type = SaigaContent.SAIGA;
+        for (boolean hit : new boolean[]{false, true}) {
+            var adult = type.create(level, EntitySpawnReason.NATURAL);
+            adult.snapTo(center(h));
+            adult.addTag(org.realisticworldgen.fabric.mob.LandStock.TAG);
+            adult.finalizeSpawn(level, level.getCurrentDifficultyAt(adult.blockPosition()), EntitySpawnReason.NATURAL, null);
+            adult.setUUID(new UUID(0x53414947, hit ? 1000 : 0));
+            adult.setAge(0);
+            adult.setCoat(SaigaCoat.WINTER);
+            h.assertTrue(level.addFreshEntity(adult), "admit winter saiga");
+            try {
+                h.assertFalse(adult.claimFreshCoat(), "winter admission consumed the draw");
+                checkSaigaSeasons(h, adult, hit ? 8 : 9);
+                for (int raw : new int[]{-1, 0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14}) {
+                    var old = (Saiga) withOldCoat(h, adult, raw);
+                    ShinyCharm.onSpawn(level, old);
+                    checkSaigaSeasons(h, old, raw);
+                }
+                // Both parent and lamb have a zero rare residue, with opposite ordinary draws.
+                var lamb = (Saiga) adult.getBreedOffspring(level, type.create(level, EntitySpawnReason.NATURAL));
+                lamb.snapTo(adult.position());
+                lamb.setAge(-24000);
+                lamb.setCoat(SaigaCoat.WINTER);
+                lamb.setUUID(new UUID(0x53414947, hit ? 30000 : 2000));
+                int stored = hit ? 9 : 8;
+                h.assertTrue(org.realisticworldgen.fabric.mob.LandStock.stocked(lamb)
+                        && ShinyCharm.freshFieldChoice(lamb.getUUID()) == stored, "independent stocked lamb");
+                var resident = (Saiga) withOldCoat(h, lamb, -1);
+                ShinyCharm.onSpawn(level, resident);
+                resident.setAge(0);
+                ShinyCharm.onSpawn(level, resident);
+                checkSaigaSeasons(h, resident, -1);
+                h.assertTrue(level.addFreshEntity(lamb), "admit winter lamb");
+                try {
+                    checkSaigaSeasons(h, lamb, stored);
+                    var grown = (Saiga) reload(h, lamb);
+                    h.assertTrue(grown.isBaby() && grown.male() == lamb.male(), "lamb retains age and sex");
+                    grown.setUUID(new UUID(0x53414947, hit ? 3000 : 46000));
+                    ShinyCharm.onSpawn(level, grown);
+                    checkSaigaSeasons(h, grown, stored);
+                    grown.setAge(0);
+                    checkSaigaSeasons(h, grown, stored);
+                    var saved = (Saiga) reload(h, grown);
+                    h.assertTrue(!saved.isBaby() && saved.male() == lamb.male(), "adult retains sex after growth");
+                    checkSaigaSeasons(h, saved, stored);
+                } finally { lamb.discard(); }
+            } finally { adult.discard(); }
+        }
+        h.succeed();
     }
 
     private static void checkPtarmiganSeasons(GameTestHelper h, Ptarmigan bird, int stored) {
@@ -2526,6 +2589,32 @@ public class FormLifecycleGameTests {
         var region = new WorldGenRegion(level, cache, ChunkPyramid.GENERATION_PYRAMID.getStepTo(ChunkStatus.SPAWN), chunk);
         var rows = chunk.getEntities();
         String key = net.fabricmc.fabric.api.attachment.v1.AttachmentTarget.NBT_ATTACHMENT_KEY;
+        for (boolean hit : new boolean[]{false, true}) {
+            var saiga = SaigaContent.SAIGA.create(level, EntitySpawnReason.CHUNK_GENERATION);
+            saiga.snapTo(Vec3.atBottomCenterOf(pos));
+            saiga.setUUID(new UUID(0x53414947, hit ? 51000 : 4000));
+            saiga.setCoat(SaigaCoat.WINTER);
+            int stored = hit ? 9 : 8;
+            int index = rows.size();
+            ShinyCharm.insertGenerated(region, saiga, () -> region.addFreshEntityWithPassengers(saiga));
+            h.assertTrue(rows.size() == index + 1 && savedFieldCoat(h, saiga) == -1
+                    && rows.get(index).getCompoundOrEmpty(key).getByteOr(ShinyCharm.COAT_KEY, (byte) -1) == stored,
+                    "winter saiga draw belongs only to the proto record");
+            var loaded = SaigaContent.SAIGA.create(level, EntitySpawnReason.LOAD);
+            // A stale summer coat must never reveal the stripe before the first local winter tick.
+            var local = SaigaCoat.at(Seasons.localPhase(level, pos));
+            loaded.setCoat(local == SaigaCoat.WINTER ? SaigaCoat.SUMMER : SaigaCoat.WINTER);
+            loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), rows.get(index)));
+            h.assertTrue(loaded.getUUID().equals(saiga.getUUID()) && loaded.coat() == local,
+                    "local month restored before first observation");
+            checkFieldMark(h, "saiga", loaded, stored, hit && local == SaigaCoat.SUMMER);
+            ShinyCharm.onSpawn(level, loaded);
+            checkSaigaSeasons(h, loaded, stored);
+            var old = (Saiga) reload(h, saiga);
+            ShinyCharm.insertGenerated(region, old, () -> region.addFreshEntityWithPassengers(old));
+            h.assertTrue(rows.size() == index + 2 && !rows.get(index + 1).getCompoundOrEmpty(key)
+                    .contains(ShinyCharm.COAT_KEY), "a previous resident never draws in generation");
+        }
         for (boolean hit : new boolean[]{true, false}) {
             var type = PerchersContent.PTARMIGAN;
             var bird = type.create(level, EntitySpawnReason.CHUNK_GENERATION);
@@ -2617,7 +2706,7 @@ public class FormLifecycleGameTests {
             restored.setAge(0);
             checkHippoCoat(h, (Hippo) reload(h, restored), expected);
         }
-        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "ibex", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "mudskipper", "platypus", "thorny_devil", "stoat")) {
+        for (String id : java.util.List.of("alligator_snapping_turtle", "maned_wolf", "sable", "reindeer", "hippo", "narwhal", "lion", "marmot", "canary", "gorilla", "wandering_albatross", "snow_monkey", "red_kangaroo", "secretarybird", "crab", "mole", "snowshoe_hare", "mountain_goat", "ibex", "elephant", "gemsbok", "gharial", "bison", "white_rhinoceros", "duck", "shoebill", "komodo_dragon", "common_basilisk", "crested_porcupine", "oarfish", "peacock_mantis_shrimp", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "mudskipper", "platypus", "thorny_devil", "stoat")) {
             if (id.equals("stoat")) {
                 var snowy = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME)
                         .getOrThrow(net.minecraft.world.level.biome.Biomes.SNOWY_TAIGA);
@@ -2649,6 +2738,7 @@ public class FormLifecycleGameTests {
                     case "shoebill" -> ShoebillContent.TYPE;
                     case "komodo_dragon" -> KomodoContent.TYPE;
                     case "common_basilisk" -> BasiliskContent.TYPE;
+                    case "crested_porcupine" -> PorcupineContent.TYPE;
                     case "peacock_mantis_shrimp" -> MantisShrimpContent.TYPE;
                     case "snow_monkey" -> FaunaTwoContent.SNOW_MONKEY;
                     case "gorilla" -> GorillaContent.TYPE;
@@ -2751,6 +2841,43 @@ public class FormLifecycleGameTests {
                 && (visible ? "field_a" : "base").equals(WildlifeJournal.form(id, animal))
                 && (visible ? skin != null && (id + ".field_a").equals(skin.design()) : skin == null),
                 id + " coat " + stored + ", visible=" + visible);
+    }
+
+    @GameTest
+    public void crestedPorcupinesKeepOneRumpPatternAcrossDisplaysAndReloads(GameTestHelper h) {
+        var level = h.getLevel();
+        String id = "crested_porcupine";
+        for (boolean hit : new boolean[]{false, true}) {
+            var animal = PorcupineContent.TYPE.create(level, EntitySpawnReason.NATURAL);
+            animal.snapTo(center(h));
+            animal.setUUID(new UUID(0x504f5243, hit ? 19000 : 0));
+            int stored = hit ? 9 : 8;
+            h.assertTrue(ShinyCharm.roll(animal.getUUID(), false) == 0
+                    && ShinyCharm.freshFieldChoice(animal.getUUID()) == stored, "fixed ordinary porcupine draw");
+            checkFieldMark(h, id, animal, -1, false);
+            for (int raw : new int[]{-1, 0, 1, 2, 3, 4, 5, 6, 7, 10, 11, 12, 13, 14}) {
+                var old = (Porcupine) withOldCoat(h, animal, raw);
+                ShinyCharm.onSpawn(level, old);
+                checkFieldMark(h, id, old, raw, false);
+            }
+            h.assertTrue(level.addFreshEntity(animal), "admit crested porcupine");
+            try {
+                h.assertFalse(animal.claimFreshCoat(), "only first admission draws a stripe");
+                for (var pose : Porcupine.Work.values()) {
+                    animal.show(pose);
+                    ShinyCharm.onSpawn(level, animal);
+                    checkFieldMark(h, id, animal, stored, hit);
+                    h.assertTrue(animal.work() == pose, "coat leaves porcupine behavior unchanged " + pose);
+                }
+                var saved = (Porcupine) reload(h, animal);
+                h.assertTrue(saved.work() == Porcupine.Work.CALM, "transient display is not a saved marking");
+                saved.setUUID(new UUID(0x504f5243, hit ? 1 : 8001));
+                ShinyCharm.onSpawn(level, saved);
+                checkFieldMark(h, id, saved, stored, hit);
+                checkFieldMark(h, id, reload(h, saved), stored, hit);
+            } finally { animal.discard(); }
+        }
+        h.succeed();
     }
 
     @GameTest

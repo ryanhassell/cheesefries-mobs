@@ -1,0 +1,37 @@
+@art 1
+@name ridge
+@kind flat
+@size 128x128
+@palette-limit 5-7
+
+[palette base]
+1 = f0c47d coat.sun
+2 = d29a54 coat.sand
+3 = ba7839 coat.tawny
+4 = 98562c coat.chestnut
+5 = 733f23 coat.umber
+6 = 58301f coat.deep
+
+[rump 4x10 @ 28,0]
+.44.
+.54.
+3563
+3563
+.55.
+.54.
+.543
+.44.
+.43.
+..3.
+
+[spine 4x10 @ 28,10]
+.23.
+.45.
+.55.
+.54.
+.44.
+.341
+..4.
+..3.
+.23.
+.2..

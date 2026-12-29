@@ -46,6 +46,46 @@ class ShinyCharmTests {
         assertEquals(9, ShinyCharm.freshFieldChoice(extra));
     }
 
+    @Test void darkPorcupineRumpsStayOrdinaryAcrossAllCharmThresholds() {
+        String id = "crested_porcupine";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        assertEquals("Dark rump stripe", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("base", FieldMarks.get(id, "field_a").host());
+        assertNull(RarePattern.get(id));
+        assertNull(WildlifeMorphs.skinPalette(id, "shiny"));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        int[] marked = {19000, 8001, 4002, 14003, 2004};
+        for (int roll = 0; roll < marked.length; roll++) {
+            var hit = new UUID(0x504f5243, marked[roll]);
+            var miss = new UUID(0x504f5243, roll);
+            assertEquals(roll, ShinyCharm.roll(hit, false));
+            assertEquals(roll, ShinyCharm.roll(miss, false));
+            assertEquals(9, ShinyCharm.generatedFieldChoice(hit, false));
+            assertEquals(8, ShinyCharm.generatedFieldChoice(miss, false));
+        }
+    }
+
+    @Test void saigaStripesUseOnlyTheIndependentOrdinaryDraw() {
+        String id = "saiga";
+        assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));
+        assertEquals("Narrow back stripe", WildlifeMorphs.label(id, "field_a"));
+        assertEquals("base", FieldMarks.get(id, "field_a").host());
+        assertNull(RarePattern.get(id));
+        for (int raw = Byte.MIN_VALUE; raw <= Byte.MAX_VALUE; raw++)
+            assertEquals(raw == 9 ? "field_a" : "base", WildlifeMorphs.rolledForm(id, (byte) raw));
+        int[] hits = {0, 12001, 21002, 3, 1004};
+        int[] misses = {1000, 1, 2, 1003, 4};
+        for (int roll = 0; roll < hits.length; roll++) {
+            var marked = new UUID(0x53414947, hits[roll]);
+            var plain = new UUID(0x53414947, misses[roll]);
+            assertEquals(roll, ShinyCharm.roll(marked, false));
+            assertEquals(roll, ShinyCharm.roll(plain, false));
+            assertEquals(9, ShinyCharm.generatedFieldChoice(marked, false));
+            assertEquals(8, ShinyCharm.generatedFieldChoice(plain, false));
+        }
+    }
+
     @Test void bisonCapesNeedAnExplicitOrdinaryDrawEvenOnRareThresholds() {
         String id = "bison";
         assertEquals(List.of("base", "field_a"), WildlifeMorphs.forms().get(id));

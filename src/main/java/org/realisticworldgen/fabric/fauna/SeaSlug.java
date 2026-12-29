@@ -11,6 +11,7 @@ import net.minecraft.tags.BlockTags;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -111,6 +112,15 @@ public class SeaSlug extends Crawler {
     @Override protected boolean climbable(BlockState state) {return climbablePlant(state);}
     static boolean climbablePlant(BlockState state) {
         return state.is(BlockTags.CORALS)||state.is(Blocks.KELP)||state.is(Blocks.KELP_PLANT);
+    }
+
+    /** Match Crawler.canSit at placement. A climbable plant is support beneath a slug, but blocks its foot cell. */
+    static boolean foothold(BlockGetter level,BlockPos pos) {
+        var cell=level.getBlockState(pos);
+        if(climbablePlant(cell)||!cell.getCollisionShape(level,pos).isEmpty())return false;
+        var below=pos.below();
+        var bed=level.getBlockState(below);
+        return climbablePlant(bed)||!bed.getCollisionShape(level,below).isEmpty();
     }
 
     // ---------------------------------------------------------------- state for the renderer

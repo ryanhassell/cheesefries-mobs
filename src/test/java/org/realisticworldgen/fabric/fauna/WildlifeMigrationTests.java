@@ -642,7 +642,7 @@ class WildlifeMigrationTests {
     }
 
     @Test void freshFieldEntriesKeepTheFormerShinySightingAtBaseOnly() throws Exception {
-        for (String id : List.of("hedgehog", "superb_lyrebird", "desert_tortoise", "dwarf_chameleon", "red_panda", "spotted_garden_eel", "ocean_sunfish", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "stoat", "burrowing_owl", "ptarmigan")) checkFreshEntry(id);
+        for (String id : List.of("hedgehog", "superb_lyrebird", "desert_tortoise", "dwarf_chameleon", "red_panda", "spotted_garden_eel", "ocean_sunfish", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "stoat", "burrowing_owl", "ptarmigan", "saiga", "crested_porcupine")) checkFreshEntry(id);
     }
 
     @Test void oldGemsbokPinsDoNotAwardTheAdultMask() throws Exception {
@@ -833,7 +833,7 @@ class WildlifeMigrationTests {
     }
 
     @Test void retiredSlotsCannotDonateAnAwardOrPinToFreshFieldEntries() throws Exception {
-        for (String id : List.of("hedgehog", "superb_lyrebird", "desert_tortoise", "dwarf_chameleon", "red_panda", "ocean_sunfish", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "stoat", "burrowing_owl", "ptarmigan")) checkRetiredSlots(id);
+        for (String id : List.of("hedgehog", "superb_lyrebird", "desert_tortoise", "dwarf_chameleon", "red_panda", "ocean_sunfish", "gharial", "snowy_owl", "bearded_vulture", "greater_roadrunner", "springbok", "bluegill", "stoat", "burrowing_owl", "ptarmigan", "saiga", "crested_porcupine")) checkRetiredSlots(id);
     }
 
     private static void checkRetiredSlots(String id) throws Exception {

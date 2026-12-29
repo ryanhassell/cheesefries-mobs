@@ -1,10 +1,16 @@
-# Cheesefries’ Mobs 0.62.133
+# Cheesefries’ Mobs 0.62.134
 
 For Minecraft Java **26.4.1**, Java 25, Fabric Loader 0.20.1 and Fabric API 0.170.0+26.4.1.
 
 [Install](#install) · [Build from source](#build-from-source) · [Full modpack](https://github.com/ryanhassell/cheesefries-planet/releases/latest) · [Field guide](docs/field-guide.md)
 
 ## What’s new
+
+Fauna Minecraftia now tracks **578 ordinary and 57 rare appearances across 259 species**. Look for a **Narrow back stripe** on adult saiga in their local summer and a **Dark rump stripe** on crested porcupines. The saiga marking stays with the animal through winter and is visible again when the summer coat returns. Existing animals keep their markings.
+
+Watch a bat colony at dusk to see the bats rise into a spiral. Give nesting maleos room and the pair may walk away together after covering a scrape. Freshwater mussels and reef sea slugs check for a place to rest before joining a group.
+
+## Earlier changes in r149
 
 Fauna Minecraftia now tracks **576 ordinary and 57 rare appearances across 259 species**. The new rare **Freckled pink** hippo has a pink body, gray spots high on its back and dark eyes. The ordinary **Pink feet** hippo stays brown. New hippos have a 1 in 1,000 chance of the rare form, or 1 in 250 with a nearby eligible player carrying a Shiny Charm. Existing hippos keep their coats.
 
@@ -330,9 +336,9 @@ Fixed three client crashes. They could occur when an adult orca finished rolling
 
 ## Install
 
-Use Core 0.14.133 and World Generator 0.15.133. Biomes 0.6.133 is optional. Keep the standalone Wildlife pack in its own profile.
+Use Core 0.14.134 and World Generator 0.15.134. Biomes 0.6.134 is optional. Keep the standalone Wildlife pack in its own profile.
 
-Place `cheesefries-mobs-0.62.133.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
+Place `cheesefries-mobs-0.62.134.jar` and its dependencies in the instance’s `mods` folder. Remove older copies and match the server’s versions for shared mods.
 
 ## Build from source
 
@@ -404,7 +410,7 @@ Run `./gradlew -PpackyakTest runClientGameTest` to check the yak’s pack, fleec
 
 ## Matching versions for 26.4.1
 
-Core 0.14.133 · World Generator 0.15.133 · Biomes 0.6.133 · Mobs 0.62.133 · Weather & Effects 0.1.133
+Core 0.14.134 · World Generator 0.15.134 · Biomes 0.6.134 · Mobs 0.62.134 · Weather & Effects 0.1.134
 
 <details>
 <summary>Previous release notes and historical version requirements</summary>
